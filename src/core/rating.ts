@@ -4,7 +4,7 @@ import { type IngredientType, IngredientTypes } from "../vendor/pokesleep-tool/u
 import type { IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
 import type { SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
 import SubSkill from "../vendor/pokesleep-tool/util/SubSkill";
-import { type BoxEntry, maxSubSkillSeeds, type SubSkillLevel, subSkillLevels, toPokemonIv } from "./box";
+import { type BoxEntry, effectiveNature, maxSubSkillSeeds, type SubSkillLevel, subSkillLevels, toPokemonIv } from "./box";
 // rank.ts imports this module too; these are only called when a Pokémon is valued, not on load.
 import { skillAsIngredient, supportSkillAs } from "./rank";
 import {
@@ -481,7 +481,7 @@ export function rateEntry(
 		speciesCache.set(problem.key, species);
 	}
 	const own = subSkillLevels.map((lv) => entry.subSkills[lv]).filter((n): n is SubSkillType => !!n);
-	const detail = problem.detailOf(entry.nature, own);
+	const detail = problem.detailOf(effectiveNature(entry), own);
 	const ranked = problem.goals.map((goal, i) => {
 		const current = goal.value(detail, own);
 		const best = (species as { best: BestBuild[] }).best[i];

@@ -1,4 +1,5 @@
-import { type BoxEntry, evolutionChoices, evolveToFinal, maxSubSkillSeeds, nextSubSkill, scaleLevels } from "./box";
+import { type BoxEntry, canMint, effectiveNature, evolutionChoices, evolveToFinal, isMinted, maxSubSkillSeeds, nextSubSkill, scaleLevels, toPokemonIv } from "./box";
+import { rateEntry } from "./rating";
 
 const e = (pokemonName: string, extra: Partial<BoxEntry> = {}): BoxEntry => ({
 	id: pokemonName,
@@ -111,5 +112,28 @@ describe("maxSubSkillSeeds", () => {
 	it("unlocks slots by the scaled level", () => {
 		const box = scaleLevels([e("Pikachu", { level: 10, subSkills: { lv10: "Helping Speed S", lv50: "Skill Trigger S" } })], 50);
 		expect(maxSubSkillSeeds(box, true)[0].subSkills).toEqual({ lv10: "Helping Speed M", lv50: "Skill Trigger M" });
+	});
+});
+
+describe("Neutralizing Mint", () => {
+	const pupitar = (nature: string, mint?: boolean) => e("Pupitar", { level: 41, nature, mint });
+
+	it("can only be used on a nature with effects", () => {
+		expect(canMint("Adamant")).toBe(true);
+		expect(canMint("Serious")).toBe(false);
+		expect(isMinted(pupitar("Adamant", true))).toBe(true);
+		expect(isMinted(pupitar("Serious", true))).toBe(false);
+		expect(effectiveNature(pupitar("Adamant", true))).toBe("Serious");
+		expect(effectiveNature(pupitar("Adamant"))).toBe("Adamant");
+	});
+
+	it("removes the nature's effects from every number", () => {
+		// Adamant raises help speed and lowers ingredient finding; minted, it works like a neutral nature.
+		const iv = toPokemonIv(pupitar("Adamant", true));
+		expect(iv.nature.name).toBe("Adamant");
+		expect(iv.nature.mint).toBe(true);
+		const neutral = rateEntry(pupitar("Serious"));
+		expect(rateEntry(pupitar("Adamant", true))).toEqual(neutral);
+		expect(rateEntry(pupitar("Adamant")).better).not.toBe(neutral.better);
 	});
 });

@@ -28,7 +28,7 @@ import SubSkill from "../vendor/pokesleep-tool/util/SubSkill";
 import { type IngredientType, IngredientTypes } from "../vendor/pokesleep-tool/util/PokemonIv";
 import { ingredientStrength } from "../vendor/pokesleep-tool/util/PokemonRp";
 import type { SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
-import { type BoxEntry, subSkillLevels, toPokemonIv } from "./box";
+import { type BoxEntry, effectiveNature, subSkillLevels, toPokemonIv } from "./box";
 import { eventKey } from "./event";
 import {
 	type Grade,
@@ -338,7 +338,7 @@ export function rankEntry(
 	for (const { category } of rankCategories(problem, pokemon)) {
 		const table = tables.categories[category];
 		if (!table) continue;
-		const value = rankValue(problem, category, entry.nature, own);
+		const value = rankValue(problem, category, effectiveNature(entry), own);
 		const better = shareAbove(table, value);
 		if (!best || better < best.better || (better === best.better && value > best.value)) {
 			best = {
@@ -352,7 +352,7 @@ export function rankEntry(
 		}
 	}
 	if (best) {
-		const detail = problem.detailOf(entry.nature, own);
+		const detail = problem.detailOf(effectiveNature(entry), own);
 		if (best.category.startsWith("ingredient:")) best.ingredientStrength = ingredientStrengthPerDay(detail);
 		const amount = skillCredit(problem, best.category, detail);
 		if (amount > 0 && best.category.startsWith("skill:")) {

@@ -157,13 +157,29 @@ energy) per category. Built tables are kept in the browser for the last three se
 bump `cacheVersion` in `src/ui/useRankTables.ts`). Code: `src/core/rank.ts`, `src/ui/useRankTables.ts`,
 `scripts/build-rank-tables.mjs`.
 
+## Neutralizing Mint
+
+A Pokémon's nature can be neutralized with a **Neutralizing Mint** (淨白薄荷, まっしろミント): it keeps its name but
+loses both effects. Tick "Neutralizing Mint used" under the nature in the Add/Edit form (offered only for natures with
+effects, as in the game). A minted Pokémon's nature is shown with a mint leaf and its ▲▼ struck through, and every
+number treats it as neutral: Productivity, Rarity, Rank and both solvers (pokesleep-tool's `Nature(name, mint)`, and
+Serious standing in for it where natures are compared by name; `effectiveNature` in `src/core/box.ts`). The screenshot
+importer ticks it when the nature box has the game's mint leaf on its corner.
+
+**Mint suggestion:** mints are scarce, so the Rank column suggests one only where it would make the Pokémon **Rank S**:
+for each Pokémon with an effect nature and no mint that isn't S already, it's ranked again as if minted, and if that's S
+the cell shows "Mint → S Top 0.3%", with a tooltip naming what holds it back (e.g. Impish's ▼ Ingredients on a milk
+gatherer) and what the mint also removes. Natures that help the job (Adamant on a berry Pokémon) are never suggested,
+since minting them would rank lower. The **Mint** box filter shows the candidates ("Mint → S") or the minted Pokémon.
+
 ## Box filters
 
 The Box table can be filtered by what each Pokémon is kept for (**Strength**, **Ingredients** or **Skill**: its role as
 Rarity rates it, as its final form, so an Eevee counts as an Espeon by default; hybrids like Blissey count as both
 Ingredients and Skill), by type (the game's type icons) and by ingredient: only ingredients a Pokémon has
 unlocked count (at its level, or the scaled level with Level scaling on), and only ingredients someone in the box
-has unlocked are offered. With nothing selected everything is shown; the first click on a choice shows only it,
+has unlocked are offered. Once a mint is suggested or used, a **Mint** row filters by those (see above). With nothing
+selected everything is shown; the first click on a choice shows only it,
 further clicks add or remove choices, and "All" clears a row. A Pokémon is shown if it matches a selected choice in every row
 that has a selection. The filters are remembered.
 
@@ -196,8 +212,11 @@ Pumpkaboo sizes) count as one; the ingredient icons tell them apart. When the Po
 review form, the ingredient combination is filled in from the recognized ingredient icons.
 
 Ingredients are recognized by comparing the Lv30/Lv60 icons with `src/data/ingredient-icons` (small references at the
-game's scale; the app shows the larger `src/data/ingredient-art`, cut from in-game research-notes screenshots). Every reading is
-checked in the Add Pokémon form before it's saved. Code: `src/ocr/`.
+game's scale; the app shows the larger `src/data/ingredient-art`, cut from in-game research-notes screenshots). A
+Neutralizing Mint is told by the game's mint leaf on the nature box's corner: its dark green outline covers 2.7% of the
+area around the corner in an original screenshot and 0.9% in a chat app's copy, against 0 in the 123 screenshots
+without one, so over 0.3% ticks "Neutralizing Mint used" (for natures with effects). Every reading is checked in the
+Add Pokémon form before it's saved. Code: `src/ocr/`.
 
 `src/ocr/screenshots.test.ts` checks the importer against real screenshots listed in
 `src/ocr/__fixtures__/screenshots.expected.json`, three ways: by name, by icon, and with a nickname in place of the

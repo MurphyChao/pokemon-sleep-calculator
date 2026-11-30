@@ -152,5 +152,22 @@
 			"lv80": "Skill Trigger M"
 		},
 		"ingredient": "ABB"
+	},
+	{
+		"file": "IMG_9032.PNG",
+		"lang": "zh-TW",
+		"pokemonName": "Pupitar",
+		"level": 41,
+		"skillLevel": 2,
+		"nature": "Adamant",
+		"subSkills": {
+			"lv10": "Helping Bonus",
+			"lv25": "Ingredient Finder M",
+			"lv50": "Helping Speed S",
+			"lv70": "Skill Trigger S",
+			"lv80": "Inventory Up M"
+		},
+		"ingredient": "AAA",
+		"mint": true
 	}
 ]

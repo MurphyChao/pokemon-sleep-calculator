@@ -1,4 +1,4 @@
-import { type BoxEntry, subSkillLevels } from "../core/box";
+import { type BoxEntry, isMinted, subSkillLevels } from "../core/box";
 import Nature from "../vendor/pokesleep-tool/util/Nature";
 import { IngredientIcons } from "./IngredientIcons";
 import { NatureEffects } from "./NatureEffects";
@@ -21,7 +21,7 @@ export function EntryLabel(props: { entry: BoxEntry | undefined; parts: EntryLab
 				// Wrapped so phones can put it on a smaller second line (App.css).
 				<span className="entry-detail">
 					<span className="sep"> · </span>
-					{new Nature(entry.nature).isNeautral ? parts.detail.nature : <NatureEffects nature={entry.nature} named />}
+					{new Nature(entry.nature).isNeautral ? parts.detail.nature : <NatureEffects nature={entry.nature} named minted={isMinted(entry)} />}
 					{hasSubSkills && (
 						<>
 							<span className="sep"> · </span>

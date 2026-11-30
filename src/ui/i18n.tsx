@@ -430,6 +430,15 @@ const en = {
 	cookingDayTotal: "Day total",
 	cookingWeekHelp:
 		"Click a meal to add or change it. ★ = Extra Tasty (×2 dishes, ×3 on Sunday). **Expected** Extra Tasty adds up each meal's chance: 10% (30% on Sunday), plus the bonus from a cooking screen screenshot if you added one for that meal. More than expected means you were lucky this week.",
+	mintUsed: "Neutralizing Mint used",
+	mintUsedHint: "(the nature keeps its name but loses its effects)",
+	mintedEffects: "Neutralizing Mint: {effects} removed",
+	filterMint: "Mint",
+	filterMintCandidate: "Mint → S ({n})",
+	filterMinted: "Minted ({n})",
+	mintSuggest: "Mint → {grade} {top}",
+	mintSuggestTooltip:
+		"A Neutralizing Mint would raise it to {grade} · {top} ({category}): its {nature} nature's ▼ {down} holds it back here. The mint also removes ▲ {up}.",
 };
 
 export type Key = keyof typeof en;
@@ -818,6 +827,14 @@ const zh: Record<Key, string> = {
 	cookingDayTotal: "當日合計",
 	cookingWeekHelp:
 		"點一餐來新增或修改。★ = 大成功（料理 ×2，週日 ×3）。**預期**大成功次數是每餐機率的總和：10%（週日 30%），若有加入該餐做料理畫面的截圖，再加上其加成。比預期多代表這週運氣好。",
+	mintUsed: "已使用淨白薄荷",
+	mintUsedHint: "（性格名稱不變，但沒有性格效果）",
+	mintedEffects: "淨白薄荷：已去除 {effects}",
+	filterMint: "薄荷",
+	filterMintCandidate: "薄荷 → S（{n}）",
+	filterMinted: "已用薄荷（{n}）",
+	mintSuggest: "薄荷 → {grade} {top}",
+	mintSuggestTooltip: "使用淨白薄荷可提升到 {grade} · {top}（{category}）：{nature}性格的 ▼ {down} 拖累了這項工作。薄荷也會去除 ▲ {up}。",
 };
 
 const ja: Record<Key, string> = {
@@ -1212,6 +1229,15 @@ const ja: Record<Key, string> = {
 	cookingDayTotal: "1日の合計",
 	cookingWeekHelp:
 		"食事をクリックすると追加・変更できます。★ = 大成功（料理 ×2、日曜は ×3）。大成功の**期待値**は各食事の確率の合計です：10%（日曜は 30%）に、その食事の料理画面のスクリーンショットがあれば大成功率アップを足したもの。期待値より多ければ今週は運が良かったということです。",
+	mintUsed: "まっしろミント使用済み",
+	mintUsedHint: "（せいかくの名前はそのままで、効果がなくなります）",
+	mintedEffects: "まっしろミント：{effects} を打ち消し",
+	filterMint: "ミント",
+	filterMintCandidate: "ミント → S（{n}）",
+	filterMinted: "ミント使用済み（{n}）",
+	mintSuggest: "ミント → {grade} {top}",
+	mintSuggestTooltip:
+		"まっしろミントを使うと {grade} · {top}（{category}）になります：{nature}の ▼ {down} がこの仕事の足を引っ張っています。ミントは ▲ {up} も打ち消します。",
 };
 
 const dictionaries: Record<Lang, Record<Key, string>> = { en, "zh-TW": zh, ja };

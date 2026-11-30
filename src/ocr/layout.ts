@@ -19,6 +19,8 @@ export interface Layout {
 	/** Text area of each subskill box, plus a patch of its background to tell gold/blue/white apart. */
 	subSkills: { level: SubSkillLevel; text: Rect; background: Rect }[];
 	nature: Rect;
+	/** Around the nature box's top-right corner, where the game puts a mint leaf when a Neutralizing Mint was used. */
+	mintLeaf: Rect;
 	/** Areas to search for the Lv30 and Lv60 ingredient icons. */
 	ingredients: { lv30: Rect; lv60: Rect };
 	width: number;
@@ -115,6 +117,7 @@ export function detectLayout(img: RgbaImage): Layout {
 		skillLevel: band(skills.top + W * 0.185, 0.8, 0.935, 0.06),
 		subSkills,
 		nature: band(details.top + W * 0.19, 0.12, 0.43, 0.07),
+		mintLeaf: band(details.top + W * 0.125, 0.38, 0.5, 0.09),
 		ingredients: {
 			lv30: band(iconY, 0.6, 0.72, 0.14),
 			lv60: band(iconY, 0.765, 0.885, 0.14),

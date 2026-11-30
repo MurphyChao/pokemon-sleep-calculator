@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { type BoxEntry, defaultEvolution, evolutionChoices, finalFormOf } from "../core/box";
+import { type BoxEntry, canMint, defaultEvolution, evolutionChoices, finalFormOf, isMinted } from "../core/box";
 import { type Rating, type RatingRole, ratingRole } from "../core/rating";
 import type { YieldDetail } from "../core/yield";
 import pokemons, {
@@ -19,14 +19,14 @@ import { useStoredState } from "./storage";
 import SubSkillPicker from "./SubSkillPicker";
 import { PokemonIconCell } from "./PokemonIcon";
 import { IngredientIcon, IngredientIcons } from "./IngredientIcons";
-import { NatureEffects } from "./NatureEffects";
+import { MintIcon, NatureEffects } from "./NatureEffects";
 import { SubSkillIcons } from "./SubSkillIcons";
 import { PencilIcon, TrashIcon } from "./icons";
 import { StatGlyph } from "./SubSkillGlyph";
 import RatingCell from "./RatingCell";
 import RankCell from "./RankCell";
 import type { Rank } from "../core/rank";
-import { type BoxFilter, type Job, jobs, matchesFilter, noFilter, toggleChoice, unlockedIngredients } from "./boxFilter";
+import { type BoxFilter, type Job, jobs, matchesFilter, type MintChoice, mintChoices, noFilter, toggleChoice, unlockedIngredients } from "./boxFilter";
 import { TypeIcon } from "./TypeIcon";
 import { comboFromIcons } from "../ocr/combo";
 import type { ScreenshotReading } from "../ocr/read";
@@ -136,10 +136,12 @@ export default function BoxView(props: {
 	ratings: Map<string, Rating | null>;
 	/** Each Pokémon's cross-species rank (see core/rank.ts). */
 	ranks: Map<string, Rank | null>;
+	/** Rank with a Neutralizing Mint, for Pokémon a mint would raise to S (the mint suggestion). */
+	mintRanks: Map<string, Rank>;
 	/** What each Pokémon is kept for, as its final form (the job filter). */
 	roles: Map<string, RatingRole | undefined>;
 }) {
-	const { box, adjusted, setBox, details, ratings, ranks, roles, panelOpen, setPanelOpen } = props;
+	const { box, adjusted, setBox, details, ratings, ranks, mintRanks, roles, panelOpen, setPanelOpen } = props;
 	const adjustedById = useMemo(() => new Map(adjusted.map((e) => [e.id, e])), [adjusted]);
 	const [draft, setDraft] = useState<BoxEntry>(emptyDraft);
 	/** What's typed in the Pokémon box (in either language); draft.pokemonName is the English name. */
@@ -197,8 +199,14 @@ export default function BoxView(props: {
 		types: (storedFilter.types ?? []).filter((x) => PokemonTypes.includes(x)),
 		ingredients: (storedFilter.ingredients ?? []).filter((x) => ingredientChoices.includes(x)),
 		jobs: (storedFilter.jobs ?? []).filter((x) => jobs.includes(x)),
+		mint: (storedFilter.mint ?? []).filter((x) => mintChoices.includes(x)),
 	};
-	const shownBox = sortedBox.filter((e) => matchesFilter(e, adjustedById.get(e.id) ?? e, filter, roles.get(e.id)));
+	const shownBox = sortedBox.filter((e) =>
+		matchesFilter(e, adjustedById.get(e.id) ?? e, filter, roles.get(e.id), mintRanks.has(e.id)),
+	);
+	/** How many Pokémon each mint filter choice shows; the filter is offered once there's something to show. */
+	const mintCounts: Record<MintChoice, number> = { candidate: mintRanks.size, minted: box.filter(isMinted).length };
+	const showMintFilter = mintCounts.candidate + mintCounts.minted > 0 || (filter.mint?.length ?? 0) > 0;
 	const validName = pokemonNames.includes(draft.pokemonName);
 	const draftPokemon = pokemons.find((p) => p.name === draft.pokemonName);
 	const maxSkillLevel = draftPokemon ? getMaxSkillLevel(draftPokemon.skill) : 1;
@@ -206,10 +214,12 @@ export default function BoxView(props: {
 
 	const save = () => {
 		if (!validName) return;
+		// The mint is kept only on a nature it can be used on (not after switching to a neutral one).
+		const saved = { ...draft, skillLevel, mint: isMinted(draft) || undefined };
 		if (isEditing) {
-			setBox(box.map((e) => (e.id === draft.id ? { ...draft, skillLevel } : e)));
+			setBox(box.map((e) => (e.id === draft.id ? saved : e)));
 		} else {
-			setBox([...box, { ...draft, skillLevel, id: crypto.randomUUID() }]);
+			setBox([...box, { ...saved, id: crypto.randomUUID() }]);
 		}
 		if (reviewing) {
 			// Done with this screenshot: drop it and move on to the next one that's been read. The pop-up
@@ -393,6 +403,18 @@ export default function BoxView(props: {
 							<div className="subskill-field">
 								<span className="field-label">{t("natureField")}</span>
 								<NaturePicker value={draft.nature} onChange={(nature) => setDraft({ ...draft, nature })} />
+								{canMint(draft.nature) && (
+									<label className="check mint-check">
+										<input
+											type="checkbox"
+											checked={!!draft.mint}
+											onChange={(ev) => setDraft({ ...draft, mint: ev.target.checked })}
+										/>
+										<MintIcon />
+										{t("mintUsed")}
+										<span className="muted small">{t("mintUsedHint")}</span>
+									</label>
+								)}
 							</div>
 							<div className="subskill-field">
 								<span className="field-label">{t("subskillsField")}</span>
@@ -466,6 +488,21 @@ export default function BoxView(props: {
 							name={ingredientLabel}
 							icon={(ing: IngredientName) => <IngredientIcon name={ing} decorative />}
 						/>
+						{showMintFilter && (
+							<FilterRow
+								label={t("filterMint")}
+								// Only choices with something to show (or still selected).
+								choices={mintChoices.filter((c) => mintCounts[c] > 0 || filter.mint?.includes(c))}
+								selected={filter.mint ?? []}
+								onChange={(mint) => setFilter({ ...filter, mint })}
+								name={(c: MintChoice) => t(mintChoiceLabels[c], { n: mintCounts[c] })}
+								icon={(c: MintChoice) => (
+									<span className="filter-text">
+										<MintIcon /> {t(mintChoiceLabels[c], { n: mintCounts[c] })}
+									</span>
+								)}
+							/>
+						)}
 						{shownBox.length < box.length && (
 							<p className="muted small">{t("filterShowing", { n: shownBox.length, total: box.length })}</p>
 						)}
@@ -544,7 +581,7 @@ export default function BoxView(props: {
 									<td>
 										{natureLabel(e.nature)}
 										<div>
-											<NatureEffects nature={e.nature} />
+											<NatureEffects nature={e.nature} minted={isMinted(e)} />
 										</div>
 									</td>
 									<td>
@@ -554,7 +591,7 @@ export default function BoxView(props: {
 										<RatingCell rating={ratings.get(e.id)} />
 									</td>
 									<td>
-										<RankCell rank={ranks.get(e.id)} />
+										<RankCell rank={ranks.get(e.id)} mint={mintRanks.get(e.id)} nature={e.nature} />
 									</td>
 									<td>
 										<YieldSummary detail={details.get(e.id)} pokemonName={a.pokemonName} />
@@ -661,6 +698,11 @@ function FilterRow<T extends string>(props: {
 		</div>
 	);
 }
+
+const mintChoiceLabels: Record<MintChoice, "filterMintCandidate" | "filterMinted"> = {
+	candidate: "filterMintCandidate",
+	minted: "filterMinted",
+};
 
 const jobLabels: Record<Job, "jobStrength" | "jobIngredients" | "jobSkill"> = {
 	strength: "jobStrength",

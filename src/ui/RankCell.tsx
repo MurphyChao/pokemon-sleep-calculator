@@ -1,5 +1,8 @@
 import type { Rank } from "../core/rank";
-import { getLang, ingredientLabel, pokemonLabel, skillLabel, t, typeLabel } from "./i18n";
+import Nature from "../vendor/pokesleep-tool/util/Nature";
+import { getLang, ingredientLabel, natureLabel, pokemonLabel, skillLabel, t, typeLabel } from "./i18n";
+import { MintIcon, statLabels } from "./NatureEffects";
+import type { NatureStat } from "./SubSkillGlyph";
 import { topLabel } from "./RatingCell";
 import { IngredientIcon } from "./IngredientIcons";
 import type { IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
@@ -21,8 +24,14 @@ export function rankCategoryLabel(category: string): string {
  * Grass", with the daily value, the species and its rolls' median in the tooltip. Undefined: the
  * population is still being built ("Rank…"); null: can't be ranked.
  */
-export default function RankCell(props: { rank: Rank | null | undefined }) {
-	const { rank } = props;
+export default function RankCell(props: {
+	rank: Rank | null | undefined;
+	/** Its rank with a Neutralizing Mint, when that would be S: shown as a suggestion under the rank. */
+	mint?: Rank;
+	/** The Pokémon's nature, to say in the suggestion what the mint would remove. */
+	nature?: string;
+}) {
+	const { rank, mint, nature } = props;
 	if (rank === undefined) return <span className="muted">{t("rankPending")}</span>;
 	if (rank === null) return <span className="muted">–</span>;
 	const unit =
@@ -76,6 +85,26 @@ export default function RankCell(props: { rank: Rank | null | undefined }) {
 				)}
 				<span className="rank-category">{rankCategoryLabel(rank.category)}</span>
 			</div>
+			{mint && nature && <MintHint mint={mint} nature={nature} />}
+		</div>
+	);
+}
+
+/** "Mint → S Top 2%": a Neutralizing Mint would raise the Pokémon to Rank S; the tooltip says what it would remove. */
+function MintHint(props: { mint: Rank; nature: string }) {
+	const n = new Nature(props.nature);
+	const tip = t("mintSuggestTooltip", {
+		nature: natureLabel(props.nature),
+		down: t(statLabels[n.downEffect as NatureStat]),
+		up: t(statLabels[n.upEffect as NatureStat]),
+		grade: props.mint.grade,
+		top: topLabel(props.mint.better),
+		category: rankCategoryLabel(props.mint.category),
+	});
+	return (
+		// Its own tooltip (the cell's explains the rank itself).
+		<div className="mint-hint" title={tip} aria-label={tip}>
+			<MintIcon /> {t("mintSuggest", { grade: props.mint.grade, top: topLabel(props.mint.better) })}
 		</div>
 	);
 }

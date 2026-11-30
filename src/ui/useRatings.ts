@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { BoxEntry } from "../core/box";
+import { type BoxEntry, isMinted } from "../core/box";
 import { type Rating, rateEntry } from "../core/rating";
 import { eventKey } from "../core/event";
 import type { StrengthOptions, YieldOptions } from "../core/yield";
@@ -80,6 +80,8 @@ export function useRatings(box: BoxEntry[], options: YieldOptions, strength: Str
 				e.subSkills,
 				e.scaledFrom,
 				e.seededFrom,
+				// Only when minted, so keys of entries saved before mints existed stay the same.
+				...(isMinted(e) ? ["mint"] : []),
 			]);
 		const settings = { options, strength };
 		let timer: ReturnType<typeof setTimeout> | undefined;

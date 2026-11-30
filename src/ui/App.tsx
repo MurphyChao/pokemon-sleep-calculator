@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { type BoxEntry, evolveToFinal, maxSubSkillSeeds, scaleLevels } from "../core/box";
+import { type BoxEntry, canMint, evolveToFinal, isMinted, maxSubSkillSeeds, scaleLevels } from "../core/box";
 import { eventDishMultiplier, eventKey, eventPotMultiplier } from "../core/event";
 import { type EnergyTabInput, energyTabKey, energyYields } from "../core/energyTab";
 import { useEnergyWarmup } from "./useEnergyWarmup";
@@ -176,6 +176,26 @@ export default function App() {
 		}
 		return map;
 	}, [ratedBox, rankTables, rankCategoriesById]);
+	/**
+	 * Mint suggestions: for each Pokémon whose nature has effects, isn't minted and isn't S already, its rank
+	 * with a Neutralizing Mint when that would be S (mints are scarce, so only a jump to the top grade is
+	 * suggested).
+	 */
+	const mintRanks = useMemo(() => {
+		const map = new Map<string, Rank>();
+		if (!rankTables) return map;
+		for (const e of ratedBox) {
+			const now = ranks.get(e.id);
+			if (!now || now.grade === "S" || !canMint(e.nature) || isMinted(e)) continue;
+			try {
+				const minted = rankEntry({ ...e, mint: true }, rankTables.tables, options, energy);
+				if (minted?.grade === "S") map.set(e.id, minted);
+			} catch {
+				// Not rankable minted either.
+			}
+		}
+		return map;
+	}, [ratedBox, rankTables, ranks]);
 	const yields = useMemo(
 		() => new Map<string, IngredientYield>([...details].map(([id, d]) => [id, d.total])),
 		[details],
@@ -389,6 +409,7 @@ export default function App() {
 						details={details}
 						ratings={ratings}
 						ranks={ranks}
+						mintRanks={mintRanks}
 						roles={rolesById}
 						panelOpen={addOpen}
 						setPanelOpen={setAddOpen}

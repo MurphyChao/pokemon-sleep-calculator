@@ -2,7 +2,7 @@
  * Reads a Pokémon details screenshot into a box entry: species, level, main skill level, nature,
  * subskills (OCR + fuzzy matching against the game's names) and ingredients (icon matching).
  */
-import { type BoxEntry, type SubSkillLevel, subSkillLevels } from "../core/box";
+import { type BoxEntry, canMint, type SubSkillLevel, subSkillLevels } from "../core/box";
 import jaData from "../vendor/pokesleep-tool/i18n/ja/data.json";
 import jaPokemons from "../vendor/pokesleep-tool/i18n/ja/pokemons.json";
 import zhData from "../vendor/pokesleep-tool/i18n/zh-TW/data.json";
@@ -12,7 +12,7 @@ import { getMaxSkillLevel } from "../vendor/pokesleep-tool/util/MainSkill";
 import Nature from "../vendor/pokesleep-tool/util/Nature";
 import type { IngredientType } from "../vendor/pokesleep-tool/util/PokemonIv";
 import SubSkill, { type SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
-import { binarizeText, crop, type RgbaImage } from "./image";
+import { binarizeText, clampRect, crop, pixel, type Rect, type RgbaImage } from "./image";
 import { type IconMatch, matchIngredientIcon } from "./ingredients";
 import { boxRarity, detectLayout, LayoutError, type Rarity } from "./layout";
 import { bestMatch, type Candidate } from "./match";
@@ -86,6 +86,23 @@ const pokemonCandidates: (Candidate<string> & { shown: string[] })[] = pokemons
 export function formsSharingName(name: string): string[] {
 	const shown = pokemonCandidates.find((c) => c.key === name)?.shown ?? [];
 	return pokemonCandidates.filter((c) => c.shown.some((n) => shown.includes(n))).map((c) => c.key);
+}
+
+/** The mint leaf's dark green outline (about rgb(50, 184, 51)); the nature box's own green has more blue. */
+const isLeafGreen = (r: number, g: number, b: number) => g > 150 && r < 110 && b < 90 && g - r > 80;
+/**
+ * Share of leaf-green pixels around the nature box's corner above which it has a mint leaf: 2.7% in an
+ * original screenshot, 0.9% in a copy shrunk by a chat app, 0 without a mint (125 screenshots so far).
+ */
+const minLeafShare = 0.003;
+
+function leafShare(img: RgbaImage, rect: Rect): number {
+	const r = clampRect(img, rect);
+	let n = 0;
+	for (let y = r.y; y < r.y + r.height; y++) {
+		for (let x = r.x; x < r.x + r.width; x++) if (isLeafGreen(...pixel(img, x, y))) n++;
+	}
+	return r.width * r.height ? n / (r.width * r.height) : 0;
 }
 
 function readLevel(text: string): number | undefined {
@@ -181,6 +198,8 @@ export async function readScreenshot(
 	const nature = bestMatch(raw.nature, natureCandidates);
 	if (nature) entry.nature = nature.key;
 	else warnings.push("nature");
+	// A Neutralizing Mint shows as a mint leaf on the nature box's corner (only natures with effects can have one).
+	if (canMint(entry.nature) && leafShare(img, layout.mintLeaf) > minLeafShare) entry.mint = true;
 
 	// Ingredients: Lv1 is always slot A (and is usually hidden behind the name card).
 	// Lv30 is A or B, Lv60 is A, B or C.

@@ -95,6 +95,7 @@ describe.skipIf(available.length === 0)("screenshot importer", () => {
 				nature: entry.nature,
 				subSkills: entry.subSkills,
 				ingredient: entry.ingredient,
+				...(entry.mint && { mint: true }),
 			};
 			const { file, lang, formsShareName, ...fields } = want as typeof want & { formsShareName?: string[] };
 			if (process.env.OCR_DEBUG) console.log(want.file, reading.warnings, JSON.stringify(reading.raw), reading.ingredientIcons);

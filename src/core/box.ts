@@ -19,6 +19,11 @@ export interface BoxEntry {
 	/** Ingredient combination, e.g. "ABC" means slot 1 = ing1, slot 2 = ing2, slot 3 = ing3. */
 	ingredient: IngredientType;
 	nature: string;
+	/**
+	 * A Neutralizing Mint was used: the nature keeps its name but loses its effects (both the raised and the
+	 * lowered one). Only for natures with effects; ignored on neutral ones, as in the game.
+	 */
+	mint?: boolean;
 	subSkills: Partial<Record<SubSkillLevel, SubSkillType | null>>;
 	/**
 	 * For a branching line (Ralts, Slowpoke, Eevee): the final form the user plans to evolve it into, used
@@ -137,6 +142,24 @@ export function scaleLevels(box: BoxEntry[], level: number | null | undefined): 
 	return box.map((e) => (e.level >= level ? e : { ...e, level, scaledFrom: e.level }));
 }
 
+/** Whether a Neutralizing Mint can be used on a nature (not on a neutral one: it has no effects to remove). */
+export function canMint(nature: string): boolean {
+	return !new Nature(nature).isNeautral;
+}
+
+/** Whether the entry's nature effects are removed by a Neutralizing Mint. */
+export function isMinted(entry: Pick<BoxEntry, "nature" | "mint">): boolean {
+	return !!entry.mint && canMint(entry.nature);
+}
+
+/**
+ * The nature the numbers work with: a minted nature works exactly like a neutral one (Serious stands in for
+ * it), otherwise the entry's own. For code that evaluates natures by name (Rarity, Rank).
+ */
+export function effectiveNature(entry: Pick<BoxEntry, "nature" | "mint">): string {
+	return isMinted(entry) ? "Serious" : entry.nature;
+}
+
 export function toPokemonIv(entry: BoxEntry): PokemonIv {
 	const subSkills: Partial<Record<SubSkillLevel, SubSkill | null>> = {};
 	for (const lv of subSkillLevels) {
@@ -148,7 +171,7 @@ export function toPokemonIv(entry: BoxEntry): PokemonIv {
 		level: entry.level,
 		...(entry.skillLevel !== undefined && { skillLevel: entry.skillLevel }),
 		ingredient: entry.ingredient,
-		nature: new Nature(entry.nature),
+		nature: new Nature(entry.nature, isMinted(entry)),
 		subSkills: new SubSkillList(subSkills),
 	});
 }

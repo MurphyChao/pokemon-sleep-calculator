@@ -1,4 +1,4 @@
-import type { BoxEntry } from "../core/box";
+import { type BoxEntry, isMinted } from "../core/box";
 import type { RatingRole } from "../core/rating";
 import pokemons, { type IngredientName, type PokemonType } from "../vendor/pokesleep-tool/data/pokemons";
 import { slotIngredients } from "./IngredientIcons";
@@ -26,14 +26,23 @@ export function jobsOf(role: RatingRole | undefined): Job[] {
 	}
 }
 
+/**
+ * The mint filter's choices: Pokémon a Neutralizing Mint would raise to Rank S ("candidate"), and Pokémon
+ * that have one ("minted").
+ */
+export const mintChoices = ["candidate", "minted"] as const;
+export type MintChoice = (typeof mintChoices)[number];
+
 /** Box table filters; an empty list means no filter (everything shown). */
 export interface BoxFilter {
 	types: PokemonType[];
 	ingredients: IngredientName[];
 	jobs: Job[];
+	/** Missing in filters saved before mints were added. */
+	mint?: MintChoice[];
 }
 
-export const noFilter: BoxFilter = { types: [], ingredients: [], jobs: [] };
+export const noFilter: BoxFilter = { types: [], ingredients: [], jobs: [], mint: [] };
 
 /**
  * Clicking a filter choice: with nothing selected (all shown), the first click shows only that one;
@@ -59,11 +68,21 @@ export function unlockedIngredients(entry: BoxEntry): IngredientName[] {
 /**
  * Whether a Pokémon passes the filters: one of the selected types (if any), one of the selected
  * ingredients unlocked (if any), and one of the selected jobs (if any) for its rating role as its final
- * form. `adjusted` is the Pokémon as the numbers see it (level scaling and final evolution can unlock more
- * ingredient slots).
+ * form, and one of the selected mint choices (if any). `adjusted` is the Pokémon as the numbers see it (level
+ * scaling and final evolution can unlock more ingredient slots); `mintCandidate`: a mint would raise it to S.
  */
-export function matchesFilter(entry: BoxEntry, adjusted: BoxEntry, filter: BoxFilter, role?: RatingRole): boolean {
+export function matchesFilter(
+	entry: BoxEntry,
+	adjusted: BoxEntry,
+	filter: BoxFilter,
+	role?: RatingRole,
+	mintCandidate = false,
+): boolean {
 	if (filter.jobs.length > 0 && !jobsOf(role).some((j) => filter.jobs.includes(j))) return false;
+	const mint = filter.mint ?? [];
+	if (mint.length > 0 && !((mint.includes("candidate") && mintCandidate) || (mint.includes("minted") && isMinted(entry)))) {
+		return false;
+	}
 	if (filter.types.length > 0) {
 		const type = pokemonType(entry);
 		if (!type || !filter.types.includes(type)) return false;
