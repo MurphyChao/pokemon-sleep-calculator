@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
 	type RankCategory,
 	type RankJob,
@@ -42,8 +42,11 @@ interface Built {
 }
 /** What's been built or loaded this visit, by settings key. */
 const memory = new Map<string, Built>();
-/** Tables being built by the web workers, by settings key and category. */
-const inflight = new Map<string, { key: string; job: Job<RankTable> }>();
+/**
+ * Tables being built by the web workers, by settings key and category, with the hook that asked (the app has
+ * one per level judged at, so each only drops its own when its settings change, not another level's).
+ */
+const inflight = new Map<string, { key: string; owner: string; job: Job<RankTable> }>();
 
 interface CachedTables {
 	version: number;
@@ -102,6 +105,7 @@ export function useRankTables(
 	// In the order asked for (the box's), so the first rows get their ranks first.
 	const neededKey = [...new Set(needed)].join("\n");
 	const [, setTick] = useState(0);
+	const owner = useId();
 	const built = builtFor(key);
 	const shipped = shippedTables.get(key);
 
@@ -121,6 +125,21 @@ export function useRankTables(
 				cancelled = true;
 			};
 		}
+		const pool = computePool();
+		/** Drops this hook's tables still being built, except those for `keep` (its current settings). */
+		const dropOwn = (keep?: string) => {
+			for (const [id, entry] of inflight) {
+				if (entry.owner === owner && entry.key !== keep) {
+					entry.job.cancel();
+					inflight.delete(id);
+				}
+			}
+		};
+		if (!neededKey) {
+			// Nothing asked for (a level not in use): nothing built, and what this hook was building is dropped.
+			dropOwn();
+			return;
+		}
 		if (!built.best) {
 			built.best = rankBest(options, strength);
 			refresh();
@@ -134,20 +153,14 @@ export function useRankTables(
 			built.categories = { ...built.categories, [category]: table };
 			writeCache(key, built.categories);
 		};
-		const pool = computePool();
 		if (pool) {
-			// Each table on the least busy worker, in parallel; ones for other settings are dropped.
-			for (const [id, { key: other, job }] of inflight) {
-				if (other !== key) {
-					job.cancel();
-					inflight.delete(id);
-				}
-			}
+			// Each table on the least busy worker, in parallel; this hook's ones for other settings are dropped.
+			dropOwn(key);
 			for (const rankJob of todo) {
 				const id = `${key}\n${rankJob.category}`;
 				if (inflight.has(id)) continue;
 				const job = pool.run({ kind: "rankTable", job: rankJobMessage(rankJob), options, strength });
-				inflight.set(id, { key, job });
+				inflight.set(id, { key, owner, job });
 				job.promise.then(
 					(table) => {
 						inflight.delete(id);
