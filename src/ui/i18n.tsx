@@ -177,7 +177,7 @@ const en = {
 	rankUnitStrength: "strength",
 	rankUnitSkill: "in the skill's own unit: energy, Extra Tasty chance, dream shards…",
 	rankTooltip:
-		"{value} per day ({unit}); the median is {median}.\nCompared with random rolls of {best}, the best in this category, as its final form at Lv80, with Sub Skill Seeds used and your settings.",
+		"{value} per day ({unit}); the median is {median}.\nCompared with random rolls of {best}, the best in this category, as its final form at Lv{level}, with Sub Skill Seeds used and your settings.",
 	roleStrength: "Strength (berries + skill)",
 	roleIngredients: "Ingredients (incl. from skill)",
 	roleHybrid: "Ingredients + skill (skill as ingredients)",
@@ -190,7 +190,7 @@ const en = {
 	ratingOddsNone: "Fewer than 1 in {n} rolls is better",
 	ratingOddsShare: "{pct} of rolls are better",
 	ratingTooltip:
-		"Rated for: {role}\n{odds}, among random rolls of this Pokémon at Lv80 (any nature and 5 subskills, all equally likely; estimated from {n} rolls).\n{ofBest}% of the best nature and subskills: {best}\n{ingredientNote}{benchmark}\n{helpingBonus}",
+		"Rated for: {role}\n{odds}, among random rolls of this Pokémon at Lv{level} (any nature and {slots} subskills, all equally likely; estimated from {n} rolls).\n{ofBest}% of the best nature and subskills: {best}\n{ingredientNote}{benchmark}\n{helpingBonus}",
 	ratingHelpingBonus: "Helping Bonus also counts the 4 teammates helping 5% faster (+21% of this Pokémon's output without subskills).",
 	ratingBenchmarkMax: "All compared as the final form, with Sub Skill Seeds used and the main skill at its max level (Lv{n}).",
 	ratingBenchmarkOwn: "All compared as the final form, with Sub Skill Seeds used and the main skill at its own level plus Skill Level Up (Lv{n} for this one).",
@@ -439,6 +439,8 @@ const en = {
 	mintSuggest: "Mint → {grade} {top}",
 	mintSuggestTooltip:
 		"A Neutralizing Mint would raise it to {grade} · {top} ({category}): its {nature} nature's ▼ {down} holds it back here. The mint also removes ▲ {up}.",
+	ratingLevelSetting: "Judge Rarity & Rank at",
+	ratingLevelHint: "(each Pokémon's potential at this level, whatever its level now: Lv60 unlocks 3 subskills, Lv70 4, Lv80 all 5; most Pokémon are never raised past Lv60)",
 };
 
 export type Key = keyof typeof en;
@@ -585,7 +587,7 @@ const zh: Record<Key, string> = {
 	rankUnitStrength: "能量",
 	rankUnitSkill: "以技能本身的單位計算：活力、大成功機率、夢之碎片…",
 	rankTooltip:
-		"每日 {value}（{unit}）；中位數為 {median}。\n與這個類別最強的{best}的隨機結果比較，以最終進化型態、Lv80、使用副技能種子、你的設定計算。",
+		"每日 {value}（{unit}）；中位數為 {median}。\n與這個類別最強的{best}的隨機結果比較，以最終進化型態、Lv{level}、使用副技能種子、你的設定計算。",
 	roleStrength: "能量（樹果＋技能）",
 	roleIngredients: "食材（含技能）",
 	roleHybrid: "食材＋技能（技能折算為食材）",
@@ -598,7 +600,7 @@ const zh: Record<Key, string> = {
 	ratingOddsNone: "每 {n} 次不到 1 次更好",
 	ratingOddsShare: "{pct} 的結果更好",
 	ratingTooltip:
-		"評分依據：{role}\n在這隻寶可夢 Lv80 的隨機性格與副技能中（任意性格與 5 個副技能，機率相同；以 {n} 次隨機結果估計），{odds}。\n為最佳性格與副技能的 {ofBest}%：{best}\n{ingredientNote}{benchmark}\n{helpingBonus}",
+		"評分依據：{role}\n在這隻寶可夢 Lv{level} 的隨機性格與副技能中（任意性格與 {slots} 個副技能，機率相同；以 {n} 次隨機結果估計），{odds}。\n為最佳性格與副技能的 {ofBest}%：{best}\n{ingredientNote}{benchmark}\n{helpingBonus}",
 	ratingHelpingBonus: "幫手獎勵也計入其他 4 隻隊友加快 5% 幫忙（相當於這隻寶可夢無副技能時產出的 +21%）。",
 	ratingBenchmarkMax: "皆以最終進化型態、使用副技能種子、主技能升到最高等級（Lv{n}）比較。",
 	ratingBenchmarkOwn: "皆以最終進化型態、使用副技能種子、主技能維持原等級加上技能等級提升比較（這隻為 Lv{n}）。",
@@ -835,6 +837,8 @@ const zh: Record<Key, string> = {
 	filterMinted: "已用薄荷（{n}）",
 	mintSuggest: "薄荷 → {grade} {top}",
 	mintSuggestTooltip: "使用淨白薄荷可提升到 {grade} · {top}（{category}）：{nature}性格的 ▼ {down} 拖累了這項工作。薄荷也會去除 ▲ {up}。",
+	ratingLevelSetting: "稀有度與排名的評估等級",
+	ratingLevelHint: "（以每隻寶可夢在這個等級的潛力評估，與目前等級無關：Lv60 解鎖 3 個副技能、Lv70 4 個、Lv80 全部 5 個；大多數寶可夢不會培養超過 Lv60）",
 };
 
 const ja: Record<Key, string> = {
@@ -980,7 +984,7 @@ const ja: Record<Key, string> = {
 	rankUnitStrength: "エナジー",
 	rankUnitSkill: "スキル自体の単位：げんき、大成功確率、ゆめのかけら…",
 	rankTooltip:
-		"1日 {value}（{unit}）、中央値は {median}。\nこの部門で最強の{best}のランダムな個体と比較（最終進化・Lv80・サブスキルのタネ使用・あなたの設定）。",
+		"1日 {value}（{unit}）、中央値は {median}。\nこの部門で最強の{best}のランダムな個体と比較（最終進化・Lv{level}・サブスキルのタネ使用・あなたの設定）。",
 	roleStrength: "エナジー（きのみ＋スキル）",
 	roleIngredients: "食材（スキル分を含む）",
 	roleHybrid: "食材＋スキル（スキルを食材に換算）",
@@ -993,7 +997,7 @@ const ja: Record<Key, string> = {
 	ratingOddsNone: "これより良いのは{n}匹に1匹未満",
 	ratingOddsShare: "{pct}の個体がこれより良い",
 	ratingTooltip:
-		"評価基準：{role}\n{odds}（このポケモンのLv80のランダムな個体の中で。せいかくとサブスキル5つはすべて同じ確率。{n}個体から推定）。\n最良のせいかく・サブスキルの{ofBest}%：{best}\n{ingredientNote}{benchmark}\n{helpingBonus}",
+		"評価基準：{role}\n{odds}（このポケモンのLv{level}のランダムな個体の中で。せいかくとサブスキル{slots}つはすべて同じ確率。{n}個体から推定）。\n最良のせいかく・サブスキルの{ofBest}%：{best}\n{ingredientNote}{benchmark}\n{helpingBonus}",
 	ratingHelpingBonus: "おてつだいボーナスは、チームの4匹が5%速くなる効果も数えます（サブスキルなしのこのポケモンの生産量の+21%）。",
 	ratingBenchmarkMax: "すべて最終進化・サブスキルのタネ使用・メインスキル最大レベル（Lv{n}）で比較。",
 	ratingBenchmarkOwn: "すべて最終進化・サブスキルのタネ使用・メインスキルは本来のレベル＋スキルレベルアップ（このポケモンはLv{n}）で比較。",
@@ -1238,6 +1242,8 @@ const ja: Record<Key, string> = {
 	mintSuggest: "ミント → {grade} {top}",
 	mintSuggestTooltip:
 		"まっしろミントを使うと {grade} · {top}（{category}）になります：{nature}の ▼ {down} がこの仕事の足を引っ張っています。ミントは ▲ {up} も打ち消します。",
+	ratingLevelSetting: "レア度・ランクの評価レベル",
+	ratingLevelHint: "（今のレベルにかかわらず、このレベルでの潜在力で評価：Lv60 はサブスキル3つ、Lv70 は4つ、Lv80 は5つすべて。ほとんどのポケモンは Lv60 より上には育てません）",
 };
 
 const dictionaries: Record<Lang, Record<Key, string>> = { en, "zh-TW": zh, ja };

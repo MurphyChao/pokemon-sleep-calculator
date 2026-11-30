@@ -33,6 +33,11 @@ export interface YieldOptions extends EventOptions {
 	 * (more with a higher score). 0 = no sleep: every hour counts as awake, with no overnight recovery.
 	 */
 	sleepScore: number;
+	/**
+	 * Rarity and Rank only (not yields or the solvers): the level Pokémon are judged at, see ratingLevelOf in
+	 * rating.ts. Missing in settings saved before it existed: the default (60).
+	 */
+	ratingLevel?: 60 | 70 | 80;
 }
 
 export const defaultYieldOptions: YieldOptions = {
@@ -41,6 +46,7 @@ export const defaultYieldOptions: YieldOptions = {
 	energy: "full",
 	sleepScore: 0,
 	eventBonus: "default",
+	ratingLevel: 60,
 };
 
 /** A main skill that restores energy, per trigger. */

@@ -1,4 +1,4 @@
-import { type Rating, type RatingRole, rollSampleSize } from "../core/rating";
+import { type Rating, type RatingRole, rollSampleSize, subSkillSlotsAt } from "../core/rating";
 import { getLang, type Key, natureLabel, subSkillLabel, t } from "./i18n";
 import { ingredientLabel } from "./names";
 
@@ -50,6 +50,8 @@ export default function RatingCell(props: { rating: Rating | null | undefined })
 				role,
 				odds,
 				n: new Intl.NumberFormat(getLang()).format(rollSampleSize),
+				level: rating.level,
+				slots: subSkillSlotsAt(rating.level),
 				ofBest: Math.floor(rating.ofBest),
 				best,
 				ingredientNote: ing ? `${t("ratingIngredient", { ing, combo: rating.best.combo ?? "" })}\n` : "",

@@ -4,10 +4,11 @@
  * compares a Pokémon with rolls of its own species; any other species is told how close it gets to the best.
  *
  * Every Pokémon, and the comparison rolls, is measured the same way, with the user's settings (as for the
- * rating): as its final form at Lv80, with Sub Skill Seeds used and the main skill maxed except for
- * Ingredients specialists. The best species and its rolls depend on the settings, so the tables are built
- * with {@link buildRankTables}: once by `npm run build-rank-tables` for the app's default settings
- * (src/data/rank-tables.json, used as is), and in the browser for any other settings (ui/useRankTables.ts).
+ * rating): as its final form at the level judged at (Lv60, 70 or 80, see ratingLevelOf), with Sub Skill Seeds
+ * used and the main skill maxed except for Ingredients specialists. The best species and its rolls depend on
+ * the settings, so the tables are built with {@link buildRankTables}: once by `npm run build-rank-tables` for
+ * the app's default settings at each level (src/data/rank-tables-<level>.json, used as is), and in the browser
+ * for any other settings (ui/useRankTables.ts).
  *
  * The categories (a Pokémon's job decides which; hybrids are ranked in both and the better rank counts):
  * - strength:<type>: berry strength + strength-skill strength per day, against the best strength Pokémon of
@@ -37,11 +38,13 @@ import {
 	natureClass,
 	type RatingProblem,
 	type RatingRole,
+	ratingLevelOf,
 	ratingProblem,
 	rollSampleSize,
 	rollSeed,
 	seededRandom,
 	seedSubSkills,
+	subSkillsAt,
 	subSkillsKey,
 } from "./rating";
 import {
@@ -53,8 +56,9 @@ import {
 } from "./yield";
 
 /**
- * The settings the shipped tables (src/data/rank-tables.json) are built with: the app's defaults, without an
- * event (with one running, the browser builds tables for it, as for any other settings).
+ * The settings the shipped tables (src/data/rank-tables-<level>.json) are built with, each at its level: the
+ * app's defaults, without an event (with one running, the browser builds tables for it, as for any other
+ * settings).
  */
 export const rankOptions: YieldOptions = { ...defaultYieldOptions, eventBonus: "base" };
 export const rankStrengthOptions = defaultStrengthOptions;
@@ -69,6 +73,7 @@ export function rankSettingsKey(options: YieldOptions, strength: StrengthOptions
 		strength.favorites,
 		strength.fieldBonus,
 		eventKey(options),
+		ratingLevelOf(options),
 	]);
 }
 
@@ -136,7 +141,7 @@ export function randomIngredientReference(options: YieldOptions, strength: Stren
 	if (!ref) {
 		ref = { name: "", perDay: 0 };
 		for (const p of pokemons.filter((p) => p.isFullyEvolved && getPokemonRarity(p) === "normal" && p.skill.startsWith("Ingredient Magnet"))) {
-			const problem = ratingProblem({ id: "", pokemonName: p.name, level: 80, ingredient: "AAA", nature: "Serious", subSkills: {} }, options, strength);
+			const problem = ratingProblem({ id: "", pokemonName: p.name, level: ratingLevelOf(options), ingredient: "AAA", nature: "Serious", subSkills: {} }, options, strength);
 			const perDay = skillIngredients(problem.detailOf("Serious", []));
 			if (perDay > ref.perDay) ref = { name: p.name, perDay };
 		}
@@ -238,7 +243,8 @@ export function rankValue(
 	detail = problem.detailOf(nature, subSkills, combo),
 ): number {
 	const value = categoryValue(category, detail) + skillCredit(problem, category, detail);
-	if (!subSkills.includes("Helping Bonus")) return value;
+	// Only an unlocked Helping Bonus counts (the level judged at may not reach its slot).
+	if (!subSkills.slice(0, problem.slots).includes("Helping Bonus")) return value;
 	return value + helpingBonusTeamValue * helpingBonusBase(problem, category);
 }
 
@@ -304,6 +310,8 @@ export interface Rank {
 	median: number;
 	/** The species it's compared with: the category's best. */
 	best: string;
+	/** The level it's judged at (see ratingLevelOf). */
+	level: number;
 	/** For ingredient ranks: the Pokémon's ingredient strength per day, all its ingredients together. */
 	ingredientStrength?: number;
 	/**
@@ -343,7 +351,8 @@ export function rankEntry(
 ): Rank | undefined {
 	const problem = ratingProblem(entry, options, strength);
 	const pokemon = toPokemonIv(entry).pokemon;
-	const own = subSkillLevels.map((lv) => entry.subSkills[lv]).filter((n): n is SubSkillType => !!n);
+	// Only the subskills unlocked at the level judged at.
+	const own = subSkillsAt(entry, ratingLevelOf(options));
 	let best: Rank | undefined;
 	for (const { category } of rankCategories(problem, pokemon)) {
 		const table = tables.categories[category];
@@ -358,6 +367,7 @@ export function rankEntry(
 				value,
 				median: table.median,
 				best: table.best,
+				level: ratingLevelOf(options),
 			};
 		}
 	}
@@ -400,7 +410,7 @@ function candidates(options: YieldOptions, strength: StrengthOptions): (RankJob 
 		.filter((p) => p.isFullyEvolved && getPokemonRarity(p) !== "mythical" && p.frequency > 0)
 		.flatMap((pokemon) => {
 			const probe = ratingProblem(
-				{ id: "", pokemonName: pokemon.name, level: 80, ingredient: "AAA", nature: "Serious", subSkills: {} },
+				{ id: "", pokemonName: pokemon.name, level: ratingLevelOf(options), ingredient: "AAA", nature: "Serious", subSkills: {} },
 				options,
 				strength,
 			);
@@ -437,13 +447,13 @@ function* sampleRolls(job: RankJob, options: YieldOptions, strength: StrengthOpt
 		const roll: SubSkill[] = [];
 		while (roll.length < 5) roll.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
 		const names = roll.map((x) => x.name);
-		const key = `${combo}|${natureClass(nature, options)}|${subSkillsKey(seedSubSkills(names).map((n) => new SubSkill(n)))}`;
+		const key = `${combo}|${natureClass(nature, options)}|${subSkillsKey(seedSubSkills(names, ratingLevelOf(options)).map((n) => new SubSkill(n)))}`;
 		let value = memo.get(key);
 		if (value === undefined) {
 			let problem = problems.get(combo);
 			if (!problem) {
 				problem = ratingProblem(
-					{ id: "", pokemonName: job.pokemon.name, level: 80, ingredient: combo, nature: "Serious", subSkills: {} },
+					{ id: "", pokemonName: job.pokemon.name, level: ratingLevelOf(options), ingredient: combo, nature: "Serious", subSkills: {} },
 					options,
 					strength,
 				);

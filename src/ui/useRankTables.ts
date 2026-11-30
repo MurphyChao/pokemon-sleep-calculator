@@ -23,9 +23,17 @@ const sliceMs = 30;
 const cacheKey = "pscalc-rank-tables";
 const cacheSize = 3;
 /** Bump when how ranks are measured changes, so old cached tables are dropped. */
-const cacheVersion = 7;
+const cacheVersion = 8;
 
-const standardKey = rankSettingsKey(rankOptions, rankStrengthOptions);
+/**
+ * The shipped tables, one file per level judged at (the app's default settings otherwise), each loaded only when
+ * its level is chosen; by settings key.
+ */
+const shippedTables = new Map<string, () => Promise<{ default: unknown }>>([
+	[rankSettingsKey({ ...rankOptions, ratingLevel: 60 }, rankStrengthOptions), () => import("../data/rank-tables-60.json")],
+	[rankSettingsKey({ ...rankOptions, ratingLevel: 70 }, rankStrengthOptions), () => import("../data/rank-tables-70.json")],
+	[rankSettingsKey({ ...rankOptions, ratingLevel: 80 }, rankStrengthOptions), () => import("../data/rank-tables-80.json")],
+]);
 
 interface Built {
 	/** Each category's best species; undefined until found (or for the shipped tables, which have them all). */
@@ -64,7 +72,7 @@ function writeCache(key: string, categories: Record<RankCategory, RankTable>) {
 function builtFor(key: string): Built {
 	let built = memory.get(key);
 	if (!built) {
-		built = { categories: key === standardKey ? {} : (readCache().find((c) => c.key === key)?.categories ?? {}) };
+		built = { categories: shippedTables.has(key) ? {} : (readCache().find((c) => c.key === key)?.categories ?? {}) };
 		memory.set(key, built);
 	}
 	return built;
@@ -79,7 +87,8 @@ export interface RankTablesState {
 
 /**
  * The rank's tables for these settings, for the categories asked for (those the box's Pokémon are ranked in).
- * For the app's defaults, all of them come shipped, loaded separately so they don't hold up the page.
+ * For the app's defaults, all of them come shipped for each level judged at (60, 70, 80), the chosen level's
+ * loaded separately so they don't hold up the page.
  * Otherwise each category is built in the browser the first time it's needed (finding the best species is
  * quick; rolling it is the slow part), in web workers in parallel (see computePool.ts) or, where there are
  * none, on the page a slice at a time, and cached. Undefined until the shipped tables load.
@@ -94,7 +103,7 @@ export function useRankTables(
 	const neededKey = [...new Set(needed)].join("\n");
 	const [, setTick] = useState(0);
 	const built = builtFor(key);
-	const shipped = key === standardKey;
+	const shipped = shippedTables.get(key);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -102,7 +111,7 @@ export function useRankTables(
 		const refresh = () => setTick((n) => n + 1);
 		if (shipped) {
 			if (Object.keys(built.categories).length > 0) return;
-			import("../data/rank-tables.json").then((m) => {
+			shipped().then((m) => {
 				if (cancelled) return;
 				built.categories = (m.default as RankTables).categories;
 				refresh();

@@ -33,35 +33,38 @@ describe("ratingRole", () => {
 });
 
 describe("rateEntry", () => {
+	// These build on 5 subskills (dropping the last two makes a weaker build), so they judge at Lv80.
+	const at80 = { ...defaultYieldOptions, ratingLevel: 80 as const };
+
 	it("gives the best build found 100, and less to weaker builds", () => {
 		for (const name of ["Sceptile", "Chansey", "Sandslash", "Raichu"]) {
-			const { best } = rateEntry(e(name));
-			expect(rateEntry(e(name, best.nature, best.subSkills)).ofBest).toBeCloseTo(100, 6);
-			const weaker = rateEntry(e(name, best.nature, best.subSkills.slice(0, 3))).ofBest;
+			const { best } = rateEntry(e(name), at80);
+			expect(rateEntry(e(name, best.nature, best.subSkills), at80).ofBest).toBeCloseTo(100, 6);
+			const weaker = rateEntry(e(name, best.nature, best.subSkills.slice(0, 3)), at80).ofBest;
 			expect(weaker).toBeLessThan(100);
-			expect(rateEntry(e(name)).ofBest).toBeLessThan(weaker);
+			expect(rateEntry(e(name), at80).ofBest).toBeLessThan(weaker);
 		}
 	});
 
 	it("ranks Pokémon among random rolls of their species: the best build beats them all, a plain one few", () => {
 		for (const name of ["Sceptile", "Chansey"]) {
-			const { best } = rateEntry(e(name));
-			const top = rateEntry(e(name, best.nature, best.subSkills, best.combo && { ingredient: best.combo }));
+			const { best } = rateEntry(e(name), at80);
+			const top = rateEntry(e(name, best.nature, best.subSkills, best.combo && { ingredient: best.combo }), at80);
 			expect(top.better).toBe(0);
 			expect(top.grade).toBe("S");
-			const good = rateEntry(e(name, best.nature, best.subSkills.slice(0, 3)));
-			const plain = rateEntry(e(name, "Serious", ["Sleep EXP Bonus"]));
+			const good = rateEntry(e(name, best.nature, best.subSkills.slice(0, 3)), at80);
+			const plain = rateEntry(e(name, "Serious", ["Sleep EXP Bonus"]), at80);
 			expect(good.better).toBeGreaterThan(0);
 			expect(good.better).toBeLessThan(plain.better);
 		}
-		const plain = rateEntry(e("Sceptile", "Serious", ["Sleep EXP Bonus"]));
+		const plain = rateEntry(e("Sceptile", "Serious", ["Sleep EXP Bonus"]), at80);
 		expect(plain.better).toBeGreaterThan(0.8);
 		expect(plain.grade).toBe("D");
 	});
 
 	it("ranks Ingredients specialists for their best single ingredient, against rolls of any combination", () => {
 		const subs: SubSkillType[] = ["Ingredient Finder M", "Helping Speed M", "Ingredient Finder S"];
-		const charizard = (ingredient: BoxEntry["ingredient"]) => rateEntry(e("Charizard", "Quiet", subs, { ingredient }));
+		const charizard = (ingredient: BoxEntry["ingredient"]) => rateEntry(e("Charizard", "Quiet", subs, { ingredient }), at80);
 		// Bean Sausage is in every slot of AAA, so that Charizard ranks for it, and better than any other combo.
 		const aaa = charizard("AAA");
 		expect(aaa.ingredient).toBe("sausage");
@@ -73,14 +76,14 @@ describe("rateEntry", () => {
 		expect(charizard("ABC").better).not.toBe(aaa.better);
 		// Fiery Herb only comes from the Lv60 slot: a plain AAC Charizard is compared only with Charizards that
 		// gather it, not with the two thirds that can't, so it doesn't rank well for it (or anything).
-		const plain = rateEntry(e("Charizard", "Serious", ["Sleep EXP Bonus"], { ingredient: "AAC" }));
+		const plain = rateEntry(e("Charizard", "Serious", ["Sleep EXP Bonus"], { ingredient: "AAC" }), at80);
 		expect(plain.better).toBeGreaterThan(0.5);
 		expect(["C", "D"]).toContain(plain.grade);
 		// Hybrids too (Chansey: half ingredients, half skill triggers), and ingredient-skill users kept for
 		// ingredients (Sandslash, skill ingredients included); other roles have no ingredient.
-		expect(rateEntry(e("Chansey", "Serious", subs, { ingredient: "AAA" })).ingredient).toBe("egg");
-		expect(rateEntry(e("Sandslash")).ingredient).toBeDefined();
-		expect(rateEntry(e("Sceptile")).ingredient).toBeUndefined();
+		expect(rateEntry(e("Chansey", "Serious", subs, { ingredient: "AAA" }), at80).ingredient).toBe("egg");
+		expect(rateEntry(e("Sandslash"), at80).ingredient).toBeDefined();
+		expect(rateEntry(e("Sceptile"), at80).ingredient).toBeUndefined();
 	});
 
 	it("rewards a nature that helps the role and penalises one that hurts it", () => {

@@ -71,6 +71,7 @@ export default function RankCell(props: {
 				unit,
 				median: format(rank.median),
 				best: pokemonLabel(rank.best),
+				level: rank.level,
 			})}${extra}`}
 		>
 			<strong>{rank.grade}</strong> {topLabel(rank.better)}

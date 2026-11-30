@@ -34,10 +34,36 @@ const roleWeights: Record<RatingRole, Partial<Record<Measure, number>>> = {
 	support: { skill: 1 },
 };
 
-/** Level the rating is computed at: Lv80, where every subskill and ingredient slot is unlocked (the Pokémon's potential). */
-export const ratingLevel = 80;
+/**
+ * Levels Rarity and Rank can judge Pokémon at (the "Judge at level" setting): its potential at that level, with
+ * the subskills and ingredient slots unlocked by then (Lv60: 3 subskills and all 3 ingredients; Lv70: 4
+ * subskills; Lv80: all 5), whatever its level now. Lv60 by default: most Pokémon are never raised further,
+ * as Lv70 and Lv80 take a great deal of EXP.
+ */
+export const ratingLevels = [60, 70, 80] as const;
+export type RatingLevel = (typeof ratingLevels)[number];
+export const defaultRatingLevel: RatingLevel = 60;
 
-const maxSubSkills = subSkillLevels.length;
+/** The level these settings judge Pokémon at. */
+export function ratingLevelOf(options: Pick<YieldOptions, "ratingLevel">): RatingLevel {
+	return ratingLevels.find((l) => l === options.ratingLevel) ?? defaultRatingLevel;
+}
+
+/** How many subskill slots are unlocked at a level (Lv60 → 3). */
+export function subSkillSlotsAt(level: number): number {
+	return subSkillLevels.filter((lv) => Number(lv.slice(2)) <= level).length;
+}
+
+/** The entry's subskills unlocked at a level, in slot order. */
+export function subSkillsAt(entry: BoxEntry, level: number): SubSkillType[] {
+	return subSkillLevels
+		.slice(0, subSkillSlotsAt(level))
+		.map((lv) => entry.subSkills[lv])
+		.filter((n): n is SubSkillType => !!n);
+}
+
+/** Subskills a random roll has: always 5 (so every level draws the same rolls), of which the unlocked ones count. */
+const rollSubSkills = subSkillLevels.length;
 
 /**
  * What Helping Bonus adds for the rest of the team, in units of the Pokémon's own baseline value (neutral
@@ -95,6 +121,8 @@ export interface Rating {
 	skillLevel: number;
 	/** Whether the main skill is rated at its max level ({@link maxesSkill}). */
 	skillMaxed: boolean;
+	/** The level it's judged at ({@link ratingLevelOf}). */
+	level: RatingLevel;
 }
 
 /**
@@ -108,18 +136,17 @@ export function maxesSkill(role: RatingRole, specialty: string): boolean {
 }
 
 /**
- * Subskills (all unlocked) after using Sub Skill Seeds as far as they go, by the same rules as the solvers'
- * option: S → M → L, never giving a Pokémon the same subskill twice.
+ * Subskills in slot order, unlocked as at `level`, after using Sub Skill Seeds as far as they go, by the same
+ * rules as the solvers' option: S → M → L, never giving a Pokémon the same subskill twice. Only the unlocked
+ * ones are returned (the others do nothing).
  */
-export function seedSubSkills(subSkills: SubSkillType[]): SubSkillType[] {
+export function seedSubSkills(subSkills: SubSkillType[], level: number): SubSkillType[] {
+	const unlocked = subSkills.slice(0, subSkillSlotsAt(level));
 	const slots: Partial<Record<SubSkillLevel, SubSkillType>> = {};
-	subSkills.forEach((s, i) => {
+	unlocked.forEach((s, i) => {
 		slots[subSkillLevels[i]] = s;
 	});
-	const [seeded] = maxSubSkillSeeds(
-		[{ id: "", pokemonName: "", level: ratingLevel, ingredient: "AAA", nature: "Serious", subSkills: slots }],
-		true,
-	);
+	const [seeded] = maxSubSkillSeeds([{ id: "", pokemonName: "", level, ingredient: "AAA", nature: "Serious", subSkills: slots }], true);
 	return subSkillLevels.map((lv) => seeded.subSkills[lv]).filter((n): n is SubSkillType => !!n);
 }
 
@@ -211,9 +238,9 @@ export function sampleRolls(problem: RatingProblem, options: YieldOptions, count
 			const nature = natures[Math.floor(random() * natures.length)];
 			const pool = [...subSkills];
 			const roll: SubSkill[] = [];
-			while (roll.length < maxSubSkills) roll.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+			while (roll.length < rollSubSkills) roll.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
 			const names = roll.map((s) => s.name);
-			const key = `${combo}|${natureClass(nature, options)}|${subSkillsKey(seedSubSkills(names).map((n) => new SubSkill(n)))}`;
+			const key = `${combo}|${natureClass(nature, options)}|${subSkillsKey(seedSubSkills(names, problem.level).map((n) => new SubSkill(n)))}`;
 			let detail = memo.get(key);
 			if (detail === undefined) {
 				detail = problem.detailOf(nature.name, names, combo);
@@ -259,12 +286,12 @@ function baseSkillLevel(entry: BoxEntry): number {
 }
 
 /** The Pokémon at the rating level with the given nature and subskills (all unlocked). */
-function build(entry: BoxEntry, skillLevel: number, nature: string, subSkills: SubSkillType[]): BoxEntry {
+function build(entry: BoxEntry, skillLevel: number, nature: string, subSkills: SubSkillType[], level: number): BoxEntry {
 	const slots: Partial<Record<SubSkillLevel, SubSkillType | null>> = {};
 	subSkillLevels.forEach((lv, i) => {
 		slots[lv] = subSkills[i] ?? null;
 	});
-	return { ...entry, level: ratingLevel, nature, subSkills: slots, skillLevel };
+	return { ...entry, level, nature, subSkills: slots, skillLevel };
 }
 
 function measures(d: YieldDetail): Record<Measure, number> {
@@ -333,6 +360,10 @@ export interface RatingProblem {
 	skillHasSupportPart: boolean;
 	options: YieldOptions;
 	strength: StrengthOptions;
+	/** The level the Pokémon is judged at ({@link ratingLevelOf}). */
+	level: RatingLevel;
+	/** Subskill slots unlocked at that level: subskills past these are ignored. */
+	slots: number;
 }
 
 /** A goal's value as a function of nature and subskills, at its own combination (or `combo`). */
@@ -354,18 +385,22 @@ export function ratingProblem(
 	const pokemon = iv.pokemon;
 	const maxSkill = getMaxSkillLevel(pokemon.skill);
 	const base = baseSkillLevel(entry);
+	const level = ratingLevelOf(options);
+	const slots = subSkillSlotsAt(level);
 	const detailAt = (skillLevel: number, nature: string, seeded: SubSkillType[], combo: IngredientType) =>
-		soloYieldDetail(build({ ...entry, ingredient: combo }, skillLevel, nature, seeded), options, strength);
+		soloYieldDetail(build({ ...entry, ingredient: combo }, skillLevel, nature, seeded, level), options, strength);
 	// What the main skill does doesn't depend on its level, so the role can be found at any level.
 	const role = ratingRole(pokemon.specialty, detailAt(base, "Serious", [], entry.ingredient));
 	const skillMaxed = maxesSkill(role, pokemon.specialty);
 	const seededSkillLevel = (seeded: SubSkillType[]) =>
 		skillMaxed ? maxSkill : Math.min(maxSkill, base + skillLevelUp(seeded));
 	const detailOf = (nature: string, subSkills: SubSkillType[], combo: IngredientType = entry.ingredient) => {
-		const seeded = seedSubSkills(subSkills);
+		const seeded = seedSubSkills(subSkills, level);
 		return detailAt(seededSkillLevel(seeded), nature, seeded, combo);
 	};
-	const bonus = (subSkills: SubSkillType[]) => (subSkills.includes("Helping Bonus") ? helpingBonusTeamValue : 0);
+	// Only an unlocked Helping Bonus counts.
+	const bonus = (subSkills: SubSkillType[]) =>
+		subSkills.slice(0, slots).includes("Helping Bonus") ? helpingBonusTeamValue : 0;
 	const baseline = detailOf("Serious", []);
 	const skillCounts =
 		role === "hybrid" ||
@@ -374,7 +409,7 @@ export function ratingProblem(
 	const common = {
 		role,
 		detailOf,
-		skillLevelOf: (subSkills: SubSkillType[]) => seededSkillLevel(seedSubSkills(subSkills)),
+		skillLevelOf: (subSkills: SubSkillType[]) => seededSkillLevel(seedSubSkills(subSkills, level)),
 		skillMaxed,
 		natures: candidateNatures(options),
 		candidates: candidateSubSkills(role, skillCounts, options),
@@ -383,6 +418,8 @@ export function ratingProblem(
 			baseline.skillStrength > 0 && baseline.skillValue > 0 && Math.abs(baseline.skillValue - baseline.skillStrength) > 1,
 		options,
 		strength,
+		level,
+		slots,
 	};
 	const settingsKey = [base, JSON.stringify(options), JSON.stringify(strength)].join("|");
 
@@ -454,8 +491,8 @@ type BestBuild = { value: number; nature: string; subSkills: SubSkillType[] };
 const speciesCache = new Map<string, { best: BestBuild[]; rolls: Float64Array[] }>();
 
 /**
- * Rates a Pokémon's nature and subskills for its role, at its potential (every subskill unlocked, see
- * {@link ratingLevel}), with the yield model and settings the solvers use: where it ranks among random
+ * Rates a Pokémon's nature and subskills for its role, at its potential at the level judged at (the subskills
+ * and ingredients unlocked by then, see {@link ratingLevelOf}), with the yield model and settings the solvers use: where it ranks among random
  * rolls of the same Pokémon ({@link sampleRolls}), and how close it comes to the best nature and subskills
  * ({@link searchBest}). Each measure is taken relative to the same Pokémon with a neutral nature and no
  * subskills, so a hybrid's ingredients and skill triggers can be added up. Every build is benchmarked with
@@ -475,12 +512,12 @@ export function rateEntry(
 	let species = speciesCache.get(problem.key);
 	if (!species) {
 		species = {
-			best: problem.goals.map((g) => searchBest(goalValue(problem, g), problem.natures, problem.candidates)),
+			best: problem.goals.map((g) => searchBest(goalValue(problem, g), problem.natures, problem.candidates, problem.slots)),
 			rolls: sampleRolls(problem, options),
 		};
 		speciesCache.set(problem.key, species);
 	}
-	const own = subSkillLevels.map((lv) => entry.subSkills[lv]).filter((n): n is SubSkillType => !!n);
+	const own = subSkillsAt(entry, problem.level);
 	const detail = problem.detailOf(effectiveNature(entry), own);
 	const ranked = problem.goals.map((goal, i) => {
 		const current = goal.value(detail, own);
@@ -506,6 +543,7 @@ export function rateEntry(
 		},
 		skillLevel: problem.skillLevelOf(own),
 		skillMaxed: problem.skillMaxed,
+		level: problem.level,
 	};
 }
 
@@ -520,6 +558,8 @@ export function searchBest(
 	valueOf: (nature: string, subSkills: SubSkillType[]) => number,
 	natures: string[],
 	candidates: SubSkillType[],
+	/** Subskill slots unlocked at the level judged at (builds have at most this many). */
+	slots: number = subSkillLevels.length,
 ): { value: number; nature: string; subSkills: SubSkillType[] } {
 	let current = { value: valueOf("Serious", []), nature: "Serious", subSkills: [] as SubSkillType[] };
 	for (;;) {
@@ -531,7 +571,7 @@ export function searchBest(
 		for (const n of natures) if (n !== current.nature) consider(n, current.subSkills);
 		for (const s of candidates) {
 			if (current.subSkills.includes(s)) continue;
-			if (current.subSkills.length < maxSubSkills) consider(current.nature, [...current.subSkills, s]);
+			if (current.subSkills.length < slots) consider(current.nature, [...current.subSkills, s]);
 			for (let i = 0; i < current.subSkills.length; i++) {
 				consider(current.nature, current.subSkills.map((x, j) => (j === i ? s : x)));
 			}
@@ -542,7 +582,7 @@ export function searchBest(
 				if (n === current.nature) continue;
 				for (const s of candidates) {
 					if (current.subSkills.includes(s)) continue;
-					if (current.subSkills.length < maxSubSkills) consider(n, [...current.subSkills, s]);
+					if (current.subSkills.length < slots) consider(n, [...current.subSkills, s]);
 					for (let i = 0; i < current.subSkills.length; i++) {
 						consider(n, current.subSkills.map((x, j) => (j === i ? s : x)));
 					}

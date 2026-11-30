@@ -1,5 +1,6 @@
 import type { SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
-import tables from "../data/rank-tables.json";
+import tables from "../data/rank-tables-60.json";
+import tables80 from "../data/rank-tables-80.json";
 import pokemons, { getPokemonRarity } from "../vendor/pokesleep-tool/data/pokemons";
 import type { BoxEntry, SubSkillLevel } from "./box";
 import {
@@ -172,7 +173,10 @@ describe("hybrids (ingredients + a support skill)", () => {
 	it("aren't the reference for an ingredient a pure gatherer gathers, nor for a skill", () => {
 		const { categories } = tables as RankTables;
 		expect(categories["ingredient:egg"].best).not.toMatch(/Blissey|Cramorant/);
-		expect(categories["ingredient:soy"].best).toBe("Golem");
+		// The best pure soy gatherer depends on the level judged at (help speed grows with level): Tyranitar at
+		// Lv60, Golem at Lv80; never the hybrid Cramorant.
+		expect(categories["ingredient:soy"].best).toBe("Tyranitar");
+		expect((tables80 as RankTables).categories["ingredient:soy"].best).toBe("Golem");
 		expect(categories["skill:Tasty Chance S"].best).toBe("Dedenne");
 	});
 

@@ -57,8 +57,13 @@ and what that best build is.
 
 A roll is an ingredient combination, a nature and 5 different subskills, each equally likely (the game doesn't publish the real odds; gold
 subskills are probably rarer, so Pokémon with them rank lower than they should). The rank is estimated from 2,000
-random rolls, the same on every load, so odds are resolved down to about 1 in 2,000. Everything is computed at
-Lv80, where every subskill and ingredient slot is unlocked, with the same yield model and settings as the solvers.
+random rolls, the same on every load, so odds are resolved down to about 1 in 2,000. Everything is computed at the
+level chosen in the **Judge Rarity & Rank at** setting, whatever the Pokémon's level now: **Lv60** (the default: 3
+subskills and all 3 ingredient slots unlocked; most Pokémon are never raised further, since Lv70 and Lv80 take a great
+deal of EXP), **Lv70** (4 subskills) or **Lv80** (all 5). Subskills in slots not unlocked yet don't count, for the
+Pokémon or the rolls (a Helping Bonus at Lv70 does nothing at Lv60), so a Pokémon with great early subskills and weak
+late ones can be S at Lv60 but not at Lv80. The same yield model and settings as the solvers are used (they, and the
+Productivity column, use each Pokémon's real level).
 The Pokémon and every roll it's compared with are benchmarked fully invested:
 
 - Sub Skill Seeds are used as far as they go (S → M → L, never the same subskill twice), as in the Max Sub Skill Seeds option.
@@ -143,12 +148,13 @@ The best species of a category is the non-mythical fully evolved Pokémon doing 
 no subskills. Legendaries aren't references unless nothing else does the job (few players have one, and rarely
 a good roll), so Dragon strength is compared with Noivern rather than Latios; legendaries themselves are still ranked,
 against that reference. Its rolls are drawn exactly as Rarity draws them
-(2,000 rolls, same seed), and everything is measured the same way: as the final form, at Lv80, with Sub Skill Seeds used
+(2,000 rolls, same seed), and everything is measured the same way: as the final form, at the level judged at, with Sub Skill Seeds used
 and the main skill maxed except for Ingredients specialists, Helping Bonus counted for the team (the same amount whatever
 the roll's ingredient combination), and **your settings** (inventory limit, sleep score, energy, camp ticket, favorite
 berries, island bonus). The best species and its rolls therefore depend on the settings, and can change with them. For the
-app's defaults the tables are shipped, built by `npm run build-rank-tables` (about 5 seconds) into
-`src/data/rank-tables.json` and loaded separately from the page. For any other settings the browser builds them with the
+app's defaults the tables are shipped for each level judged at, built by `npm run build-rank-tables` (about 4 seconds
+each) into `src/data/rank-tables-60.json`, `-70.json` and `-80.json` (about 0.4–0.5 MB each); only the chosen level's
+is loaded, separately from the page. For any other settings the browser builds them with the
 same code, but only the categories the box's Pokémon are ranked in, each the first time it's needed, in the web workers
 (see Rarity; their Pokémon show "Rank…" meanwhile). Finding the best species takes a
 fraction of a second; rolling it is the slow part, from about 20 ms (inventory limit off) to about 350 ms (simulated

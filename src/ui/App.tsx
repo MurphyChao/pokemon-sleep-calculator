@@ -21,7 +21,7 @@ import { type Theme, themes, useTheme } from "./theme";
 import SyncControl from "./SyncControl";
 import { useRatings } from "./useRatings";
 import { mintWorthIt, type Rank, type RankCategory, rankEntry, rankEntryJob, rankSettingsKey } from "../core/rank";
-import type { RatingRole } from "../core/rating";
+import { type RatingRole, ratingLevelOf, ratingLevels } from "../core/rating";
 import { useRankTables } from "./useRankTables";
 
 type Tab = "box" | "slots" | "energy" | "cooking";
@@ -384,7 +384,24 @@ export default function App() {
 								</div>
 								<span className="muted small">{t("levelScalingHint")}</span>
 							</div>
-							<EventBonusSetting options={options} setOptions={setOptions} />
+							<div className="check rating-level" role="group" aria-labelledby="rating-level-label">
+							<span id="rating-level-label">{t("ratingLevelSetting")}</span>
+							<div className="key-levels">
+								{ratingLevels.map((lv) => (
+									<button
+										type="button"
+										key={lv}
+										className={ratingLevelOf(options) === lv ? "" : "secondary"}
+										aria-pressed={ratingLevelOf(options) === lv}
+										onClick={() => setOptions({ ...options, ratingLevel: lv })}
+									>
+										Lv{lv}
+									</button>
+								))}
+							</div>
+							<span className="muted small">{t("ratingLevelHint")}</span>
+						</div>
+						<EventBonusSetting options={options} setOptions={setOptions} />
 							<button
 								type="button"
 								className="secondary help-toggle settings-help-toggle"
