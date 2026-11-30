@@ -464,11 +464,11 @@ td > div > .nature-effects {
 }
 
 /* Neutralizing Mint: the mint leaf, then the effects it removed, struck through. */
-svg.mint-icon {
-	width: 14px;
-	height: 14px;
+img.mint-icon {
+	width: 17px;
+	height: auto;
 	flex: none;
-	vertical-align: -2px;
+	vertical-align: -3px;
 }
 .nature-effects.minted > .up,
 .nature-effects.minted > .down {

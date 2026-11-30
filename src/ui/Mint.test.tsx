@@ -32,14 +32,28 @@ const blastoise = (id: string, extra: Partial<BoxEntry> = {}): BoxEntry => ({
 });
 
 test("Neutralizing Mint: marked in the box, counted in the numbers, and suggested when it would make the rank S", async () => {
-	localStorage.setItem("pscalc.box.v1", JSON.stringify([blastoise("Plain"), blastoise("Minted", { mint: true })]));
+	// Mild: ▲ EXP, ▼ main skill chance. A mint takes this Sceptile from top 3.0% (A) to 2.4% (S): S, but not
+	// halved, so not worth a scarce mint.
+	const sceptile: BoxEntry = {
+		id: "Sceptile",
+		nickname: "Small gain",
+		pokemonName: "Sceptile",
+		level: 80,
+		ingredient: "AAA",
+		nature: "Mild",
+		subSkills: { lv10: "Berry Finding S", lv25: "Helping Speed M", lv50: "Helping Speed S", lv70: "Skill Trigger M", lv80: "Inventory Up L" },
+	};
+	localStorage.setItem("pscalc.box.v1", JSON.stringify([blastoise("Plain"), blastoise("Minted", { mint: true }), sceptile]));
 	render(<App />);
 	const box = section("Your box");
 	const rank = (label: string) => rowOf(box, label).querySelector(".rank") as HTMLElement;
 	await waitFor(() => expect(rank("Plain")?.textContent).toMatch(/^A/));
 
-	// The suggestion: A now, S with a mint; the minted one is S already and isn't suggested anything.
+	// The suggestion: A now, S with a mint (top 5.3% → 0.3%, more than halved); the minted one isn't suggested
+	// anything, nor the Sceptile whose mint would barely help.
 	expect(rank("Plain").querySelector(".mint-hint")?.textContent).toMatch(/^ Mint → S Top [\d.<]+%$/);
+	expect(rank("Small gain").textContent).toMatch(/^A Top 3%/);
+	expect(rank("Small gain").querySelector(".mint-hint")).toBeNull();
 	expect(rank("Plain").querySelector(".mint-hint")?.getAttribute("title")).toMatch(/Impish nature's ▼ Ingredients holds it back here[^]*removes ▲ Energy/);
 	expect(rank("Minted").textContent).toMatch(/^S /);
 	expect(rank("Minted").querySelector(".mint-hint")).toBeNull();

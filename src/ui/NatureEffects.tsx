@@ -1,6 +1,7 @@
 import Nature from "../vendor/pokesleep-tool/util/Nature";
 import { type Key, natureLabel, t } from "./i18n";
 import { type NatureStat, StatGlyph } from "./SubSkillGlyph";
+import mintIconUrl from "../data/mint-icon.png";
 
 export const statLabels: Record<NatureStat, Key> = {
 	"Speed of help": "statHelpSpeed",
@@ -10,21 +11,18 @@ export const statLabels: Record<NatureStat, Key> = {
 	"EXP gains": "statExp",
 };
 
-/** A mint leaf, as the game marks a nature whose effects a Neutralizing Mint removed. */
+/**
+ * The game's mint leaf, as it marks a nature whose effects a Neutralizing Mint removed (cut from a screenshot by
+ * scripts/cut-mint-icon.mjs). Decorative unless given a `title`.
+ */
 export function MintIcon(props: { className?: string; title?: string }) {
 	return (
-		<svg
-			viewBox="0 0 16 16"
+		<img
+			src={mintIconUrl}
 			className={["mint-icon", props.className].filter(Boolean).join(" ")}
-			role={props.title ? "img" : undefined}
-			aria-label={props.title}
-			aria-hidden={props.title ? undefined : true}
-		>
-			{props.title && <title>{props.title}</title>}
-			<path d="M8 15C8 11 8.5 7 12.5 2.5 14.5 7 12.5 12 8 15Z" fill="#69db7c" stroke="#2b8a3e" strokeWidth="1" strokeLinejoin="round" />
-			<path d="M8 15C7 11.5 4.5 9.5 1.5 9 2 12.5 4.5 14.5 8 15Z" fill="#8ce99a" stroke="#2b8a3e" strokeWidth="1" strokeLinejoin="round" />
-			<path d="M8 15C9 11 10.5 7.5 12.5 2.5" fill="none" stroke="#2b8a3e" strokeWidth="0.8" strokeLinecap="round" />
-		</svg>
+			alt={props.title ?? ""}
+			title={props.title}
+		/>
 	);
 }
 

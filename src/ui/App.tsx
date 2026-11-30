@@ -20,7 +20,7 @@ import { useStoredState } from "./storage";
 import { type Theme, themes, useTheme } from "./theme";
 import SyncControl from "./SyncControl";
 import { useRatings } from "./useRatings";
-import { type Rank, type RankCategory, rankEntry, rankEntryJob, rankSettingsKey } from "../core/rank";
+import { mintWorthIt, type Rank, type RankCategory, rankEntry, rankEntryJob, rankSettingsKey } from "../core/rank";
 import type { RatingRole } from "../core/rating";
 import { useRankTables } from "./useRankTables";
 
@@ -177,19 +177,18 @@ export default function App() {
 		return map;
 	}, [ratedBox, rankTables, rankCategoriesById]);
 	/**
-	 * Mint suggestions: for each Pokémon whose nature has effects, isn't minted and isn't S already, its rank
-	 * with a Neutralizing Mint when that would be S (mints are scarce, so only a jump to the top grade is
-	 * suggested).
+	 * Mint suggestions: for each Pokémon whose nature has effects and isn't minted, its rank with a Neutralizing
+	 * Mint when that's worth it (S, and at least halving its top %; see mintWorthIt).
 	 */
 	const mintRanks = useMemo(() => {
 		const map = new Map<string, Rank>();
 		if (!rankTables) return map;
 		for (const e of ratedBox) {
 			const now = ranks.get(e.id);
-			if (!now || now.grade === "S" || !canMint(e.nature) || isMinted(e)) continue;
+			if (!now || !canMint(e.nature) || isMinted(e)) continue;
 			try {
 				const minted = rankEntry({ ...e, mint: true }, rankTables.tables, options, energy);
-				if (minted?.grade === "S") map.set(e.id, minted);
+				if (minted && mintWorthIt(now, minted)) map.set(e.id, minted);
 			} catch {
 				// Not rankable minted either.
 			}

@@ -161,16 +161,19 @@ bump `cacheVersion` in `src/ui/useRankTables.ts`). Code: `src/core/rank.ts`, `sr
 
 A Pokémon's nature can be neutralized with a **Neutralizing Mint** (淨白薄荷, まっしろミント): it keeps its name but
 loses both effects. Tick "Neutralizing Mint used" under the nature in the Add/Edit form (offered only for natures with
-effects, as in the game). A minted Pokémon's nature is shown with a mint leaf and its ▲▼ struck through, and every
+effects, as in the game). A minted Pokémon's nature is shown with the game's mint leaf (`src/data/mint-icon.png`, cut
+from a screenshot by `node scripts/cut-mint-icon.mjs <screenshot>`) and its ▲▼ struck through, and every
 number treats it as neutral: Productivity, Rarity, Rank and both solvers (pokesleep-tool's `Nature(name, mint)`, and
 Serious standing in for it where natures are compared by name; `effectiveNature` in `src/core/box.ts`). The screenshot
 importer ticks it when the nature box has the game's mint leaf on its corner.
 
-**Mint suggestion:** mints are scarce, so the Rank column suggests one only where it would make the Pokémon **Rank S**:
-for each Pokémon with an effect nature and no mint that isn't S already, it's ranked again as if minted, and if that's S
-the cell shows "Mint → S Top 0.3%", with a tooltip naming what holds it back (e.g. Impish's ▼ Ingredients on a milk
-gatherer) and what the mint also removes. Natures that help the job (Adamant on a berry Pokémon) are never suggested,
-since minting them would rank lower. The **Mint** box filter shows the candidates ("Mint → S") or the minted Pokémon.
+**Mint suggestion:** mints are scarce, so the Rank column suggests one only where it's worth it: each Pokémon with an
+effect nature and no mint is ranked again as if minted, and a mint is suggested when it would be **Rank S** and at
+least **halve its "top %"** (the share of rolls that beat it), e.g. top 5.3% → 0.3%, but not 3.0% → 2.4%. A Pokémon
+that's S already can still be suggested one, if it halves (top 2.8% → 0.4%). The cell shows "Mint → S Top 0.3%", with
+a tooltip naming what holds it back (e.g. Impish's ▼ Ingredients on a milk gatherer) and what the mint also removes.
+Natures that help the job (Adamant on a berry Pokémon) are never suggested, since minting them would rank lower. The
+**Mint** box filter shows the candidates ("Mint → S") or the minted Pokémon. Code: `mintWorthIt` in `src/core/rank.ts`.
 
 ## Box filters
 
@@ -346,6 +349,8 @@ activity in the repository; re-enable it in the Actions tab if that happens.
   dish pickers and the cooking log.
 - **Type icons:** `src/data/type-icons/`, the 18 type icons cut from a screenshot of Pokémon Sleep's box filter
   screen (images © Nintendo/The Pokémon Company), each cropped to its circle with a transparent background.
+- **Mint icon:** `src/data/mint-icon.png`, the leaf the game puts on a minted nature, cut from a Pokémon details
+  screenshot by `scripts/cut-mint-icon.mjs` (image © Nintendo/The Pokémon Company).
 - **Recipes:** `src/data/recipes.json`, generated from [SleepAPI](https://github.com/SleepAPI/SleepAPI) (Apache-2.0)
   by `node scripts/import-recipes.mjs`. Recipes using newer ingredients (e.g. Snackable Nuts) may be missing.
 

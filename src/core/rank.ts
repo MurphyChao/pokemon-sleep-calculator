@@ -322,6 +322,16 @@ export interface Rank {
 }
 
 /**
+ * Whether a Neutralizing Mint is worth suggesting, from the Pokémon's rank now and as if minted: it must end up
+ * Rank S and at least halve its "top %" (the share of rolls that beat it), e.g. top 5% → 2.5% or better. Mints
+ * are scarce, so a small gain isn't suggested; a Pokémon that's S already can still be suggested one if it at
+ * least halves (top 2.8% → 0.4%).
+ */
+export function mintWorthIt(now: Pick<Rank, "better">, minted: Pick<Rank, "better" | "grade">): boolean {
+	return minted.grade === "S" && now.better > 0 && minted.better <= now.better / 2;
+}
+
+/**
  * Ranks a Pokémon (as the numbers see it, e.g. evolved if Final evolution is on) against `tables`; its best
  * category counts. Undefined if none of its categories has a table (e.g. a skill only mythical Pokémon have).
  */
