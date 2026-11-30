@@ -113,9 +113,11 @@ energy like Energizing Cheer, besides its extra helps), Cresselia (Lunar Blessin
 Energizing Cheer, times a plain Noivern's strength (the Dragon strength reference).
 
 Heracross's Bulk Up gives random ingredients and raises the Extra Tasty chance by half as much as Tasty Chance S. It's
-rated as a skill Pokémon and ranked with Tasty Chance users (against Dedenne) by its Extra Tasty chance per day plus its
-random ingredients in slots: their share of what a plain Toxtricity's Ingredient Magnet gives, times what a plain
-Dedenne adds. The best build (for the tooltip) is found by a local search (`searchBest` in `src/core/rating.ts`); checked
+rated as a skill Pokémon and ranked in its own category (Skill: Cooking Assist S, against Heracross rolls) by its Extra
+Tasty chance per day plus its random ingredients in slots: their share of what a plain Toxtricity's Ingredient Magnet
+gives, times what a plain Heracross adds. It used to be ranked with Tasty Chance users against Dedenne, but its
+ingredients (about a whole Ingredient Magnet slot) are something no Dedenne roll has, so even a mediocre Heracross ranked
+S there (a Rarity A, top 11%, was Rank S, top 0.15%); against its own rolls, its Rank is its Rarity. The best build (for the tooltip) is found by a local search (`searchBest` in `src/core/rating.ts`); checked
 against an exhaustive search over every Pokémon, it finds the same optimum.
 
 Rarity and Rank are computed in web workers, off the page and in parallel: one per spare CPU core, at most 4, each

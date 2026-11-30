@@ -23,7 +23,7 @@ const sliceMs = 30;
 const cacheKey = "pscalc-rank-tables";
 const cacheSize = 3;
 /** Bump when how ranks are measured changes, so old cached tables are dropped. */
-const cacheVersion = 8;
+const cacheVersion = 9;
 
 /**
  * The shipped tables, one file per level judged at (the app's default settings otherwise), each loaded only when

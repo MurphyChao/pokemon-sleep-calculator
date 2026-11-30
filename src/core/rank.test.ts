@@ -220,16 +220,20 @@ describe("strength Pokémon whose skill also does a support job", () => {
 	});
 });
 
-it("Heracross (Bulk Up) is a skill Pokémon, ranked with Tasty Chance users by its Extra Tasty plus its random ingredients", () => {
+it("Heracross (Bulk Up) is a skill Pokémon, ranked in its own category by its Extra Tasty plus its random ingredients", () => {
 	const heracross = e("Heracross", "Serious", [], { ingredient: "AAA" });
 	expect(ratingProblem(heracross).role).toBe("support");
 	const r = rank(heracross);
-	expect(r?.category).toBe("skill:Tasty Chance S");
-	expect(r?.best).toBe("Dedenne");
-	// Its random ingredients count as their share of a plain Toxtricity's Ingredient Magnet haul, times a plain Dedenne's Extra Tasty.
+	// Not with Tasty Chance users: no Dedenne roll gives ingredients too, so against them even a plain Heracross
+	// ranked S. Against Heracross rolls, its rank is its rarity.
+	expect(r?.category).toBe("skill:Cooking Assist S");
+	expect(r?.best).toBe("Heracross");
+	expect(r?.better).toBeCloseTo(rateEntry(heracross, rankOptions).better, 9);
+	expect(rank(e("Dedenne"))?.category).toBe("skill:Tasty Chance S");
+	// Its random ingredients count as their share of a plain Toxtricity's Ingredient Magnet haul, times a plain Heracross's Extra Tasty.
 	expect(r?.skillCredit?.best).toBe("Toxtricity (Amped)");
 	const refs = rankReferences(rankOptions, rankStrengthOptions);
-	expect(r?.skillCredit?.amount).toBeCloseTo((r?.skillCredit?.share ?? 0) * (refs.get("skill:Tasty Chance S") as number), 6);
+	expect(r?.skillCredit?.amount).toBeCloseTo((r?.skillCredit?.share ?? 0) * (refs.get("skill:Cooking Assist S") as number), 6);
 	// Bulk Up's own Extra Tasty: 5% a trigger, half of Tasty Chance S.
 	const d = ratingProblem(heracross).detailOf("Serious", []);
 	expect(r?.value).toBeCloseTo((d.tasty?.perTrigger ?? 0) * (d.tasty?.triggersPerDay ?? 0) + (r?.skillCredit?.amount ?? 0), 6);

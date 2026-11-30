@@ -87,12 +87,14 @@ export function skillKind(skill: string): string {
 }
 
 /**
- * The skill category a support skill is ranked in: its kind, except Bulk Up (Cooking Assist S), which raises
- * the Extra Tasty chance like Tasty Chance S and is ranked with it, in the same unit.
+ * The skill category a support skill is ranked in: its kind. Bulk Up (Cooking Assist S, Heracross) gets its own
+ * even though it raises the Extra Tasty chance like Tasty Chance S: it also gives random ingredients (worth about
+ * a whole Ingredient Magnet slot), which no Tasty Chance roll has, so ranked against Dedenne even a plain
+ * Heracross beat most rolls (a Rarity A was Rank S, top 0.15%). Against Heracross rolls its two halves are
+ * weighed the same way on both sides.
  */
 export function skillCategoryOf(skill: string): RankCategory {
-	const kind = skillKind(skill);
-	return `skill:${kind === "Cooking Assist S" ? "Tasty Chance S" : kind}`;
+	return `skill:${skillKind(skill)}`;
 }
 
 /** Ingredient strength per day: each ingredient's base strength × count (shown with ingredient ranks). */
