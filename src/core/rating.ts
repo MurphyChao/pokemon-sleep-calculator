@@ -44,9 +44,42 @@ export const ratingLevels = [60, 70, 80] as const;
 export type RatingLevel = (typeof ratingLevels)[number];
 export const defaultRatingLevel: RatingLevel = 60;
 
-/** The level these settings judge Pokémon at. */
+/**
+ * The level these settings judge Pokémon at. With "best" chosen the app asks for each level in turn (see
+ * {@link ratingChoiceOf}); anything else that isn't a level gets the default.
+ */
 export function ratingLevelOf(options: Pick<YieldOptions, "ratingLevel">): RatingLevel {
 	return ratingLevels.find((l) => l === options.ratingLevel) ?? defaultRatingLevel;
+}
+
+/** What the "Judge at level" setting is set to: a level, or "best" (the best of the three, judged at each). */
+export function ratingChoiceOf(options: Pick<YieldOptions, "ratingLevel">): RatingLevel | "best" {
+	return options.ratingLevel === "best" ? "best" : ratingLevelOf(options);
+}
+
+/** A Rarity or Rank result at each level, for the "best" choice: which level the shown one is from, and the others. */
+export interface LevelResult {
+	level: RatingLevel;
+	grade: Grade;
+	better: number;
+}
+
+/**
+ * The best of a Pokémon's Rarity or Rank results at each level (fewest rolls better; on a tie the lower level,
+ * which takes less raising), with every level's result in `allLevels`. Undefined while any level is still being
+ * worked out (so it doesn't change as they come in), null if none could be rated.
+ */
+export function bestAcrossLevels<T extends { better: number; grade: Grade; level: number }>(
+	results: (T | null | undefined)[],
+): (T & { allLevels: LevelResult[] }) | null | undefined {
+	if (results.some((r) => r === undefined)) return undefined;
+	const rated = results.filter((r): r is T => !!r);
+	if (rated.length === 0) return null;
+	const best = rated.reduce((a, b) => (b.better < a.better || (b.better === a.better && b.level < a.level) ? b : a));
+	return {
+		...best,
+		allLevels: rated.map((r) => ({ level: r.level as RatingLevel, grade: r.grade, better: r.better })),
+	};
 }
 
 /** How many subskill slots are unlocked at a level (Lv60 → 3). */
@@ -123,6 +156,8 @@ export interface Rating {
 	skillMaxed: boolean;
 	/** The level it's judged at ({@link ratingLevelOf}). */
 	level: RatingLevel;
+	/** With "best" chosen (set by the app): the result at every level, this one's among them. */
+	allLevels?: LevelResult[];
 }
 
 /**

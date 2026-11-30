@@ -482,6 +482,11 @@ img.mint-icon {
 	gap: 4px 6px;
 	margin-top: 8px;
 }
+/* With "Best" chosen: the level a Rarity or Rank is from, when it isn't Lv60. */
+.level-note {
+	color: var(--accent);
+	font-weight: 600;
+}
 /* The mint suggestion under a Pokémon's rank. */
 .mint-hint {
 	display: inline-flex;

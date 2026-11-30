@@ -62,8 +62,14 @@ level chosen in the **Judge Rarity & Rank at** setting, whatever the Pokémon's 
 subskills and all 3 ingredient slots unlocked; most Pokémon are never raised further, since Lv70 and Lv80 take a great
 deal of EXP), **Lv70** (4 subskills) or **Lv80** (all 5). Subskills in slots not unlocked yet don't count, for the
 Pokémon or the rolls (a Helping Bonus at Lv70 does nothing at Lv60), so a Pokémon with great early subskills and weak
-late ones can be S at Lv60 but not at Lv80. The same yield model and settings as the solvers are used (they, and the
-Productivity column, use each Pokémon's real level).
+late ones can be S at Lv60 but not at Lv80. **Best** judges at all three and shows each Pokémon's best Rarity and Rank
+(fewest rolls better; the lower level on a tie), with "at Lv70" or "at Lv80" under it when it isn't Lv60 and every
+level's result in the tooltip; Rarity and Rank pick their best level independently, the mint suggestion compares the
+best rank minted with the best rank now, and sorting uses the best. It answers how good a Pokémon can get (an A at
+Lv60 that's S at Lv80 is worth raising), so it shows more S grades than any single level. It loads all three rank
+tables and works out Rarity at each level (about 1 s for a small box the first time, then cached); a single level
+loads and works out only its own. The same yield model and settings as the solvers are used (they, and the
+Productivity column, use each Pokémon's real level). Code: `bestAcrossLevels` in `src/core/rating.ts`, `src/ui/App.tsx`.
 The Pokémon and every roll it's compared with are benchmarked fully invested:
 
 - Sub Skill Seeds are used as far as they go (S → M → L, never the same subskill twice), as in the Max Sub Skill Seeds option.

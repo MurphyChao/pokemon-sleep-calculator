@@ -110,7 +110,8 @@ export function useRankTables(
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const refresh = () => setTick((n) => n + 1);
 		if (shipped) {
-			if (Object.keys(built.categories).length > 0) return;
+			// Nothing asked for (a level not in use): not even downloaded.
+			if (Object.keys(built.categories).length > 0 || !neededKey) return;
 			shipped().then((m) => {
 				if (cancelled) return;
 				built.categories = (m.default as RankTables).categories;

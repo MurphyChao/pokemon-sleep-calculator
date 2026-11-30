@@ -3,7 +3,7 @@ import Nature from "../vendor/pokesleep-tool/util/Nature";
 import { getLang, ingredientLabel, natureLabel, pokemonLabel, skillLabel, t, typeLabel } from "./i18n";
 import { MintIcon, statLabels } from "./NatureEffects";
 import type { NatureStat } from "./SubSkillGlyph";
-import { topLabel } from "./RatingCell";
+import { allLevelsLine, LevelNote, topLabel } from "./RatingCell";
 import { IngredientIcon } from "./IngredientIcons";
 import type { IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
 
@@ -72,9 +72,10 @@ export default function RankCell(props: {
 				median: format(rank.median),
 				best: pokemonLabel(rank.best),
 				level: rank.level,
-			})}${extra}`}
+			})}${extra}${allLevelsLine(rank.allLevels)}`}
 		>
 			<strong>{rank.grade}</strong> {topLabel(rank.better)}
+			<LevelNote result={rank} />
 			<div className="muted small">
 				{/* Phones show the ingredient's icon instead of "Ingredients: <name>" (App.css). */}
 				{rank.category.startsWith("ingredient:") && (
@@ -106,6 +107,8 @@ function MintHint(props: { mint: Rank; nature: string }) {
 		// Its own tooltip (the cell's explains the rank itself).
 		<div className="mint-hint" title={tip} aria-label={tip}>
 			<MintIcon /> {t("mintSuggest", { grade: props.mint.grade, top: topLabel(props.mint.better) })}
+			{/* With "Best": the level it's at, unless Lv60. */}
+			{props.mint.allLevels && props.mint.level !== 60 && ` · Lv${props.mint.level}`}
 		</div>
 	);
 }

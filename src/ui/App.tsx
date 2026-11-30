@@ -21,7 +21,7 @@ import { type Theme, themes, useTheme } from "./theme";
 import SyncControl from "./SyncControl";
 import { useRatings } from "./useRatings";
 import { mintWorthIt, type Rank, type RankCategory, rankEntry, rankEntryJob, rankSettingsKey } from "../core/rank";
-import { type RatingRole, ratingLevelOf, ratingLevels } from "../core/rating";
+import { bestAcrossLevels, defaultRatingLevel, type Rating, type RatingLevel, type RatingRole, ratingChoiceOf, ratingLevels } from "../core/rating";
 import { useRankTables } from "./useRankTables";
 
 type Tab = "box" | "slots" | "energy" | "cooking";
@@ -134,8 +134,29 @@ export default function App() {
 	 * themselves), whatever the Final evolution option, so they say how good it can become.
 	 */
 	const ratedBox = useMemo(() => evolveToFinal(mathBox, true), [mathBox]);
-	const ratings = useRatings(tab === "box" ? ratedBox : noEntries, options, energy);
+	/**
+	 * Rarity and Rank are judged at the chosen level, or with "Best" at each of Lv60, 70 and 80, showing the best
+	 * (see bestAcrossLevels). Each level has its own ratings and rank tables, worked out only while in use.
+	 */
+	const ratingChoice = ratingChoiceOf(options);
+	const inUse = (level: RatingLevel) => ratingChoice === level || ratingChoice === "best";
+	const optionsAt = (level: RatingLevel): YieldOptions => ({ ...options, ratingLevel: level });
+	const ratings60 = useRatings(tab === "box" && inUse(60) ? ratedBox : noEntries, optionsAt(60), energy);
+	const ratings70 = useRatings(tab === "box" && inUse(70) ? ratedBox : noEntries, optionsAt(70), energy);
+	const ratings80 = useRatings(tab === "box" && inUse(80) ? ratedBox : noEntries, optionsAt(80), energy);
+	const ratingsAt: Record<RatingLevel, Map<string, Rating | null>> = { 60: ratings60, 70: ratings70, 80: ratings80 };
+	const ratings = useMemo(() => {
+		if (ratingChoice !== "best") return ratingsAt[ratingChoice];
+		const map = new Map<string, Rating | null>();
+		for (const e of ratedBox) {
+			const best = bestAcrossLevels(ratingLevels.map((l) => ratingsAt[l].get(e.id)));
+			if (best !== undefined) map.set(e.id, best);
+		}
+		return map;
+	}, [ratingChoice, ratedBox, ratings60, ratings70, ratings80]);
 	const rankKey = rankSettingsKey(options, energy);
+	/** The level the jobs below are worked out at: the chosen one (what a Pokémon is ranked in doesn't depend on it). */
+	const jobLevel = ratingChoice === "best" ? defaultRatingLevel : ratingChoice;
 	/**
 	 * What each Pokémon is kept for, as its final form (the Box's job filter), and the categories it's ranked in
 	 * with these settings (they decide which tables are needed).
@@ -144,57 +165,71 @@ export default function App() {
 		const map = new Map<string, { role?: RatingRole; categories: RankCategory[] }>();
 		for (const e of ratedBox) {
 			try {
-				map.set(e.id, rankEntryJob(e, options, energy));
+				map.set(e.id, rankEntryJob(e, optionsAt(jobLevel), energy));
 			} catch {
 				map.set(e.id, { categories: [] });
 			}
 		}
 		return map;
-	}, [ratedBox, rankKey]);
+	}, [ratedBox, rankKey, jobLevel]);
 	const rankCategoriesById = useMemo(
 		() => new Map([...jobsById].map(([id, job]) => [id, job.categories])),
 		[jobsById],
 	);
 	const rolesById = useMemo(() => new Map([...jobsById].map(([id, job]) => [id, job.role])), [jobsById]);
 	const neededRankCategories = useMemo(() => [...rankCategoriesById.values()].flat(), [rankCategoriesById]);
-	/** The rank's tables for these settings: shipped for the defaults, otherwise built as the box needs them. */
-	const rankTables = useRankTables(options, energy, neededRankCategories);
+	/** Each level's rank tables: shipped for the defaults, otherwise built as the box needs them; none for a level not in use. */
+	const noCategories = useMemo<RankCategory[]>(() => [], []);
+	const tables60 = useRankTables(optionsAt(60), energy, inUse(60) ? neededRankCategories : noCategories);
+	const tables70 = useRankTables(optionsAt(70), energy, inUse(70) ? neededRankCategories : noCategories);
+	const tables80 = useRankTables(optionsAt(80), energy, inUse(80) ? neededRankCategories : noCategories);
+	const tablesAt: Record<RatingLevel, typeof tables60> = { 60: tables60, 70: tables70, 80: tables80 };
 	/**
-	 * Each Pokémon's cross-species rank with these settings; missing while one of its tables is being built,
-	 * null if it can't be ranked.
+	 * Each Pokémon's cross-species rank at a level with these settings (and with a mint, for the suggestion);
+	 * missing while one of its tables is being built (or loaded), null if it can't be ranked.
 	 */
-	const ranks = useMemo(() => {
+	const ranksAt = (level: RatingLevel, mint: boolean) => {
+		const tables = tablesAt[level];
 		const map = new Map<string, Rank | null>();
-		if (!rankTables) return map;
+		if (!tables || !inUse(level)) return map;
 		for (const e of ratedBox) {
-			if (rankCategoriesById.get(e.id)?.some((c) => rankTables.pending.has(c))) continue;
+			if (rankCategoriesById.get(e.id)?.some((c) => tables.pending.has(c))) continue;
+			if (mint && (!canMint(e.nature) || isMinted(e))) continue;
 			try {
-				map.set(e.id, rankEntry(e, rankTables.tables, options, energy) ?? null);
+				map.set(e.id, rankEntry(mint ? { ...e, mint: true } : e, tables.tables, optionsAt(level), energy) ?? null);
 			} catch {
 				map.set(e.id, null);
 			}
 		}
 		return map;
-	}, [ratedBox, rankTables, rankCategoriesById]);
-	/**
-	 * Mint suggestions: for each Pokémon whose nature has effects and isn't minted, its rank with a Neutralizing
-	 * Mint when that's worth it (S, and at least halving its top %; see mintWorthIt).
-	 */
-	const mintRanks = useMemo(() => {
-		const map = new Map<string, Rank>();
-		if (!rankTables) return map;
+	};
+	const pick = (byLevel: Record<RatingLevel, Map<string, Rank | null>>) => {
+		if (ratingChoice !== "best") return byLevel[ratingChoice];
+		const map = new Map<string, Rank | null>();
 		for (const e of ratedBox) {
-			const now = ranks.get(e.id);
-			if (!now || !canMint(e.nature) || isMinted(e)) continue;
-			try {
-				const minted = rankEntry({ ...e, mint: true }, rankTables.tables, options, energy);
-				if (minted && mintWorthIt(now, minted)) map.set(e.id, minted);
-			} catch {
-				// Not rankable minted either.
-			}
+			const best = bestAcrossLevels(ratingLevels.map((l) => byLevel[l].get(e.id)));
+			if (best !== undefined) map.set(e.id, best);
 		}
 		return map;
-	}, [ratedBox, rankTables, ranks]);
+	};
+	const ranks = useMemo(
+		() => pick({ 60: ranksAt(60, false), 70: ranksAt(70, false), 80: ranksAt(80, false) }),
+		[ratingChoice, ratedBox, tables60, tables70, tables80, rankCategoriesById],
+	);
+	/**
+	 * Mint suggestions: for each Pokémon whose nature has effects and isn't minted, its rank with a Neutralizing
+	 * Mint when that's worth it (S, and at least halving its top %; see mintWorthIt). With "Best", the best rank
+	 * minted against the best rank now.
+	 */
+	const mintRanks = useMemo(() => {
+		const minted = pick({ 60: ranksAt(60, true), 70: ranksAt(70, true), 80: ranksAt(80, true) });
+		const map = new Map<string, Rank>();
+		for (const [id, m] of minted) {
+			const now = ranks.get(id);
+			if (now && m && mintWorthIt(now, m)) map.set(id, m);
+		}
+		return map;
+	}, [ranks]);
 	const yields = useMemo(
 		() => new Map<string, IngredientYield>([...details].map(([id, d]) => [id, d.total])),
 		[details],
@@ -387,15 +422,15 @@ export default function App() {
 							<div className="check rating-level" role="group" aria-labelledby="rating-level-label">
 							<span id="rating-level-label">{t("ratingLevelSetting")}</span>
 							<div className="key-levels">
-								{ratingLevels.map((lv) => (
+								{[...ratingLevels, "best" as const].map((lv) => (
 									<button
 										type="button"
 										key={lv}
-										className={ratingLevelOf(options) === lv ? "" : "secondary"}
-										aria-pressed={ratingLevelOf(options) === lv}
+										className={ratingChoice === lv ? "" : "secondary"}
+										aria-pressed={ratingChoice === lv}
 										onClick={() => setOptions({ ...options, ratingLevel: lv })}
 									>
-										Lv{lv}
+										{lv === "best" ? t("ratingLevelBest") : `Lv${lv}`}
 									</button>
 								))}
 							</div>

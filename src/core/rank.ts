@@ -33,6 +33,7 @@ import { type BoxEntry, effectiveNature, subSkillLevels, toPokemonIv } from "./b
 import { eventKey } from "./event";
 import {
 	type Grade,
+	type LevelResult,
 	gradeOf,
 	helpingBonusTeamValue,
 	natureClass,
@@ -312,6 +313,8 @@ export interface Rank {
 	best: string;
 	/** The level it's judged at (see ratingLevelOf). */
 	level: number;
+	/** With "best" chosen (set by the app): the rank at every level, this one's among them. */
+	allLevels?: LevelResult[];
 	/** For ingredient ranks: the Pokémon's ingredient strength per day, all its ingredients together. */
 	ingredientStrength?: number;
 	/**

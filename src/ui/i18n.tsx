@@ -440,7 +440,10 @@ const en = {
 	mintSuggestTooltip:
 		"A Neutralizing Mint would raise it to {grade} · {top} ({category}): its {nature} nature's ▼ {down} holds it back here. The mint also removes ▲ {up}.",
 	ratingLevelSetting: "Judge Rarity & Rank at",
-	ratingLevelHint: "(each Pokémon's potential at this level, whatever its level now: Lv60 unlocks 3 subskills, Lv70 4, Lv80 all 5; most Pokémon are never raised past Lv60)",
+	ratingLevelHint: "(each Pokémon's potential at this level, whatever its level now: Lv60 unlocks 3 subskills, Lv70 4, Lv80 all 5; most Pokémon are never raised past Lv60. Best: its best result of the three, noted when it's at Lv70 or Lv80)",
+	ratingLevelBest: "Best",
+	ratingAtLevel: "at Lv{level}",
+	ratingAllLevels: "Best of the levels: {list}",
 };
 
 export type Key = keyof typeof en;
@@ -838,7 +841,10 @@ const zh: Record<Key, string> = {
 	mintSuggest: "薄荷 → {grade} {top}",
 	mintSuggestTooltip: "使用淨白薄荷可提升到 {grade} · {top}（{category}）：{nature}性格的 ▼ {down} 拖累了這項工作。薄荷也會去除 ▲ {up}。",
 	ratingLevelSetting: "稀有度與排名的評估等級",
-	ratingLevelHint: "（以每隻寶可夢在這個等級的潛力評估，與目前等級無關：Lv60 解鎖 3 個副技能、Lv70 4 個、Lv80 全部 5 個；大多數寶可夢不會培養超過 Lv60）",
+	ratingLevelHint: "（以每隻寶可夢在這個等級的潛力評估，與目前等級無關：Lv60 解鎖 3 個副技能、Lv70 4 個、Lv80 全部 5 個；大多數寶可夢不會培養超過 Lv60。最佳：取三個等級中最好的結果，在 Lv70 或 Lv80 時會註明）",
+	ratingLevelBest: "最佳",
+	ratingAtLevel: "於 Lv{level}",
+	ratingAllLevels: "各等級中最佳：{list}",
 };
 
 const ja: Record<Key, string> = {
@@ -1243,7 +1249,10 @@ const ja: Record<Key, string> = {
 	mintSuggestTooltip:
 		"まっしろミントを使うと {grade} · {top}（{category}）になります：{nature}の ▼ {down} がこの仕事の足を引っ張っています。ミントは ▲ {up} も打ち消します。",
 	ratingLevelSetting: "レア度・ランクの評価レベル",
-	ratingLevelHint: "（今のレベルにかかわらず、このレベルでの潜在力で評価：Lv60 はサブスキル3つ、Lv70 は4つ、Lv80 は5つすべて。ほとんどのポケモンは Lv60 より上には育てません）",
+	ratingLevelHint: "（今のレベルにかかわらず、このレベルでの潜在力で評価：Lv60 はサブスキル3つ、Lv70 は4つ、Lv80 は5つすべて。ほとんどのポケモンは Lv60 より上には育てません。ベスト：3つのレベルで最も良い結果。Lv70・Lv80 のときはその旨を表示）",
+	ratingLevelBest: "ベスト",
+	ratingAtLevel: "Lv{level} で",
+	ratingAllLevels: "各レベルのうち最良：{list}",
 };
 
 const dictionaries: Record<Lang, Record<Key, string>> = { en, "zh-TW": zh, ja };

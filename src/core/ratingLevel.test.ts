@@ -3,8 +3,36 @@ import tables60 from "../data/rank-tables-60.json";
 import tables80 from "../data/rank-tables-80.json";
 import type { BoxEntry } from "./box";
 import { type RankTables, rankEntry, rankOptions } from "./rank";
-import { rateEntry, ratingLevelOf, subSkillSlotsAt } from "./rating";
+import { bestAcrossLevels, rateEntry, ratingChoiceOf, ratingLevelOf, subSkillSlotsAt } from "./rating";
 import { defaultYieldOptions } from "./yield";
+
+describe("Best: the best result across levels", () => {
+	const r = (level: number, better: number) => ({ level, better, grade: better < 0.03 ? ("S" as const) : ("A" as const) });
+
+	it("picks the fewest rolls better, the lower level on a tie, and lists every level", () => {
+		expect(bestAcrossLevels([r(60, 0.05), r(70, 0.021), r(80, 0.014)])).toEqual({
+			...r(80, 0.014),
+			allLevels: [
+				{ level: 60, grade: "A", better: 0.05 },
+				{ level: 70, grade: "S", better: 0.021 },
+				{ level: 80, grade: "S", better: 0.014 },
+			],
+		});
+		expect(bestAcrossLevels([r(60, 0.02), r(70, 0.02), r(80, 0.05)])?.level).toBe(60);
+	});
+
+	it("waits for every level, and is null only if no level could be rated", () => {
+		expect(bestAcrossLevels([r(60, 0.05), undefined, r(80, 0.01)])).toBeUndefined();
+		expect(bestAcrossLevels([null, null, null])).toBeNull();
+		expect(bestAcrossLevels([null, r(70, 0.1), null])?.level).toBe(70);
+	});
+
+	it("is a choice of the setting, while the core always gets a level", () => {
+		expect(ratingChoiceOf({ ratingLevel: "best" })).toBe("best");
+		expect(ratingChoiceOf({})).toBe(60);
+		expect(ratingLevelOf({ ratingLevel: "best" })).toBe(60);
+	});
+});
 
 const at = (ratingLevel: 60 | 70 | 80) => ({ ...defaultYieldOptions, ratingLevel });
 

@@ -1,4 +1,4 @@
-import { type Rating, type RatingRole, rollSampleSize, subSkillSlotsAt } from "../core/rating";
+import { defaultRatingLevel, type LevelResult, type Rating, type RatingRole, rollSampleSize, subSkillSlotsAt } from "../core/rating";
 import { getLang, type Key, natureLabel, subSkillLabel, t } from "./i18n";
 import { ingredientLabel } from "./names";
 
@@ -19,6 +19,20 @@ function percent(share: number): string {
 /** "Top 3%"; better than every sampled roll: "Top <0.05%". */
 export function topLabel(better: number): string {
 	return t("ratingTop", { pct: better > 0 ? percent(better) : `<${percent(1 / rollSampleSize)}` });
+}
+
+/** With "Best" chosen: every level's result, e.g. "Best of the levels: Lv60 A Top 5% · Lv70 S Top 2.1% · Lv80 S Top 1.4%". */
+export function allLevelsLine(allLevels: LevelResult[] | undefined): string {
+	if (!allLevels) return "";
+	const list = allLevels.map((r) => `Lv${r.level} ${r.grade} ${topLabel(r.better)}`).join(" · ");
+	return `\n${t("ratingAllLevels", { list })}`;
+}
+
+/** With "Best" chosen, under the grade: which level it's from, when that isn't Lv60 (the one shown otherwise). */
+export function LevelNote(props: { result: { level: number; allLevels?: LevelResult[] } }) {
+	const { level, allLevels } = props.result;
+	if (!allLevels || level === defaultRatingLevel) return null;
+	return <div className="level-note small">{t("ratingAtLevel", { level })}</div>;
 }
 
 /** The chance that a new random roll would be better, e.g. "1 in 40 rolls is better". */
@@ -46,7 +60,7 @@ export default function RatingCell(props: { rating: Rating | null | undefined })
 	return (
 		<div
 			className={`rating rating-${rating.grade.toLowerCase()}`}
-			title={t("ratingTooltip", {
+			title={`${t("ratingTooltip", {
 				role,
 				odds,
 				n: new Intl.NumberFormat(getLang()).format(rollSampleSize),
@@ -57,9 +71,10 @@ export default function RatingCell(props: { rating: Rating | null | undefined })
 				ingredientNote: ing ? `${t("ratingIngredient", { ing, combo: rating.best.combo ?? "" })}\n` : "",
 				helpingBonus: t("ratingHelpingBonus"),
 				benchmark: t(rating.skillMaxed ? "ratingBenchmarkMax" : "ratingBenchmarkOwn", { n: rating.skillLevel }),
-			})}
+			})}${allLevelsLine(rating.allLevels)}`}
 		>
 			<strong>{rating.grade}</strong> {topLabel(rating.better)}
+			<LevelNote result={rating} />
 			<div className="small">{odds}</div>
 			<div className="muted small">{role}</div>
 		</div>

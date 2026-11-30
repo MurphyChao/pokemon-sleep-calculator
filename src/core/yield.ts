@@ -35,9 +35,10 @@ export interface YieldOptions extends EventOptions {
 	sleepScore: number;
 	/**
 	 * Rarity and Rank only (not yields or the solvers): the level Pokémon are judged at, see ratingLevelOf in
-	 * rating.ts. Missing in settings saved before it existed: the default (60).
+	 * rating.ts, or "best": the app judges at each level and shows the best (the core only ever gets a level).
+	 * Missing in settings saved before it existed: the default (60).
 	 */
-	ratingLevel?: 60 | 70 | 80;
+	ratingLevel?: 60 | 70 | 80 | "best";
 }
 
 export const defaultYieldOptions: YieldOptions = {
