@@ -23,7 +23,7 @@ test("Rarity and Rank are judged at Lv60 by default, and at Lv70 or Lv80 when ch
 		]),
 	);
 	render(<App />);
-	const levels = screen.getByRole("group", { name: "Judge Rarity & Rank at" });
+	const levels = screen.getByRole("group", { name: "Judge at" });
 	expect(within(levels).getByText("Lv60").getAttribute("aria-pressed")).toBe("true");
 	const rarity = () => document.querySelector("tbody .rating:not(.rank)") as HTMLElement;
 	const rank = () => document.querySelector("tbody .rank") as HTMLElement;
@@ -68,7 +68,7 @@ test("Best shows each Pokémon's best Rarity and Rank across Lv60, 70 and 80, no
 		]),
 	);
 	render(<App />);
-	expect(within(screen.getByRole("group", { name: "Judge Rarity & Rank at" })).getByText("Best").getAttribute("aria-pressed")).toBe("true");
+	expect(within(screen.getByRole("group", { name: "Judge at" })).getByText("Best").getAttribute("aria-pressed")).toBe("true");
 	const row = (name: string) => [...document.querySelectorAll("tbody tr")].find((r) => r.textContent?.startsWith(name)) as HTMLElement;
 	const rarity = (name: string) => row(name)?.querySelector(".rating:not(.rank)") as HTMLElement;
 	await waitFor(() => expect(rarity("Late")?.textContent).toMatch(/^S /), { timeout: 10000 });

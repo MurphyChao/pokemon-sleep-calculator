@@ -439,7 +439,7 @@ const en = {
 	mintSuggest: "Mint → {grade} {top}",
 	mintSuggestTooltip:
 		"A Neutralizing Mint would raise it to {grade} · {top} ({category}): its {nature} nature's ▼ {down} holds it back here. The mint also removes ▲ {up}.",
-	ratingLevelSetting: "Judge Rarity & Rank at",
+	ratingLevelSetting: "Judge at",
 	ratingLevelHint: "(potential at that level: Lv60 has 3 subskills, Lv70 4, Lv80 5; Best = the best of the three)",
 	ratingLevelBest: "Best",
 	ratingAtLevel: "at Lv{level}",
@@ -840,7 +840,7 @@ const zh: Record<Key, string> = {
 	filterMinted: "已用薄荷（{n}）",
 	mintSuggest: "薄荷 → {grade} {top}",
 	mintSuggestTooltip: "使用淨白薄荷可提升到 {grade} · {top}（{category}）：{nature}性格的 ▼ {down} 拖累了這項工作。薄荷也會去除 ▲ {up}。",
-	ratingLevelSetting: "稀有度與排名的評估等級",
+	ratingLevelSetting: "評價等級",
 	ratingLevelHint: "（以該等級的潛力評估：Lv60 有 3 個副技能、Lv70 4 個、Lv80 5 個；最佳＝取三者中最好的）",
 	ratingLevelBest: "最佳",
 	ratingAtLevel: "於 Lv{level}",
@@ -1248,7 +1248,7 @@ const ja: Record<Key, string> = {
 	mintSuggest: "ミント → {grade} {top}",
 	mintSuggestTooltip:
 		"まっしろミントを使うと {grade} · {top}（{category}）になります：{nature}の ▼ {down} がこの仕事の足を引っ張っています。ミントは ▲ {up} も打ち消します。",
-	ratingLevelSetting: "レア度・ランクの評価レベル",
+	ratingLevelSetting: "評価レベル",
 	ratingLevelHint: "（そのレベルでの潜在力で評価：Lv60 はサブスキル3つ、Lv70 は4つ、Lv80 は5つ。ベスト＝3つのうち最良）",
 	ratingLevelBest: "ベスト",
 	ratingAtLevel: "Lv{level} で",

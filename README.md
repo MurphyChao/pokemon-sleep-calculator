@@ -58,7 +58,7 @@ and what that best build is.
 A roll is an ingredient combination, a nature and 5 different subskills, each equally likely (the game doesn't publish the real odds; gold
 subskills are probably rarer, so Pokémon with them rank lower than they should). The rank is estimated from 2,000
 random rolls, the same on every load, so odds are resolved down to about 1 in 2,000. Everything is computed at the
-level chosen in the **Judge Rarity & Rank at** setting, whatever the Pokémon's level now: **Lv60** (the default: 3
+level chosen in the **Judge at** setting (評價等級, 評価レベル), whatever the Pokémon's level now: **Lv60** (the default: 3
 subskills and all 3 ingredient slots unlocked; most Pokémon are never raised further, since Lv70 and Lv80 take a great
 deal of EXP), **Lv70** (4 subskills) or **Lv80** (all 5). Subskills in slots not unlocked yet don't count, for the
 Pokémon or the rolls (a Helping Bonus at Lv70 does nothing at Lv60), so a Pokémon with great early subskills and weak
