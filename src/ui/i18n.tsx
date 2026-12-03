@@ -444,6 +444,12 @@ const en = {
 	ratingLevelBest: "Best",
 	ratingAtLevel: "at Lv{level}",
 	ratingAllLevels: "Best of the levels: {list}",
+	rankHybrid: "{ing} + skill",
+	rankTooltipHybrid:
+		"{value} per day ({unit}, its skill counted as {unit}); the median is {median}.\nCompared with random rolls of its own species: no other species does both its jobs, so its Rank is its Rarity. As its final form at Lv{level}, with Sub Skill Seeds used and your settings. How it compares with the specialists is below, in slots.",
+	hybridSlotsShort: "≈ {n} slots",
+	hybridSlotsDetail:
+		"{ing}: {ingShare} of a standard {ingBest} · {skill}: {skillShare} of a standard {skillBest}\n= {total} slots of work (1.00 = one standard specialist). This species at Lv{level}: plain {plain}, best {best}.\nStandard: raised to Lv{level}, {ingStd} for the gatherer; {skillStd} and a skill-up nature for the skill Pokémon.",
 };
 
 export type Key = keyof typeof en;
@@ -845,6 +851,12 @@ const zh: Record<Key, string> = {
 	ratingLevelBest: "最佳",
 	ratingAtLevel: "於 Lv{level}",
 	ratingAllLevels: "各等級中最佳：{list}",
+	rankHybrid: "{ing} + 技能",
+	rankTooltipHybrid:
+		"每日 {value}（{unit}，技能換算為{unit}）；中位數為 {median}。\n與同種寶可夢的隨機結果比較：沒有其他寶可夢同時做這兩種工作，所以排名就是稀有度。以最終進化型態、Lv{level}、使用副技能種子、你的設定計算。與專職寶可夢的比較以「名額」表示如下。",
+	hybridSlotsShort: "≈ {n} 個名額",
+	hybridSlotsDetail:
+		"{ing}：標準{ingBest}的 {ingShare} · {skill}：標準{skillBest}的 {skillShare}\n= 相當於 {total} 個名額的工作（1.00 = 一隻標準的專職寶可夢）。這個物種在 Lv{level}：無副技能 {plain}，最佳 {best}。\n標準：培養到 Lv{level}，採集者為 {ingStd}；技能寶可夢為 {skillStd} 加上提升技能的性格。",
 };
 
 const ja: Record<Key, string> = {
@@ -1253,6 +1265,12 @@ const ja: Record<Key, string> = {
 	ratingLevelBest: "ベスト",
 	ratingAtLevel: "Lv{level} で",
 	ratingAllLevels: "各レベルのうち最良：{list}",
+	rankHybrid: "{ing} + スキル",
+	rankTooltipHybrid:
+		"1日 {value}（{unit}、スキルは{unit}に換算）、中央値は {median}。\n同じ種類のポケモンのランダムな個体と比較：両方の仕事をする他のポケモンはいないため、ランクはレア度と同じです。最終進化・Lv{level}・サブスキルのタネ使用・あなたの設定で計算。専門のポケモンとの比較は下に「枠」で示します。",
+	hybridSlotsShort: "≈ {n} 枠",
+	hybridSlotsDetail:
+		"{ing}：標準的な{ingBest}の {ingShare} · {skill}：標準的な{skillBest}の {skillShare}\n= {total} 枠分の仕事（1.00 = 標準的な専門ポケモン1匹）。この種類の Lv{level}：サブスキルなし {plain}、最良 {best}。\n標準：Lv{level} まで育てた、食材担当は {ingStd}、スキル担当は {skillStd} とスキルが上がるせいかく。",
 };
 
 const dictionaries: Record<Lang, Record<Key, string>> = { en, "zh-TW": zh, ja };

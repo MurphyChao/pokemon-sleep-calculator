@@ -487,6 +487,11 @@ img.mint-icon {
 	color: var(--accent);
 	font-weight: 600;
 }
+/* A hybrid's work in slots of standard specialists, under its rank (details in the tooltip). */
+.slots-line {
+	color: var(--accent);
+	cursor: help;
+}
 /* The mint suggestion under a Pokémon's rank. */
 .mint-hint {
 	display: inline-flex;

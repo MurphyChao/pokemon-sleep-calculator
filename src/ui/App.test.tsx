@@ -453,7 +453,9 @@ test("Box shows each Pokémon's rating for its role and can be sorted by it", as
 	// The cross-species rank sits next to the rarity, and can be sorted by.
 	const rank = (label: string) => rowOf(box, label).querySelector(".rank") as HTMLElement;
 	expect(rank("Strong").textContent).toMatch(/^[SABCD] Top [\d.<]+%Strength: \w+$/);
-	expect(rank("Chansey").textContent).toMatch(/(Ingredients: .+|Skill: Energy for Everyone S)$/);
+	// A hybrid: ranked for an ingredient with its skill, and how many standard specialists' work it does.
+	expect(rank("Chansey").textContent).toMatch(/^[SABCD] Top [\d.<]+%.+ \+ skill≈ [\d.]+ slots$/);
+	expect(rank("Chansey").getAttribute("title")).toMatch(/of a standard \w+ · Energy for Everyone S: \d+% of a standard Gardevoir\n= [\d.]+ slots of work/);
 	fireEvent.change(within(box).getByLabelText("Sort by"), { target: { value: "rank" } });
 	const rankTop = (row: Element) => Number(row.querySelector(".rank")?.textContent?.match(/Top ([\d.]+)%/)?.[1] ?? 0);
 	const byRank = [...box.querySelectorAll("tbody tr")].map(rankTop);

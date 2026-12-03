@@ -147,10 +147,19 @@ benches; the tooltip names the species it's compared with. The job decides what'
   tooltip.)
 - **Skill: <kind>:** what the main skill gives per day in its own unit (energy, Extra Tasty chance, dream shards…),
   against the best Pokémon with the same kind of skill (variants like "(Random)" count as one kind).
-- Ingredients specialists with a support skill (Chansey, Comfey, Drampa, Cramorant) are ranked only for their
-  ingredients, with the skill counted as ingredients as in Rarity (the tooltip shows how much). They're never the
-  reference for an ingredient a pure gatherer also gathers, nor for a skill, so they're compared with the best pure
-  gatherer (e.g. Blissey with Delibird for eggs).
+- **Hybrids**, Ingredients specialists with a support skill (Blissey, Comfey, Drampa, Cramorant), are ranked for each
+  of their ingredients ("Soy + skill") against rolls of **their own species**, their skill counted as ingredients as
+  in Rarity, so their Rank is their Rarity. They used to be compared with the best pure gatherer, but its rolls have no
+  skill to count, so even a plain Drampa (Rarity B) was Rank S. Instead, how a hybrid compares with the specialists is
+  shown in **slots of work**, under the rank ("≈ 1.42 slots") with the details in the tooltip: its ingredient as a
+  share of a standard best gatherer's (the category's reference, e.g. Crustle for avocados at Lv60) plus its skill as
+  a share of a standard best Pokémon with that kind of skill (e.g. Dedenne), with its species' plain and best totals
+  for scale. "Standard" is a decent one raised to the level judged at: Helping Speed M + Ingredient Finder M for
+  gatherers, Helping Speed M + Skill Trigger M and a skill-up nature for skill Pokémon, plus one subskill per slot
+  unlocked past Lv60 (Ingredient Finder S / Skill Trigger S at Lv70, Helping Speed S at Lv80), so 1.00 slot means
+  about the same at every level (the best avocado Drampa: 1.42 at Lv60, about the same at Lv80). Hybrids still serve
+  as a category's reference only where no pure gatherer has that ingredient. Code: `hybridCategory`, `hybridSlots`
+  in `src/core/rank.ts`.
 
 The best species of a category is the non-mythical fully evolved Pokémon doing the most there with a neutral nature and
 no subskills. Legendaries aren't references unless nothing else does the job (few players have one, and rarely

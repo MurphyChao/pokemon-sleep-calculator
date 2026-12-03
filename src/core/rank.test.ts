@@ -65,7 +65,8 @@ describe("rankEntry", () => {
 		expect(rank(e("Sceptile"))?.category).toBe("strength:grass");
 		expect(rank(e("Dragonite"))?.category).toMatch(/^ingredient:/);
 		expect(rank(e("Wigglytuff"))?.category).toBe("skill:Energy for Everyone S");
-		expect(rank(e("Chansey"))?.category).toMatch(/^(ingredient:|skill:Energy for Everyone S$)/);
+		// Hybrids in their own category per ingredient, judged as their final form (the app evolves them first).
+		expect(rank(e("Blissey"))?.category).toMatch(/^hybrid:\w+:Blissey$/);
 	});
 
 	it("ranks ingredient Pokémon for their best ingredient, however little it's worth", () => {
@@ -155,18 +156,19 @@ it("Helping Bonus adds the same to an ingredient's rank whatever the roll's comb
 describe("hybrids (ingredients + a support skill)", () => {
 	const hybrid = e("Blissey", "Serious", [], { ingredient: "AAA" });
 
-	it("are ranked only for their ingredients, with their skill counted as ingredients", () => {
+	it("are ranked only for their ingredients, against their own species, with their skill counted as ingredients", () => {
 		const problem = ratingProblem(hybrid);
 		expect(problem.role).toBe("hybrid");
 		const r = rank(hybrid);
-		expect(r?.category).toMatch(/^ingredient:/);
+		expect(r?.category).toMatch(/^hybrid:\w+:Blissey$/);
+		expect(r?.best).toBe("Blissey");
 		// Its egg value: the eggs it gathers, plus its skill as a share of a plain Gardevoir's Energy for
 		// Everyone S, times the eggs a plain Delibird (the best pure egg gatherer) gathers.
 		const refs = rankReferences(rankOptions, rankStrengthOptions);
 		const detail = problem.detailOf("Serious", []);
 		const share = detail.skillValue / (refs.get("skill:Energy for Everyone S") as number);
 		const eggs = (detail.total.egg ?? 0) + share * (refs.get("ingredient:egg") as number);
-		expect(rankValue(problem, "ingredient:egg", "Serious", [], "AAA", detail)).toBeCloseTo(eggs, 6);
+		expect(rankValue(problem, "hybrid:egg:Blissey", "Serious", [], "AAA", detail)).toBeCloseTo(eggs, 6);
 		expect(share).toBeGreaterThan(0.2);
 	});
 

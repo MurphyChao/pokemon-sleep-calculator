@@ -44,7 +44,9 @@ import {
 	rollSampleSize,
 	rollSeed,
 	seededRandom,
+	searchBest,
 	seedSubSkills,
+	subSkillSlotsAt,
 	subSkillsAt,
 	subSkillsKey,
 } from "./rating";
@@ -97,6 +99,24 @@ export function skillCategoryOf(skill: string): RankCategory {
 	return `skill:${skillKind(skill)}`;
 }
 
+/**
+ * A hybrid's own category for one of its ingredients: "hybrid:<ingredient>:<species>". Hybrids (ingredients plus a
+ * support skill: Blissey, Drampa, Cramorant, Comfey) are ranked against rolls of their own species, their skill
+ * counted as ingredients as in Rarity, so their Rank is their Rarity: against a pure gatherer's rolls, which have
+ * no skill to count, even a plain hybrid ranked S. How they compare with the specialists is shown in slots
+ * instead ({@link hybridSlots}).
+ */
+export function hybridCategory(ingredient: string, species: string): RankCategory {
+	return `hybrid:${ingredient}:${species}`;
+}
+
+/** The ingredient an ingredient or hybrid category is about ("ingredient:soy", "hybrid:soy:Drampa" → "soy"). */
+export function categoryIngredient(category: RankCategory): IngredientName | undefined {
+	if (category.startsWith("ingredient:")) return category.slice("ingredient:".length) as IngredientName;
+	if (category.startsWith("hybrid:")) return category.split(":")[1] as IngredientName;
+	return undefined;
+}
+
 /** Ingredient strength per day: each ingredient's base strength × count (shown with ingredient ranks). */
 export function ingredientStrengthPerDay(d: YieldDetail): number {
 	return (Object.entries(d.total) as [IngredientName, number][]).reduce(
@@ -122,7 +142,8 @@ function tastyWithIngredients(d: YieldDetail): boolean {
 
 function categoryValue(category: RankCategory, d: YieldDetail): number {
 	if (category.startsWith("strength:")) return d.berryStrength + d.skillStrength;
-	if (category.startsWith("ingredient:")) return d.total[category.slice("ingredient:".length) as IngredientName] ?? 0;
+	const ingredient = categoryIngredient(category);
+	if (ingredient) return d.total[ingredient] ?? 0;
 	// Bulk Up's own value is its ingredients; it's ranked by its Extra Tasty (its ingredients via skillCredit).
 	return tastyWithIngredients(d) ? tastyPerDay(d) : skillValueOf(d);
 }
@@ -198,9 +219,12 @@ function skillCredit(problem: RatingProblem, category: RankCategory, detail: Yie
 		const perSlot = rankReferences(problem.options, problem.strength).get(category);
 		return ref.perDay > 0 && perSlot ? (skillIngredients(detail) / ref.perDay) * perSlot : 0;
 	}
-	const counts =
-		(problem.role === "hybrid" && category.startsWith("ingredient:")) ||
-		(problem.role === "strength" && problem.skillHasSupportPart && category.startsWith("strength:"));
+	const ingredient = categoryIngredient(category);
+	if (problem.role === "hybrid" && ingredient) {
+		// Worth as many of the ingredient as that share of a slot of its best pure gatherer gives.
+		return supportSkillAs(problem.skill, `ingredient:${ingredient}`, detail, problem.options, problem.strength);
+	}
+	const counts = problem.role === "strength" && problem.skillHasSupportPart && category.startsWith("strength:");
 	return counts ? supportSkillAs(problem.skill, category, detail, problem.options, problem.strength) : 0;
 }
 
@@ -228,8 +252,8 @@ export function rankCategories(problem: RatingProblem, pokemon: PokemonData): Ra
 		case "support":
 			return [skill];
 		case "hybrid":
-			// Its skill counts in each ingredient category (skillAsIngredient), so not on its own.
-			return ingredients();
+			// Its own category for each ingredient, against its own rolls, its skill counted as ingredients (see hybridCategory).
+			return ingredients().map((c) => ({ ...c, category: hybridCategory(c.category.slice("ingredient:".length), pokemon.name) }));
 	}
 }
 
@@ -257,7 +281,7 @@ export function rankValue(
  * this Pokémon): for an ingredient, the combination gathering the most of it; otherwise AAA.
  */
 function helpingBonusBase(problem: RatingProblem, category: RankCategory): number {
-	const ingredient = category.startsWith("ingredient:") ? category.slice("ingredient:".length) : undefined;
+	const ingredient = categoryIngredient(category);
 	const top = ingredient ? problem.goals.find((g) => g.ingredient === ingredient)?.combo : undefined;
 	const neutral = problem.detailOf("Serious", [], top ?? "AAA");
 	return categoryValue(category, neutral) + skillCredit(problem, category, neutral);
@@ -317,6 +341,8 @@ export interface Rank {
 	level: number;
 	/** With "best" chosen (set by the app): the rank at every level, this one's among them. */
 	allLevels?: LevelResult[];
+	/** For a hybrid: how its two jobs compare with standard specialists ({@link hybridSlots}). */
+	slots?: HybridSlots;
 	/** For ingredient ranks: the Pokémon's ingredient strength per day, all its ingredients together. */
 	ingredientStrength?: number;
 	/**
@@ -342,6 +368,148 @@ export interface Rank {
  */
 export function mintWorthIt(now: Pick<Rank, "better">, minted: Pick<Rank, "better" | "grade">): boolean {
 	return minted.grade === "S" && now.better > 0 && minted.better <= now.better / 2;
+}
+
+/**
+ * The "standard" specialists a hybrid is compared with, in slots: a decent Pokémon raised to the level judged at,
+ * neutral for gatherers and with a skill-up nature for skill Pokémon. One more subskill per slot unlocked past
+ * Lv60, so 1.00 slot means about the same at every level (Lv60: the first two; Lv70: three; Lv80: four).
+ */
+export const standardSubSkills: { ingredients: SubSkillType[]; skill: SubSkillType[] } = {
+	ingredients: ["Helping Speed M", "Ingredient Finder M", "Ingredient Finder S", "Helping Speed S"],
+	skill: ["Helping Speed M", "Skill Trigger M", "Skill Trigger S", "Helping Speed S"],
+};
+
+/** The standard subskills at a level (one fewer than the slots unlocked). */
+export function standardAt(job: keyof typeof standardSubSkills, level: number): SubSkillType[] {
+	return standardSubSkills[job].slice(0, subSkillSlotsAt(level) - 1);
+}
+
+/** Natures raising the main skill chance: the skill standard has the best of them. */
+const skillNatures = Nature.allNatures.filter((n) => n.upEffect === "Main skill chance").map((n) => n.name);
+
+/** A hybrid's two jobs as shares of the standard specialists' ({@link hybridSlots}). */
+export interface HybridSlots {
+	ingredient: IngredientName;
+	/** Its ingredient per day as a share of the standard best gatherer's (`ingredientBest`) of it. */
+	ingredientShare: number;
+	ingredientBest: string;
+	/** Its skill per day (in the skill's unit) as a share of the standard best Pokémon with that kind of skill's. */
+	skillShare: number;
+	skillBest: string;
+	skill: string;
+	/** The two together: how many standard specialists' worth of work it does in one slot. */
+	total: number;
+	/** The species' own range at this level: plain (neutral, no subskills) and the best build there is. */
+	plain: number;
+	best: number;
+	level: number;
+}
+
+/** A neutral entry of a species with a combination, for measuring references. */
+const plainEntry = (pokemonName: string, ingredient: IngredientType, level: number): BoxEntry => ({
+	id: "",
+	pokemonName,
+	level,
+	ingredient,
+	nature: "Serious",
+	subSkills: {},
+});
+
+/** The standard gatherer of an ingredient and the standard skill Pokémon: what they do, and who they are. */
+interface Standards {
+	ingredient?: { value: number; name: string };
+	skill?: { value: number; name: string };
+}
+
+const standardCache = new Map<string, Standards>();
+
+function standards(problem: RatingProblem, ingredient: IngredientName): Standards {
+	const { options, strength } = problem;
+	const level = ratingLevelOf(options);
+	const skillCategory = skillCategoryOf(problem.skill);
+	const key = [rankSettingsKey(options, strength), ingredient, skillCategory].join("|");
+	let cached = standardCache.get(key);
+	if (!cached) {
+		cached = {};
+		const best = bestWithValues(options, strength);
+		const gatherer = best.get(`ingredient:${ingredient}`)?.job;
+		if (gatherer) {
+			// With its best combination for the ingredient, as the reference is measured.
+			const probe = ratingProblem(plainEntry(gatherer.pokemon.name, "AAA", level), options, strength);
+			const combo = probe.goals.find((g) => g.ingredient === ingredient)?.combo ?? "AAA";
+			const detail = ratingProblem(plainEntry(gatherer.pokemon.name, combo, level), options, strength).detailOf(
+				"Serious",
+				standardAt("ingredients", level),
+				combo,
+			);
+			cached.ingredient = { value: detail.total[ingredient] ?? 0, name: gatherer.pokemon.name };
+		}
+		const skiller = best.get(skillCategory)?.job;
+		if (skiller) {
+			const p = ratingProblem(plainEntry(skiller.pokemon.name, "AAA", level), options, strength);
+			const value = Math.max(...skillNatures.map((n) => categoryValue(skillCategory, p.detailOf(n, standardAt("skill", level)))));
+			cached.skill = { value, name: skiller.pokemon.name };
+		}
+		standardCache.set(key, cached);
+	}
+	return cached;
+}
+
+/** A species' plain and best totals in slots for an ingredient, by settings (the best takes a search). */
+const rangeCache = new Map<string, { plain: number; best: number }>();
+
+/**
+ * A hybrid's two jobs as shares of standard specialists at the level judged at (see {@link standardSubSkills}):
+ * e.g. a Drampa gathering 94% of a standard Flygon's avocados and adding 41% of a standard Dedenne's Extra Tasty
+ * does 1.35 slots of work. With its species' plain and best totals for scale. Undefined if either standard is
+ * missing.
+ */
+export function hybridSlots(
+	species: string,
+	problem: RatingProblem,
+	ingredient: IngredientName,
+	detail: YieldDetail,
+): HybridSlots | undefined {
+	const std = standards(problem, ingredient);
+	if (!std.ingredient?.value || !std.skill?.value) return undefined;
+	const ingStd = std.ingredient.value;
+	const skillStd = std.skill.value;
+	const skillCategory = skillCategoryOf(problem.skill);
+	const shares = (d: YieldDetail) => ({
+		ingredientShare: (d.total[ingredient] ?? 0) / ingStd,
+		skillShare: categoryValue(skillCategory, d) / skillStd,
+	});
+	const own = shares(detail);
+	const { options, strength } = problem;
+	const level = ratingLevelOf(options);
+	const rangeKey = [rankSettingsKey(options, strength), species, ingredient].join("|");
+	let range = rangeCache.get(rangeKey);
+	if (!range) {
+		range = { plain: 0, best: 0 };
+		const goal = problem.goals.find((g) => g.ingredient === ingredient);
+		for (const combo of goal?.combos ?? []) {
+			const p = ratingProblem(plainEntry(species, combo, level), options, strength);
+			const total = (nature: string, subSkills: SubSkillType[]) => {
+				const x = shares(p.detailOf(nature, subSkills, combo));
+				return x.ingredientShare + x.skillShare;
+			};
+			range.plain = Math.max(range.plain, total("Serious", []));
+			range.best = Math.max(range.best, searchBest(total, p.natures, p.candidates, subSkillSlotsAt(level)).value);
+		}
+		rangeCache.set(rangeKey, range);
+	}
+	return {
+		ingredient,
+		...own,
+		ingredientBest: std.ingredient.name,
+		skillBest: std.skill.name,
+		skill: problem.skill,
+		total: own.ingredientShare + own.skillShare,
+		plain: range.plain,
+		best: range.best,
+		level,
+	};
 }
 
 /**
@@ -378,7 +546,9 @@ export function rankEntry(
 	}
 	if (best) {
 		const detail = problem.detailOf(effectiveNature(entry), own);
-		if (best.category.startsWith("ingredient:")) best.ingredientStrength = ingredientStrengthPerDay(detail);
+		const ingredient = categoryIngredient(best.category);
+		if (ingredient) best.ingredientStrength = ingredientStrengthPerDay(detail);
+		if (ingredient && best.category.startsWith("hybrid:")) best.slots = hybridSlots(entry.pokemonName, problem, ingredient, detail);
 		const amount = skillCredit(problem, best.category, detail);
 		if (amount > 0 && best.category.startsWith("skill:")) {
 			// Bulk Up: its random ingredients, as a share of a plain best Ingredient Magnet user's.
@@ -419,15 +589,22 @@ function candidates(options: YieldOptions, strength: StrengthOptions): (RankJob 
 				options,
 				strength,
 			);
-			return rankCategories(probe, pokemon).map(({ category, combos }) => ({ pokemon, category, combos, probe }));
+			const categories = rankCategories(probe, pokemon);
+			// A hybrid is still a candidate reference for its ingredients' categories, if no pure gatherer has them
+			// (it's ranked in its own; see hybridCategory).
+			const asGatherer =
+				probe.role === "hybrid"
+					? categories.map((c) => ({ ...c, category: `ingredient:${categoryIngredient(c.category)}` }))
+					: [];
+			return [...categories, ...asGatherer].map(({ category, combos }) => ({ pokemon, category, combos, probe }));
 		});
 }
 
 /** What a candidate does in its category with a neutral nature and no subskills, with its best combination for it. */
 function neutralValue(job: RankJob & { probe: RatingProblem }): number {
-	const ingredient = job.category.startsWith("ingredient:") ? job.category.slice("ingredient:".length) : undefined;
+	const ingredient = categoryIngredient(job.category);
 	const top = ingredient ? job.probe.goals.find((g) => g.ingredient === ingredient)?.combo : undefined;
-	const combos = top ? [top] : job.category.startsWith("ingredient:") ? job.combos : ["AAA" as IngredientType];
+	const combos = top ? [top] : ingredient ? job.combos : ["AAA" as IngredientType];
 	// What it does in the category itself (a hybrid's skill credit isn't counted: it's what picks the reference).
 	return Math.max(...combos.map((c) => categoryValue(job.category, job.probe.detailOf("Serious", [], c))));
 }
