@@ -1,9 +1,12 @@
-import type { EnergyAnalysis, SwapResult } from "../core/energyTab";
+import type { EnergyAnalysis, EnergyTabInput, SwapResult } from "../core/energyTab";
+import { computePool, type Job } from "./computePool";
+import { loadSavedEnergy, saveEnergy } from "./energyStore";
 
 /**
- * Recent energy solver results, by {@link energyTabKey}: worked out ahead by the web workers (useEnergyWarmup)
- * or by the page when the tab is opened, so revisiting the tab, or going back to a dish or setting used a moment
- * ago, shows them at once. Kept for this visit only (they're quick to redo and can be large).
+ * Recent energy solver results, by {@link energyTabKey}: worked out by the web workers (ahead, by
+ * useEnergyWarmup, or when the tab asks) or by the page where there are none, so revisiting the tab, or going
+ * back to a dish or setting used a moment ago, shows them at once. The workers' results are also saved in the
+ * browser across visits (energyStore.ts).
  */
 interface Entry {
 	analysis: EnergyAnalysis;
@@ -38,4 +41,74 @@ export function cacheEnergySwap(key: string, swap: SwapResult) {
 
 export function clearEnergyCache() {
 	entries.clear();
+	inflight.clear();
+}
+
+/** A request for a result, shared by everyone asking for the same key; dropped once none of them want it. */
+interface Inflight {
+	promise: Promise<Entry>;
+	users: number;
+	job?: Job<unknown>;
+	cancelled: boolean;
+}
+const inflight = new Map<string, Inflight>();
+
+export interface EnergyRequest {
+	promise: Promise<Entry>;
+	/** No longer wanted by this caller; the work stops a moment after the last caller lets go. */
+	release(): void;
+}
+
+/**
+ * The result for `key`: from memory, else saved in the browser, else worked out by a web worker (then kept in
+ * memory and saved). Undefined where there are no web workers (the page works it out itself). The promise
+ * never settles if everyone lets go first.
+ */
+export function requestEnergy(key: string, input: EnergyTabInput): EnergyRequest | undefined {
+	const pool = computePool();
+	if (!pool) return undefined;
+	const hit = cachedEnergy(key);
+	if (hit) return { promise: Promise.resolve(hit), release: () => {} };
+	let req = inflight.get(key);
+	if (!req) {
+		const r: Inflight = { promise: undefined as unknown as Promise<Entry>, users: 0, cancelled: false };
+		r.promise = (async () => {
+			const saved = await loadSavedEnergy(key);
+			if (saved) return saved;
+			if (r.cancelled) return new Promise<never>(() => {});
+			const job = pool.run({ kind: "energyTab", input });
+			r.job = job;
+			const result = await job.promise;
+			void saveEnergy(key, result);
+			return result;
+		})().then((result) => {
+			if (!cachedEnergy(key)) cacheEnergy(key, result);
+			if (inflight.get(key) === r) inflight.delete(key);
+			return cachedEnergy(key) as Entry;
+		}, (error: unknown) => {
+			// Failed: the next request tries again.
+			if (inflight.get(key) === r) inflight.delete(key);
+			throw error;
+		});
+		inflight.set(key, r);
+		req = r;
+	}
+	const r = req;
+	r.users++;
+	let released = false;
+	return {
+		promise: r.promise,
+		release: () => {
+			if (released) return;
+			released = true;
+			r.users--;
+			// Later, so a hand-over in the same render (the warm-up letting go as the tab opens) keeps the work.
+			setTimeout(() => {
+				if (r.users > 0 || inflight.get(key) !== r) return;
+				r.cancelled = true;
+				r.job?.cancel();
+				inflight.delete(key);
+			}, 0);
+		},
+	};
 }

@@ -506,6 +506,7 @@ export default function App() {
 								settings={energy}
 								dishMultiplier={dishMultiplier}
 								energyKey={energyKey}
+								energyInput={energyInput}
 								pinned={pinned}
 								excluded={excluded}
 								setPinned={setPinned}

@@ -1,9 +1,11 @@
 /**
- * The version of how Rarity and Rank are worked out: a hash of every source file rating.ts and rank.ts
+ * Versions of how results saved in the browser are worked out: a hash of every source file some entry files
  * import, directly or not (their own code, the yield model, the vendored pokesleep-tool code and data).
- * Results saved in the browser carry it, so a change to any of those files (a definition change) starts
- * them over, while a change anywhere else (text, layout) keeps them. Run directly, it prints the version
- * and the files it covers.
+ * Saved results carry the version, so a change to any of those files (a definition change) starts them over,
+ * while a change anywhere else (text, layout) keeps them.
+ * - ratingVersion: Rarity and Rank (rating.ts, rank.ts)
+ * - energyVersion: the energy solver's results (energyTab.ts)
+ * Run directly, it prints each version and the files it covers.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -12,6 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const ratingEntries = ["src/core/rating.ts", "src/core/rank.ts"];
+export const energyEntries = ["src/core/energyTab.ts"];
 
 /** Relative imports and re-exports, static or dynamic, type-only ones included. */
 const importPattern = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"']+)["']/g;
@@ -21,11 +24,11 @@ function resolveImport(from, spec) {
 	for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts")]) {
 		if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
 	}
-	throw new Error(`rating-version: can't resolve ${spec} from ${relative(root, from)}`);
+	throw new Error(`source-version: can't resolve ${spec} from ${relative(root, from)}`);
 }
 
 /** Every file the entries depend on, as paths relative to the repository, sorted. */
-export function ratingFiles(entries = ratingEntries) {
+export function sourceFiles(entries) {
 	const seen = new Set();
 	const queue = entries.map((e) => resolve(root, e));
 	while (queue.length > 0) {
@@ -39,9 +42,9 @@ export function ratingFiles(entries = ratingEntries) {
 }
 
 /** A short hash of those files' paths and contents. */
-export function ratingVersion(entries = ratingEntries) {
+export function sourceVersion(entries) {
 	const hash = createHash("sha256");
-	for (const file of ratingFiles(entries)) {
+	for (const file of sourceFiles(entries)) {
 		hash.update(`${file}\0`);
 		hash.update(readFileSync(join(root, file)));
 		hash.update("\0");
@@ -49,7 +52,12 @@ export function ratingVersion(entries = ratingEntries) {
 	return hash.digest("hex").slice(0, 16);
 }
 
+export const ratingVersion = () => sourceVersion(ratingEntries);
+export const energyVersion = () => sourceVersion(energyEntries);
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-	console.log(ratingVersion());
-	for (const file of ratingFiles()) console.log(`  ${file}`);
+	for (const [name, entries] of [["rating", ratingEntries], ["energy", energyEntries]]) {
+		console.log(`${name}: ${sourceVersion(entries)}`);
+		for (const file of sourceFiles(entries)) console.log(`  ${file}`);
+	}
 }

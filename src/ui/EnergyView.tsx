@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { BoxEntry } from "../core/box";
 import type { Rank } from "../core/rank";
 import { type EnergyMember, type EnergyProblem, maxRecipeLevel, type SwapOption, teamHealSources } from "../core/energy";
@@ -6,6 +6,7 @@ import {
 	analyzeEnergy,
 	type EnergyAnalysis,
 	energyMembers,
+	type EnergyTabInput,
 	energyProblem,
 	swapCandidates,
 	swapResult,
@@ -18,7 +19,8 @@ import { getFavoriteBerries } from "../vendor/pokesleep-tool/data/fields";
 import { type IngredientName, type PokemonType, PokemonTypes } from "../vendor/pokesleep-tool/data/pokemons";
 import { islandLabel, Rich, t, tRich, typeLabel } from "./i18n";
 import { buildEntryLabelParts, buildEntryLabels, type EntryLabelParts, entryTooltip, formatAmount, formatPercent } from "./names";
-import { cacheEnergy, cacheEnergySwap, cachedEnergy } from "./energyCache";
+import { cacheEnergy, cacheEnergySwap, cachedEnergy, requestEnergy } from "./energyCache";
+import { computePool } from "./computePool";
 import { PokemonIconCell } from "./PokemonIcon";
 import { EntryLabel, InlineEntry } from "./EntryLabel";
 import IconSelect from "./IconSelect";
@@ -61,13 +63,15 @@ export default function EnergyView(props: {
 	dishMultiplier: number;
 	/** Identifies the results (see core/energyTab.ts): the same key, the same team. */
 	energyKey: string;
+	/** What the results are worked out from, for the web workers. */
+	energyInput: EnergyTabInput;
 	/** Pinned and excluded Pokémon in the box (kept by App, which works the results out ahead too). */
 	pinned: string[];
 	excluded: string[];
 	setPinned: (ids: string[]) => void;
 	setExcluded: (ids: string[]) => void;
 }) {
-	const { box, recipe, details, healedDetail, helpedDetail, ranks, settings, dishMultiplier, energyKey } = props;
+	const { box, recipe, details, healedDetail, helpedDetail, ranks, settings, dishMultiplier, energyKey, energyInput } = props;
 	const { pinned, excluded, setPinned, setExcluded } = props;
 	const byId = useMemo(() => new Map(box.map((e) => [e.id, e])), [box]);
 	const labels = useMemo(() => buildEntryLabels(box), [box]);
@@ -81,14 +85,69 @@ export default function EnergyView(props: {
 		() => energyProblem(recipe, settings.recipeLevel, settings.fieldBonus, dishMultiplier),
 		[recipe, settings.recipeLevel, settings.fieldBonus, dishMultiplier],
 	);
-	// Worked out ahead in the background (useEnergyWarmup) or earlier on this tab, or now.
-	const analysis = useMemo(() => {
+	/**
+	 * Worked out by the web workers (ahead, by useEnergyWarmup, or now) or saved in the browser, never on the page
+	 * where there are workers: the page stays responsive, and shows the last team, dimmed, until the new one is
+	 * ready. Without workers (or if they fail), worked out on the page.
+	 */
+	const workers = computePool() !== undefined;
+	const [shown, setShown] = useState<{ key: string; analysis: EnergyAnalysis } | undefined>();
+	const [failedKey, setFailedKey] = useState<string | undefined>();
+	useEffect(() => {
+		if (!workers || box.length === 0) return;
+		const hit = cachedEnergy(energyKey);
+		if (hit) {
+			setShown({ key: energyKey, analysis: hit.analysis });
+			return;
+		}
+		const req = requestEnergy(energyKey, energyInput);
+		if (!req) return;
+		let live = true;
+		req.promise.then(
+			(entry) => live && setShown({ key: energyKey, analysis: entry.analysis }),
+			() => live && setFailedKey(energyKey),
+		);
+		return () => {
+			live = false;
+			req.release();
+		};
+	}, [energyKey]);
+	const onPage = useMemo(() => {
+		if (box.length === 0 || (workers && failedKey !== energyKey)) return undefined;
 		const cached = cachedEnergy(energyKey);
 		if (cached) return cached.analysis;
 		const fresh = analyzeEnergy(members, problem, pinned, excluded);
 		cacheEnergy(energyKey, { analysis: fresh });
 		return fresh;
-	}, [energyKey, members, problem]);
+	}, [energyKey, members, problem, failedKey]);
+	const ready = onPage ?? (shown?.key === energyKey ? shown.analysis : cachedEnergy(energyKey)?.analysis);
+	// The last team while the new one is worked out, if it's still about Pokémon in the box.
+	const staleOk = (a: EnergyAnalysis) => [...a.best.ids, ...a.bench].every((id) => byId.has(id));
+	const stale = !ready && shown && staleOk(shown.analysis) ? shown : undefined;
+	if (box.length === 0) {
+		return (
+			<div className="energy-view">
+				<section className="card">
+					<p className="muted">{t("addOnBoxFirst")}</p>
+				</section>
+			</div>
+		);
+	}
+	if (!ready && !stale) {
+		return (
+			<div className="energy-view">
+				<section className="card headline best-team">
+					<h2>{t("bestTeam")}</h2>
+					<p className="muted" role="status">
+						{t("energyWorking")}
+					</p>
+				</section>
+			</div>
+		);
+	}
+	const analysis = (ready ?? stale?.analysis) as EnergyAnalysis;
+	/** The key of the results shown: this one's, or the last team's while the new one is worked out. */
+	const shownKey = ready ? energyKey : (stale?.key as string);
 	const { best, without, withIt, bench } = analysis;
 	const e = best.energy;
 
@@ -117,7 +176,7 @@ export default function EnergyView(props: {
 	);
 
 	return (
-		<div className="energy-view">
+		<div className={stale ? "energy-view stale" : "energy-view"} aria-busy={stale ? true : undefined}>
 			{box.length === 0 ? (
 				<section className="card">
 					<p className="muted">{t("addOnBoxFirst")}</p>
@@ -126,6 +185,11 @@ export default function EnergyView(props: {
 				<>
 					<section className="card headline best-team">
 						<h2>{t("bestTeam")}</h2>
+						{stale && (
+							<p className="muted updating" role="status">
+								{t("energyUpdating")}
+							</p>
+						)}
 						<p>
 							<strong className="big">{t("strengthPerDay", { n: formatStrength(e.total) })}</strong>
 							<span className="muted">
@@ -254,7 +318,7 @@ export default function EnergyView(props: {
 						members={members}
 						problem={problem}
 						analysis={analysis}
-						energyKey={energyKey}
+						energyKey={shownKey}
 						pinned={pinned}
 						excluded={excluded}
 						labels={labels}

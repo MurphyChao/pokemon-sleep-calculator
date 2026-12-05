@@ -2624,3 +2624,11 @@ button.cooking-cell.tasty {
 		width: auto;
 	}
 }
+
+/* The energy solver's last team, shown dimmed while the new one is worked out (by a web worker). */
+.energy-view.stale .card {
+	opacity: 0.55;
+}
+.energy-view.stale .best-team .updating {
+	font-style: italic;
+}
