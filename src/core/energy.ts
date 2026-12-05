@@ -2,6 +2,7 @@
  * Energy (strength) solver: the team that earns the most strength per day while cooking one target
  * dish at every meal, within 5 team slots. As in the slot solver, a Pokémon can use part of a slot:
  * it is on the team that share of the time (swapped with others), so more than 5 Pokémon can take part.
+ * Every share is 0 or at least one day a week ({@link minTeamShare}): smaller ones can't be followed.
  *
  * Daily strength = berries + strength skills + dishes, where
  * - dishes = 3 meals × coverage × dish strength × the average Extra Tasty multiplier,
@@ -175,8 +176,12 @@ const refineLevels = [0, 0.25, 0.5, 0.75, 1];
 /** Above this many combinations of those levels, only 0 and 1 are tried (then refined). */
 const maxSpecialCombos = 243;
 const eps = 1e-7;
-/** Shares below this are dropped (they'd show as 0.00 and change nothing visible). */
+/** Shares below this are dropped (rounding noise of the LP: real shares are 0 or at least minTeamShare). */
 const minShare = 0.005;
+/** The smallest share a member can have: one day a week. Anything less isn't a swap anyone can follow. */
+export const minTeamShare = 1 / 7;
+/** LPs solved per combination before the best solution found so far is taken. */
+const maxBranchNodes = 200;
 
 /**
  * Drops members whose share can always move to others without losing strength: at least `free`
@@ -286,16 +291,24 @@ function bestEnergyTeamWith(
 	const combos = starts ?? levelCombos(special.length, levels, budget);
 
 	type Candidate = { energy: TeamEnergy; entries: TeamEntry[]; combo: number[]; feasible: boolean };
-	const seen = new Map<string, Candidate>();
-	const evaluate = (combo: number[]): Candidate => {
+	// Each combination is solved first without the minimum share (cheap, and never weaker), and with it
+	// only when that could beat the best team found so far.
+	const seen = [new Map<string, Candidate>(), new Map<string, Candidate>()];
+	const evaluateWith = (combo: number[], strict: boolean): Candidate => {
+		const cache = seen[Number(strict)];
 		const key = combo.join(",");
-		const hit = seen.get(key);
+		const hit = cache.get(key);
 		if (hit) return hit;
-		const c = evaluateCombo(combo);
-		seen.set(key, c);
+		const c = evaluateCombo(combo, strict);
+		cache.set(key, c);
 		return c;
 	};
-	const evaluateCombo = (combo: number[]): Candidate => {
+	/** The combination with the minimum share, or undefined if it can't beat `bar`. */
+	const evaluate = (combo: number[], bar: number): Candidate | undefined => {
+		if (evaluateWith(combo, false).energy.total <= bar + 1e-6) return undefined;
+		return evaluateWith(combo, true);
+	};
+	const evaluateCombo = (combo: number[], strict: boolean): Candidate => {
 		const fixedRaw: { member: EnergyMember; share: number }[] = [
 			...pinnedMembers.map((member) => ({ member, share: 1 })),
 			...special.map((member, i) => ({ member, share: combo[i] })).filter((e) => e.share > 0),
@@ -315,17 +328,24 @@ function bestEnergyTeamWith(
 			fixed.flatMap(({ member, share }) => (member.tasty ? [scaled(member.tasty, share)] : [])),
 		);
 		const dishPerDay = mealsPerDay * problem.dishStrength * tastyMultiplier;
-		const shares = solveShares(fixed, pool, free, dishPerDay, ings, bonusNeed);
+		const shares = strict
+			? solveMinShares(fixed, pool, free, dishPerDay, ings, bonusNeed)
+			: solveShares(fixed, pool, free, dishPerDay, ings, bonusNeed)?.shares;
 		if (!shares) return { energy: { ...noEnergy }, entries: fixed, combo, feasible: false };
 		const entries = [...fixed, ...pool.map((member, i) => ({ member, share: shares[i] })).filter((e) => e.share > minShare)];
 		return { energy: weightedEnergy(entries, problem), entries, combo, feasible: true };
 	};
 
 	let best: Candidate | undefined;
-	for (const combo of combos) {
-		const c = evaluate(combo);
-		if (!best || c.energy.total > best.energy.total + 1e-6) best = c;
+	const bar = () => best?.energy.total ?? Number.NEGATIVE_INFINITY;
+	// Strongest without the minimum first, so that the bar rises early.
+	const ordered = [...combos].sort((a, b) => evaluateWith(b, false).energy.total - evaluateWith(a, false).energy.total);
+	for (const combo of ordered) {
+		const c = evaluate(combo, bar());
+		if (c && (!best || c.energy.total > best.energy.total + 1e-6)) best = c;
 	}
+	// Every combination is infeasible: keep one so that the result says so.
+	if (!best) best = evaluateWith(ordered[0] ?? [], true);
 	// Refine: move one special member's share at a time to another quarter step while that improves.
 	for (let improved = special.length > 0; improved; ) {
 		improved = false;
@@ -336,8 +356,8 @@ function bestEnergyTeamWith(
 				const combo = [...current.combo];
 				combo[i] = level;
 				if (combo.reduce((a, b) => a + b, 0) > budget + eps) continue;
-				const c = evaluate(combo);
-				if (c.energy.total > (best as Candidate).energy.total + 1e-6) {
+				const c = evaluate(combo, bar());
+				if (c && c.energy.total > (best as Candidate).energy.total + 1e-6) {
 					best = c;
 					improved = true;
 				}
@@ -372,9 +392,67 @@ const noEnergy: TeamEnergy = {
 };
 
 /**
- * LP: shares x (0–1) of `pool` members within `free` slots, maximizing Σ x·(berry + skill) + dishPerDay·c,
- * where c ≤ 1 and c·demand_j ≤ fixed supply_j + Σ x·yield_j for every recipe ingredient, and the pool's
- * Helping Bonus members fill at least `bonusNeed` slots. Null if they can't.
+ * {@link solveShares} with every share either 0 or at least {@link minTeamShare}: branch and bound,
+ * splitting on a share that falls in between into "off the team" and "at least minTeamShare".
+ * Null if the Helping Bonus members can't fill `bonusNeed` slots.
+ */
+function solveMinShares(
+	fixed: TeamEntry[],
+	pool: EnergyMember[],
+	free: number,
+	dishPerDay: number,
+	ings: [IngredientName, number][],
+	bonusNeed = 0,
+): number[] | null {
+	let best: { value: number; shares: number[] } | null = null;
+	const stack: { lower: number[]; upper: number[] }[] = [{ lower: pool.map(() => 0), upper: pool.map(() => 1) }];
+	for (let nodes = 0; stack.length > 0 && nodes < maxBranchNodes; nodes++) {
+		const { lower, upper } = stack.pop() as { lower: number[]; upper: number[] };
+		const lp = solveShares(fixed, pool, free, dishPerDay, ings, bonusNeed, lower, upper);
+		if (!lp || (best && lp.value <= best.value + 1e-6)) continue;
+		// The share furthest inside (0, minTeamShare) is split first.
+		let split = -1;
+		let depth = 0;
+		lp.shares.forEach((x, i) => {
+			const d = Math.min(x, minTeamShare - x);
+			if (d > eps && d > depth) {
+				split = i;
+				depth = d;
+			}
+		});
+		if (split < 0) {
+			best = { value: lp.value, shares: lp.shares.map((x) => (x < minTeamShare - eps ? 0 : x)) };
+			continue;
+		}
+		const up = [...lower];
+		up[split] = minTeamShare;
+		const off = [...upper];
+		off[split] = 0;
+		// Depth first, trying the branch nearer the LP's own share first.
+		const branches = [
+			{ lower: up, upper },
+			{ lower, upper: off },
+		];
+		if (lp.shares[split] >= minTeamShare / 2) branches.reverse();
+		stack.push(...branches);
+	}
+	// Only if the search was cut short with no solution: drop the small shares and solve again.
+	if (!best) {
+		const lp = solveShares(fixed, pool, free, dishPerDay, ings, bonusNeed);
+		if (!lp) return null;
+		const upper = lp.shares.map((x) => (x < minTeamShare - eps ? 0 : 1));
+		const lower = upper.map((u) => u * minTeamShare);
+		const again = solveShares(fixed, pool, free, dishPerDay, ings, bonusNeed, lower, upper);
+		return again ? again.shares : null;
+	}
+	return best.shares;
+}
+
+/**
+ * LP: shares x (`lower`–`upper`, default 0–1) of `pool` members within `free` slots, maximizing
+ * Σ x·(berry + skill) + dishPerDay·c, where c ≤ 1 and c·demand_j ≤ fixed supply_j + Σ x·yield_j for every
+ * recipe ingredient, and the pool's Helping Bonus members fill at least `bonusNeed` slots. Null if the
+ * constraints can't all be met.
  */
 function solveShares(
 	fixed: TeamEntry[],
@@ -383,12 +461,23 @@ function solveShares(
 	dishPerDay: number,
 	ings: [IngredientName, number][],
 	bonusNeed = 0,
-): number[] | null {
+	lower: number[] = pool.map(() => 0),
+	upper: number[] = pool.map(() => 1),
+): { value: number; shares: number[] } | null {
 	const n = pool.length;
 	const needsBonus = bonusNeed > eps;
-	if (!needsBonus && (n === 0 || free <= eps)) return pool.map(() => 0);
+	const bounded = lower.some((l) => l > eps);
+	if (bounded && lower.reduce((a, l) => a + l, 0) > free + eps) return null;
 	// Variables: x_0..x_{n-1}, c.
 	const c = [...pool.map((m) => m.berry + m.skill), dishPerDay];
+	if (!needsBonus && (n === 0 || free <= eps)) {
+		// No one to add: the dish is cooked as far as the fixed members' ingredients go.
+		let cover = 1;
+		for (const [ing, need] of ings) {
+			cover = Math.min(cover, fixed.reduce((a, e) => a + e.share * (e.member.yield[ing] ?? 0), 0) / (need * mealsPerDay));
+		}
+		return { value: dishPerDay * cover, shares: pool.map(() => 0) };
+	}
 	const A: number[][] = [];
 	const b: number[] = [];
 	for (const [ing, need] of ings) {
@@ -399,17 +488,22 @@ function solveShares(
 	b.push(1);
 	A.push([...pool.map(() => 1), 0]);
 	b.push(free);
+	const unit = (i: number, v: number) => [...pool.map((__, j) => (j === i ? v : 0)), 0];
 	pool.forEach((_, i) => {
-		A.push([...pool.map((__, j) => (j === i ? 1 : 0)), 0]);
-		b.push(1);
+		A.push(unit(i, 1));
+		b.push(upper[i]);
+		if (lower[i] > eps) {
+			A.push(unit(i, -1));
+			b.push(-lower[i]);
+		}
 	});
 	if (needsBonus) {
 		A.push([...pool.map((m) => (m.helpingBonus ? -1 : 0)), 0]);
 		b.push(-bonusNeed);
 	}
-	const result = needsBonus ? simplexMaxGeneral(c, A, b, n + 1) : simplexMax(c, A, b, n + 1);
+	const result = needsBonus || bounded ? simplexMaxGeneral(c, A, b, n + 1) : simplexMax(c, A, b, n + 1);
 	if (!result) return null;
-	return result.solution.slice(0, n).map((x) => Math.min(1, Math.max(0, x)));
+	return { value: result.value, shares: result.solution.slice(0, n).map((x) => Math.min(1, Math.max(0, x))) };
 }
 
 export interface SwapOption {

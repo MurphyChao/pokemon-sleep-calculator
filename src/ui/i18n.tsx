@@ -360,7 +360,7 @@ const en = {
 	forceIn: "Force in",
 	allow: "Allow",
 	energyTeamHelp:
-		"**Slot used**: the share of the time a Pokémon is on the team, as in the slot solver. Shares add up to at most {n} slots, so more than {n} Pokémon can take part by swapping, e.g. two gatherers at 0.50 each when the dish only needs half of each one's ingredients. Berries, skill and ingredients columns are per full day on the team; totals are weighted by slot used. Extra Tasty Pokémon and healers are tried at 0, ½ or a full slot. **Helping Bonus** makes everyone else help 5% faster for each slot its Pokémon fill, and is counted in the columns and totals. The team is re-optimised whenever something changes: **Pin** gives a Pokémon a full slot, **Exclude** keeps it off. **Without it**: strength per day of the best team without this Pokémon, minus this team's.",
+		"**Slot used**: the share of the time a Pokémon is on the team, as in the slot solver. Shares add up to at most {n} slots, so more than {n} Pokémon can take part by swapping, e.g. two gatherers at 0.50 each when the dish only needs half of each one's ingredients. A share is 0 or at least 0.14 (one day a week): smaller ones aren't a swap you can follow. Berries, skill and ingredients columns are per full day on the team; totals are weighted by slot used. Extra Tasty Pokémon and healers are tried at 0, ½ or a full slot. **Helping Bonus** makes everyone else help 5% faster for each slot its Pokémon fill, and is counted in the columns and totals. The team is re-optimised whenever something changes: **Pin** gives a Pokémon a full slot, **Exclude** keeps it off. **Without it**: strength per day of the best team without this Pokémon, minus this team's.",
 	energyBenchHelp:
 		"**Best team with it**: strength per day of the best team that gives this Pokémon a full slot, minus the best team's. Sorted by this.",
 	swapPartner: "Swap partner",
@@ -770,7 +770,7 @@ const zh: Record<Key, string> = {
 	forceIn: "強制加入",
 	allow: "允許",
 	energyTeamHelp:
-		"**使用名額**：寶可夢在隊伍中的時間比例，與名額最佳化相同。所有比例加起來最多 {n} 個名額，所以透過輪替可以有超過 {n} 隻寶可夢參與，例如料理只需要兩隻收集者各一半的食材時，兩隻各 0.50。樹果、技能與食材欄位是整天都在隊伍中的數值；合計依使用名額加權。大成功寶可夢與回復寶可夢會嘗試 0、½ 或一整個名額。**幫手獎勵**：擁有它的寶可夢每佔一個名額，其他隊友幫忙就快 5%，已計入各欄位與合計。有任何變更時會重新最佳化：**固定**讓寶可夢佔一整個名額，**排除**讓牠不上場。**沒有牠**：沒有這隻寶可夢的最佳隊伍每日能量，減去這個隊伍的。",
+		"**使用名額**：寶可夢在隊伍中的時間比例，與名額最佳化相同。所有比例加起來最多 {n} 個名額，所以透過輪替可以有超過 {n} 隻寶可夢參與，例如料理只需要兩隻收集者各一半的食材時，兩隻各 0.50。比例不是 0 就是至少 0.14（每週一天）：更小的比例無法實際輪替。樹果、技能與食材欄位是整天都在隊伍中的數值；合計依使用名額加權。大成功寶可夢與回復寶可夢會嘗試 0、½ 或一整個名額。**幫手獎勵**：擁有它的寶可夢每佔一個名額，其他隊友幫忙就快 5%，已計入各欄位與合計。有任何變更時會重新最佳化：**固定**讓寶可夢佔一整個名額，**排除**讓牠不上場。**沒有牠**：沒有這隻寶可夢的最佳隊伍每日能量，減去這個隊伍的。",
 	energyBenchHelp: "**有牠的最佳隊伍**：讓這隻寶可夢佔一整個名額的最佳隊伍每日能量，減去最佳隊伍的。清單依此排序。",
 	swapPartner: "輪替搭檔",
 	swapNoTasty: "寶可夢盒中沒有能提高大成功機率的寶可夢（料理成功S、健美、魔法火焰），所以無法依大成功加成輪替。",
@@ -1183,7 +1183,7 @@ const ja: Record<Key, string> = {
 	forceIn: "必ず入れる",
 	allow: "許可",
 	energyTeamHelp:
-		"**使用枠**：枠数計算と同じく、そのポケモンがチームにいる時間の割合。合計は最大{n}枠なので、入れ替えで{n}匹より多くのポケモンが参加できます（例：料理に各食材の半分しか要らないときは、食材集め2匹をそれぞれ0.50）。きのみ・スキル・食材の列は、1日中チームにいた場合の値で、合計は使用枠で重み付けします。大成功のポケモンと回復役は0、½、1枠で試します。**おてつだいボーナス**は、そのポケモンが埋める枠1つにつき他の全員を5%速くし、列と合計に反映されます。何か変わるたびにチームを最適化し直します：**固定**は1枠を与え、**除外**はチームに入れません。**いない場合**：このポケモンなしの最適チームの1日のエナジーと、このチームとの差。",
+		"**使用枠**：枠数計算と同じく、そのポケモンがチームにいる時間の割合。合計は最大{n}枠なので、入れ替えで{n}匹より多くのポケモンが参加できます（例：料理に各食材の半分しか要らないときは、食材集め2匹をそれぞれ0.50）。割合は0か0.14（週1日）以上です：それより小さい入れ替えは実際にはできません。きのみ・スキル・食材の列は、1日中チームにいた場合の値で、合計は使用枠で重み付けします。大成功のポケモンと回復役は0、½、1枠で試します。**おてつだいボーナス**は、そのポケモンが埋める枠1つにつき他の全員を5%速くし、列と合計に反映されます。何か変わるたびにチームを最適化し直します：**固定**は1枠を与え、**除外**はチームに入れません。**いない場合**：このポケモンなしの最適チームの1日のエナジーと、このチームとの差。",
 	energyBenchHelp: "**入れた場合の最適チーム**：このポケモンに1枠を与えた最適チームの1日のエナジーと、最適チームとの差。この順に並びます。",
 	swapPartner: "入れ替えパートナー",
 	swapNoTasty: "ボックスに大成功確率を上げるポケモン（料理チャンスS、ビルドアップ、マジカルフレイム）がいないので、大成功ボーナスによる入れ替えはありません。",

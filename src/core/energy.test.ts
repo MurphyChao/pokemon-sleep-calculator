@@ -1,5 +1,5 @@
 import { type BoxEntry } from "./box";
-import { bestEnergyTeam, dishStrength, type EnergyMember, type EnergyProblem, resolveMembers, resolveTeam, swapAnalysis, teamEnergy, weightedEnergy, weightedHealSources } from "./energy";
+import { bestEnergyTeam, dishStrength, type EnergyMember, minTeamShare, type EnergyProblem, resolveMembers, resolveTeam, swapAnalysis, teamEnergy, weightedEnergy, weightedHealSources } from "./energy";
 import { type Recipe, recipes } from "./recipes";
 import { dailyIngredientYieldDetail, helpingBonusRate } from "./yield";
 
@@ -72,17 +72,20 @@ test("fractional search beats or matches every 5-member team, within 5 slots, an
 		expect(got.energy.total).toBeGreaterThanOrEqual(bruteForce(members, problem, pinned) - 1e-6);
 		expect(got.slots).toBeLessThanOrEqual(5 + 1e-9);
 		for (const share of got.usage.values()) {
-			expect(share).toBeGreaterThan(0);
+			expect(share).toBeGreaterThanOrEqual(minTeamShare - 1e-9);
 			expect(share).toBeLessThanOrEqual(1 + 1e-9);
 		}
 		for (const id of pinned) expect(got.usage.get(id)).toBe(1);
 		expect(got.energy.total).toBeCloseTo(weightedEnergy(got.entries, problem).total, 6);
 		if (!withTasty && pinned.length === 0) {
-			// The LP is optimal: random ways of sharing 5 slots never do better.
+			// The search is optimal: random ways of sharing 5 slots (each share 0 or at least a day a week)
+			// never do better.
 			for (let k = 0; k < 200; k++) {
 				const raw = members.map(() => (r() < 0.5 ? 0 : r()));
 				const total = raw.reduce((x, y) => x + y, 0) || 1;
-				const shares = raw.map((x) => Math.min(1, (x * 5) / Math.max(5, total)));
+				const shares = raw
+					.map((x) => Math.min(1, (x * 5) / Math.max(5, total)))
+					.map((x) => (x < minTeamShare ? 0 : x));
 				const e = weightedEnergy(
 					members.map((member, i) => ({ member, share: shares[i] })),
 					problem,
@@ -108,6 +111,21 @@ test("uses half slots when two gatherers are each only half needed: 6 Pokémon i
 	expect(best.ids).toHaveLength(6);
 	expect(best.energy.coverage).toBeCloseTo(1);
 	expect(best.energy.berry).toBeCloseTo(4000);
+});
+
+test("a share is 0 or at least one day a week: a gatherer needed 5% of the time gets 1/7", () => {
+	const problem = { recipe: { ...salad, ingredients: { pumpkin: 10 } }, dishStrength: 100000 };
+	const m = (id: string, berry: number, y: EnergyMember["yield"]): EnergyMember => ({ id, yield: y, berry, skill: 0 });
+	// 30 pumpkins a day are needed: 5% of this gatherer's 600.
+	const members = [m("pumpkin", 0, { pumpkin: 600 }), ...[0, 1, 2, 3, 4].map((i) => m(`berry${i}`, 1000, {}))];
+	const best = bestEnergyTeam(members, problem);
+	expect(best.usage.get("pumpkin")).toBeCloseTo(minTeamShare);
+	expect(best.energy.coverage).toBeCloseTo(1);
+	expect(best.energy.berry).toBeCloseTo(1000 * (5 - minTeamShare));
+	expect(best.slots).toBeCloseTo(5);
+	// Not worth a day a week: left out rather than given a sliver.
+	const cheap = bestEnergyTeam(members, { ...problem, dishStrength: 10 });
+	expect(cheap.ids).not.toContain("pumpkin");
 });
 
 test("excluded members are never picked; small boxes use everyone", () => {
