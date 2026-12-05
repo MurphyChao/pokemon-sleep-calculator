@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { ratingVersion } from "./scripts/rating-version.mjs";
 
 const require = createRequire(import.meta.url);
 const pkgDir = (name: string) => dirname(require.resolve(`${name}/package.json`));
@@ -54,8 +55,9 @@ function tesseractAssets(): Plugin {
 
 export default defineConfig({
 	base: "./",
-	// Identifies the build, so results saved in the browser by an older one (e.g. Rarity) aren't reused.
-	define: { __BUILD_ID__: JSON.stringify(String(Date.now())) },
+	// How Rarity and Rank are worked out (a hash of the code they depend on, see scripts/rating-version.mjs):
+	// results saved in the browser under another version aren't reused, those saved under this one are.
+	define: { __RATING_VERSION__: JSON.stringify(ratingVersion()) },
 	plugins: [react(), tesseractAssets()],
 	test: {
 		globals: true,

@@ -23,11 +23,17 @@ import { useRatings } from "./useRatings";
 import { mintWorthIt, type Rank, type RankCategory, rankEntry, rankEntryJob, rankSettingsKey } from "../core/rank";
 import { bestAcrossLevels, defaultRatingLevel, type Rating, type RatingLevel, type RatingRole, ratingChoiceOf, ratingLevels } from "../core/rating";
 import { useRankTables } from "./useRankTables";
+import { entryResultKey, storedResults } from "./storedResults";
 
 type Tab = "box" | "slots" | "energy" | "cooking";
 
 /** A stable empty box, so hooks keyed on the box don't rerun every render. */
 const noEntries: BoxEntry[] = [];
+/**
+ * Each Pokémon's rank by settings, mint and the entry (normal and minted, at each level judged at): kept in
+ * the browser, so the box doesn't rank every Pokémon again on each visit or change.
+ */
+const storedRanks = storedResults<Rank | null>("pscalc-ranks", 2000);
 
 
 const tabs: { tab: Tab; label: Key }[] = [
@@ -191,15 +197,25 @@ export default function App() {
 	const ranksAt = (level: RatingLevel, mint: boolean) => {
 		const tables = tablesAt[level];
 		const map = new Map<string, Rank | null>();
-		if (!tables || !inUse(level)) return map;
+		if (!inUse(level)) return map;
+		const settingsKey = rankSettingsKey(optionsAt(level), energy);
 		for (const e of ratedBox) {
-			if (rankCategoriesById.get(e.id)?.some((c) => tables.pending.has(c))) continue;
 			if (mint && (!canMint(e.nature) || isMinted(e))) continue;
-			try {
-				map.set(e.id, rankEntry(mint ? { ...e, mint: true } : e, tables.tables, optionsAt(level), energy) ?? null);
-			} catch {
-				map.set(e.id, null);
+			// Saved by an earlier visit or render: shown at once, even before the tables are loaded.
+			const key = JSON.stringify([settingsKey, mint, ...entryResultKey(e)]);
+			if (storedRanks.has(key)) {
+				map.set(e.id, storedRanks.get(key) ?? null);
+				continue;
 			}
+			if (!tables || rankCategoriesById.get(e.id)?.some((c) => tables.pending.has(c))) continue;
+			let rank: Rank | null;
+			try {
+				rank = rankEntry(mint ? { ...e, mint: true } : e, tables.tables, optionsAt(level), energy) ?? null;
+			} catch {
+				rank = null;
+			}
+			storedRanks.set(key, rank);
+			map.set(e.id, rank);
 		}
 		return map;
 	};

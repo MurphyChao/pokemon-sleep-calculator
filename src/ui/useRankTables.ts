@@ -22,8 +22,8 @@ const sliceMs = 30;
  */
 const cacheKey = "pscalc-rank-tables";
 const cacheSize = 3;
-/** Bump when how ranks are measured changes, so old cached tables are dropped. */
-const cacheVersion = 10;
+/** Tables built by code that measures ranks differently are dropped (see __RATING_VERSION__). */
+const cacheVersion = __RATING_VERSION__;
 
 /**
  * The shipped tables, one file per level judged at (the app's default settings otherwise), each loaded only when
@@ -49,7 +49,7 @@ const memory = new Map<string, Built>();
 const inflight = new Map<string, { key: string; owner: string; job: Job<RankTable> }>();
 
 interface CachedTables {
-	version: number;
+	version: string;
 	key: string;
 	categories: Record<RankCategory, RankTable>;
 }

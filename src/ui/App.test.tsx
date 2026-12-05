@@ -859,13 +859,17 @@ test("the event bonus setting: this week's event by default, none, or a custom o
 	}
 });
 
-test("rarity results are kept in the browser for this build (not synced)", async () => {
+test("rarity and rank results are kept in the browser under this rating version (not synced)", async () => {
 	localStorage.setItem("pscalc.box.v1", JSON.stringify([entry("sceptile", "Sceptile", "AAA", 4)]));
 	render(<App />);
 	const box = section("Your box");
 	await waitFor(() => expect(within(box).queryByText("Rarity…")).toBeNull());
+	await waitFor(() => expect(rowOf(box, "Sceptile").querySelector(".rank")?.textContent).toMatch(/^[SABCD] Top/), { timeout: 10000 });
 	await waitFor(() => expect(localStorage.getItem("pscalc-ratings")).toBeTruthy(), { timeout: 3000 });
-	const saved = JSON.parse(localStorage.getItem("pscalc-ratings") ?? "{}");
-	expect(saved.build).toBe(__BUILD_ID__);
-	expect(saved.entries.some(([key, rating]: [string, { grade: string } | null]) => key.includes("Sceptile") && rating?.grade)).toBe(true);
+	await waitFor(() => expect(localStorage.getItem("pscalc-ranks")).toBeTruthy(), { timeout: 3000 });
+	for (const storageKey of ["pscalc-ratings", "pscalc-ranks"]) {
+		const saved = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+		expect(saved.version).toBe(__RATING_VERSION__);
+		expect(saved.entries.some(([key, result]: [string, { grade: string } | null]) => key.includes("Sceptile") && result?.grade)).toBe(true);
+	}
 });
