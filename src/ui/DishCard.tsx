@@ -25,19 +25,37 @@ function recipesOfType(type: RecipeType): Recipe[] {
 export interface DishState {
 	recipe: Recipe;
 	recipeType: RecipeType;
+	/** Switches to a dish type, and to the dish last chosen for it (its top one if none yet). */
 	setRecipeType: (t: RecipeType) => void;
 	setRecipeId: (id: string) => void;
 	potSize: number;
 	setPotSize: (n: number) => void;
 }
 
-/** The dish both solvers target, shared and remembered across tabs. */
+/**
+ * The dish both solvers target, shared and remembered across tabs, and the dish last chosen for each type, so
+ * switching back to a type (as the week's dish type rotates) brings its dish back.
+ */
 export function useDish(): DishState {
-	const [recipeType, setRecipeType] = useStoredState<RecipeType>("pscalc.recipeType", "salad");
-	const [recipeId, setRecipeId] = useStoredState("pscalc.recipe", "scald_chunky_salad");
+	const [recipeType, setStoredType] = useStoredState<RecipeType>("pscalc.recipeType", "salad");
+	const [recipeId, setStoredId] = useStoredState("pscalc.recipe", "scald_chunky_salad");
+	const [byType, setByType] = useStoredState<Partial<Record<RecipeType, string>>>("pscalc.recipeByType", {});
 	const [potSize, setPotSize] = useStoredState("pscalc.potSize", 0);
 	const typeRecipes = recipesOfType(recipeType);
 	const recipe = typeRecipes.find((r) => r.id === recipeId) ?? typeRecipes[0];
+	const setRecipeId = (id: string) => {
+		setStoredId(id);
+		const type = recipes.find((r) => r.id === id)?.type;
+		if (type) setByType({ ...byType, [type]: id });
+	};
+	const setRecipeType = (type: RecipeType) => {
+		if (type === recipeType) return;
+		const remembered = recipesOfType(type).find((r) => r.id === byType[type]) ?? recipesOfType(type)[0];
+		setStoredType(type);
+		setStoredId(remembered?.id ?? "");
+		// The current dish too, in case it was chosen before dishes were remembered by type.
+		setByType({ ...byType, [recipeType]: recipe.id });
+	};
 	return { recipe, recipeType, setRecipeType, setRecipeId, potSize, setPotSize };
 }
 
@@ -53,11 +71,7 @@ export default function DishCard(props: { dish: DishState; campTicket: boolean; 
 					<span className="field-text">{t("dishType")}</span>
 					<select
 						value={recipeType}
-						onChange={(e) => {
-							const type = e.target.value as RecipeType;
-							setRecipeType(type);
-							setRecipeId(recipesOfType(type)[0]?.id ?? "");
-						}}
+						onChange={(e) => setRecipeType(e.target.value as RecipeType)}
 					>
 						{recipeTypes.map((x) => (
 							<option key={x.type} value={x.type}>

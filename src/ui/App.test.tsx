@@ -735,6 +735,46 @@ test("recipes are listed by energy, highest first, and changing the dish type pi
 	expect(options().some((o) => o.startsWith("Slowpoke Tail Roll Cake"))).toBe(true);
 });
 
+test("each dish type remembers its dish: switching back brings it back (synced like the other settings)", () => {
+	renderSolver([]);
+	const recipe = () => screen.getByLabelText("Recipe").getAttribute("title") ?? "";
+	const choose = (name: string) => {
+		fireEvent.click(screen.getByLabelText("Recipe"));
+		const option = within(screen.getByRole("listbox"))
+			.getAllByRole("option")
+			.find((o) => o.getAttribute("aria-label")?.includes(name));
+		if (!option) throw new Error(`no ${name}`);
+		fireEvent.click(option);
+	};
+	const type = (value: string) => fireEvent.change(screen.getByLabelText("Type"), { target: { value } });
+	type("salad");
+	choose("Guacamole and Chips");
+	type("curry");
+	choose("Avocado Gratin");
+	type("dessert");
+	// Never chosen: the top one.
+	const topDessert = recipe();
+	type("salad");
+	expect(recipe()).toContain("Guacamole and Chips");
+	type("curry");
+	expect(recipe()).toContain("Avocado Gratin");
+	type("dessert");
+	expect(recipe()).toBe(topDessert);
+	expect(JSON.parse(localStorage.getItem("pscalc.recipeByType") ?? "{}")).toMatchObject({
+		salad: "bulldoze_guacamole_and_chips",
+		curry: "overgrow_avocado_gratin",
+	});
+});
+
+test("a dish chosen before dishes were remembered by type is kept when switching away and back", () => {
+	localStorage.setItem("pscalc.recipeType", JSON.stringify("curry"));
+	localStorage.setItem("pscalc.recipe", JSON.stringify("overgrow_avocado_gratin"));
+	renderSolver([]);
+	fireEvent.change(screen.getByLabelText("Type"), { target: { value: "salad" } });
+	fireEvent.change(screen.getByLabelText("Type"), { target: { value: "curry" } });
+	expect(screen.getByLabelText("Recipe").getAttribute("title")).toContain("Avocado Gratin");
+});
+
 test("the theme button cycles Auto → Light → Dark, saved per device (not synced)", () => {
 	render(<App />);
 	const button = () => screen.getByRole("button", { name: /^Theme: / });
