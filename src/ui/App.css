@@ -633,6 +633,13 @@ svg.stat-icon {
 	gap: 6px 24px;
 	margin-bottom: 12px;
 }
+/* Settings that belong together, on a row of their own. */
+.settings-row {
+	display: flex;
+	flex-wrap: wrap;
+	flex-basis: 100%;
+	gap: 6px 24px;
+}
 
 input.narrow {
 	width: 4.5em;
@@ -1381,6 +1388,10 @@ img.dish-icon {
 	}
 	.settings-bar > * {
 		min-width: 0;
+	}
+	/* Its settings take grid cells like the others. */
+	.settings-bar > .settings-row {
+		display: contents;
 	}
 	.settings-bar .check {
 		flex-wrap: wrap;

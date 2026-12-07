@@ -407,33 +407,36 @@ export default function App() {
 								/>
 								<span className="muted small">{t("sleepScoreHint")}</span>
 							</label>
-							<label className="check">
-								<input
-									type="checkbox"
-									checked={finalEvolution}
-									onChange={(e) => setFinalEvolution(e.target.checked)}
-								/>
-								{t("finalEvolution")}
-								<span className="muted small">{t("finalEvolutionHint")}</span>
-							</label>
-							<label className="check">
-								<input
-									type="checkbox"
-									checked={subSkillSeeds}
-									onChange={(e) => setSubSkillSeeds(e.target.checked)}
-								/>
-								{t("maxSubSkillSeeds")}
-								<span className="muted small">{t("maxSubSkillSeedsHint")}</span>
-							</label>
-							<label className="check">
-								<input
-									type="checkbox"
-									checked={mainSkillMaxed}
-									onChange={(e) => setMainSkillMaxed(e.target.checked)}
-								/>
-								{t("maxMainSkill")}
-								<span className="muted small">{t("maxMainSkillHint")}</span>
-							</label>
+							{/* The box's what-ifs, on one row (phones: in the grid like the rest); full explanations in the tooltips. */}
+							<div className="settings-row">
+								<label className="check" title={t("maxMainSkillTitle")}>
+									<input
+										type="checkbox"
+										checked={mainSkillMaxed}
+										onChange={(e) => setMainSkillMaxed(e.target.checked)}
+									/>
+									{t("maxMainSkill")}
+									<span className="muted small">{t("maxMainSkillHint")}</span>
+								</label>
+								<label className="check" title={t("maxSubSkillSeedsTitle")}>
+									<input
+										type="checkbox"
+										checked={subSkillSeeds}
+										onChange={(e) => setSubSkillSeeds(e.target.checked)}
+									/>
+									{t("maxSubSkillSeeds")}
+									<span className="muted small">{t("maxSubSkillSeedsHint")}</span>
+								</label>
+								<label className="check" title={t("finalEvolutionTitle")}>
+									<input
+										type="checkbox"
+										checked={finalEvolution}
+										onChange={(e) => setFinalEvolution(e.target.checked)}
+									/>
+									{t("finalEvolution")}
+									<span className="muted small">{t("finalEvolutionHint")}</span>
+								</label>
+							</div>
 							<div className="check level-scale" role="group" aria-labelledby="level-scale-label">
 								<label id="level-scale-label" htmlFor="level-scale-input">
 									{t("levelScaling")}
