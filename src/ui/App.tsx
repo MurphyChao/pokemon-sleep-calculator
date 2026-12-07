@@ -282,7 +282,7 @@ export default function App() {
 	);
 
 	return (
-		<div className="app" key={lang} lang={lang}>
+		<div className={tab === "box" ? "app wide" : "app"} key={lang} lang={lang}>
 			<header>
 				<div className="title-row">
 					<h1>{t("appTitle")}</h1>

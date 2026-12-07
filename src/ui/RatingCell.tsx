@@ -95,7 +95,8 @@ export default function RatingCell(props: { rating: Rating | null | undefined })
 		>
 			<strong>{rating.grade}</strong> {topLabel(rating.better)}
 			<LevelNote result={rating} />
-			<div className="small">{odds}</div>
+			{/* Short in the cell, to fit its fixed width; the tooltip says which rolls (with any gold slots). */}
+			<div className="small">{oddsLabel(rating.better)}</div>
 			<div className="muted small">{role}</div>
 		</div>
 	);

@@ -70,6 +70,65 @@ body {
 	padding: 16px;
 }
 
+/*
+ * The Box: a table with fixed column widths, so they don't change with the settings, the language or the window;
+ * every header and line stays on one line ("…" if one doesn't fit; the cells' tooltips have it all). The page
+ * widens to fit it, and a narrower window scrolls it sideways. Phones show cards instead (below).
+ */
+@media (min-width: 641px) {
+	.app.wide {
+		max-width: 1460px;
+	}
+	.box-table-scroll {
+		overflow-x: auto;
+	}
+	table.box-table {
+		table-layout: fixed;
+		/* The columns below, added up. */
+		width: 1358px;
+	}
+	table.box-table .col-icon {
+		width: 44px;
+	}
+	table.box-table .col-pokemon {
+		width: 160px;
+	}
+	table.box-table .col-lv {
+		width: 68px;
+	}
+	table.box-table .col-skill-lv {
+		width: 72px;
+	}
+	table.box-table .col-nature {
+		width: 108px;
+	}
+	table.box-table .col-subskills {
+		width: 134px;
+	}
+	table.box-table .col-rating {
+		width: 232px;
+	}
+	table.box-table .col-yield {
+		width: 228px;
+	}
+	table.box-table .col-actions {
+		width: 80px;
+	}
+	table.box-table th,
+	table.box-table td {
+		padding-left: 6px;
+		padding-right: 6px;
+	}
+	table.box-table th,
+	table.box-table td,
+	table.box-table td div,
+	table.box-table .rating .small {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+}
+
 header h1 {
 	margin: 8px 0 4px;
 }

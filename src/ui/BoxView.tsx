@@ -515,121 +515,136 @@ export default function BoxView(props: {
 				) : shownBox.length === 0 ? (
 					<p className="muted">{t("noMatches")}</p>
 				) : (
-					<table className="stack">
-						<thead>
-							<tr>
-								<th className="icon-cell" />
-								<th>{t("pokemon")}</th>
-								{/* Classes only shape the phone cards (App.css): "nolabel" hides the label, "line" gets its own line, "brief" shows just the grade. */}
-								<th>{t("colLv")}</th>
-								<th data-short={t("colSkillLvShort")}>{t("colSkillLv")}</th>
-								<th className="nolabel">{t("colNature")}</th>
-								<th className="nolabel">{t("colSubskills")}</th>
-								<th className="brief">{t("colRating")}</th>
-								<th>{t("colRank")}</th>
-								<th className="line nolabel yield">{t("colIngPerDay")}</th>
-								<th />
-							</tr>
-						</thead>
-						<tbody>
-							{shownBox.map((e) => {
-								const a = adjustedById.get(e.id) ?? e;
-								return (
-								<tr key={e.id}>
-									<PokemonIconCell name={e.pokemonName} />
-									<td title={entryTooltip(e)}>
-										{e.nickname?.trim() ? (
-											<>
-												{e.nickname.trim()}
-												<div className="muted small">{pokemonLabel(e.pokemonName)}</div>
-											</>
-										) : (
-											pokemonLabel(e.pokemonName)
-										)}
-										{duplicateNumber(labels.get(e.id)) && <span className="tag">{duplicateNumber(labels.get(e.id))}</span>}
-										{evolutionChoices(e).length > 0 ? (
-											// A branching line: what it's counted as when evolved, a tap away from changing it.
-											<div className="muted small">
-												<button
-													type="button"
-													className="evolve-tag"
-													title={t("evolvesIntoChange")}
-													onClick={() => {
-														setReviewingId(undefined);
-														startDraft(e);
-														setPanelOpen(true);
-													}}
-												>
-													→ {pokemonLabel(finalFormOf(e) ?? e.pokemonName)}
-												</button>
-											</div>
-										) : (
-											a.evolvedFrom && (
-												<div className="muted small" title={t("finalEvolution")}>
-													→ {pokemonLabel(a.pokemonName)}
-												</div>
-											)
-										)}
-										<div>
-											<IngredientIcons entry={a} />
-										</div>
-									</td>
-									<td>{a.scaledFrom !== undefined ? `${e.level}→${a.level}` : e.level}</td>
-									<td>
-										{a.skillLevel !== e.skillLevel
-											? `${e.skillLevel ?? defaultSkillLevel(e.pokemonName)}→${a.skillLevel}`
-											: (e.skillLevel ?? "–")}
-									</td>
-									<td>
-										{natureLabel(e.nature)}
-										<div>
-											<NatureEffects nature={e.nature} minted={isMinted(e)} />
-										</div>
-									</td>
-									<td>
-										<SubSkillIcons entry={a} />
-									</td>
-									<td>
-										<RatingCell rating={ratings.get(e.id)} />
-									</td>
-									<td>
-										<RankCell rank={ranks.get(e.id)} mint={mintRanks.get(e.id)} nature={e.nature} />
-									</td>
-									<td>
-										<YieldSummary detail={details.get(e.id)} pokemonName={a.pokemonName} berriesAsFavorite={berriesAsFavorite} />
-									</td>
-									<td className="row-actions">
-										<button
-											type="button"
-											className="secondary icon-button"
-											aria-label={t("edit")}
-											title={t("edit")}
-											onClick={() => {
-												setReviewingId(undefined);
-												startDraft(e);
-												setPanelOpen(true);
-											}}
-										>
-											<PencilIcon />
-										</button>
-										<button
-											type="button"
-											className="danger icon-button"
-											aria-label={t("delete")}
-											title={t("delete")}
-											onClick={() => {
-												setBox(box.filter((x) => x.id !== e.id));
-												if (draft.id === e.id) startDraft(emptyDraft());
-											}}
-										>
-											<TrashIcon />
-										</button>
-									</td>
+					<div className="box-table-scroll">
+						<table className="stack box-table">
+							{/* Fixed column widths on wider screens (App.css), whatever the settings, language and window. */}
+							<colgroup>
+								<col className="col-icon" />
+								<col className="col-pokemon" />
+								<col className="col-lv" />
+								<col className="col-skill-lv" />
+								<col className="col-nature" />
+								<col className="col-subskills" />
+								<col className="col-rating" />
+								<col className="col-rating" />
+								<col className="col-yield" />
+								<col className="col-actions" />
+							</colgroup>
+							<thead>
+								<tr>
+									<th className="icon-cell" />
+									<th>{t("pokemon")}</th>
+									{/* Classes only shape the phone cards (App.css): "nolabel" hides the label, "line" gets its own line, "brief" shows just the grade. */}
+									<th>{t("colLv")}</th>
+									<th data-short={t("colSkillLvShort")}>{t("colSkillLv")}</th>
+									<th className="nolabel">{t("colNature")}</th>
+									<th className="nolabel">{t("colSubskills")}</th>
+									<th className="brief">{t("colRating")}</th>
+									<th>{t("colRank")}</th>
+									<th className="line nolabel yield">{t("colIngPerDay")}</th>
+									<th />
 								</tr>
-								);
-							})}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{shownBox.map((e) => {
+									const a = adjustedById.get(e.id) ?? e;
+									return (
+									<tr key={e.id}>
+										<PokemonIconCell name={e.pokemonName} />
+										<td title={entryTooltip(e)}>
+											{e.nickname?.trim() ? (
+												<>
+													{e.nickname.trim()}
+													<div className="muted small">{pokemonLabel(e.pokemonName)}</div>
+												</>
+											) : (
+												pokemonLabel(e.pokemonName)
+											)}
+											{duplicateNumber(labels.get(e.id)) && <span className="tag">{duplicateNumber(labels.get(e.id))}</span>}
+											{evolutionChoices(e).length > 0 ? (
+												// A branching line: what it's counted as when evolved, a tap away from changing it.
+												<div className="muted small">
+													<button
+														type="button"
+														className="evolve-tag"
+														title={t("evolvesIntoChange")}
+														onClick={() => {
+															setReviewingId(undefined);
+															startDraft(e);
+															setPanelOpen(true);
+														}}
+													>
+														→ {pokemonLabel(finalFormOf(e) ?? e.pokemonName)}
+													</button>
+												</div>
+											) : (
+												a.evolvedFrom && (
+													<div className="muted small" title={t("finalEvolution")}>
+														→ {pokemonLabel(a.pokemonName)}
+													</div>
+												)
+											)}
+											<div>
+												<IngredientIcons entry={a} />
+											</div>
+										</td>
+										<td>{a.scaledFrom !== undefined ? `${e.level}→${a.level}` : e.level}</td>
+										<td>
+											{a.skillLevel !== e.skillLevel
+												? `${e.skillLevel ?? defaultSkillLevel(e.pokemonName)}→${a.skillLevel}`
+												: (e.skillLevel ?? "–")}
+										</td>
+										<td>
+											{natureLabel(e.nature)}
+											<div>
+												<NatureEffects nature={e.nature} minted={isMinted(e)} />
+											</div>
+										</td>
+										<td>
+											<SubSkillIcons entry={a} />
+										</td>
+										<td>
+											<RatingCell rating={ratings.get(e.id)} />
+										</td>
+										<td>
+											<RankCell rank={ranks.get(e.id)} mint={mintRanks.get(e.id)} nature={e.nature} />
+										</td>
+										<td>
+											<YieldSummary detail={details.get(e.id)} pokemonName={a.pokemonName} berriesAsFavorite={berriesAsFavorite} />
+										</td>
+										<td className="row-actions">
+											<button
+												type="button"
+												className="secondary icon-button"
+												aria-label={t("edit")}
+												title={t("edit")}
+												onClick={() => {
+													setReviewingId(undefined);
+													startDraft(e);
+													setPanelOpen(true);
+												}}
+											>
+												<PencilIcon />
+											</button>
+											<button
+												type="button"
+												className="danger icon-button"
+												aria-label={t("delete")}
+												title={t("delete")}
+												onClick={() => {
+													setBox(box.filter((x) => x.id !== e.id));
+													if (draft.id === e.id) startDraft(emptyDraft());
+												}}
+											>
+												<TrashIcon />
+											</button>
+										</td>
+									</tr>
+									);
+								})}
+							</tbody>
+						</table>
+					</div>
 				)}
 			</section>
 		</div>
