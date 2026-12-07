@@ -899,6 +899,48 @@ test("the event bonus setting: this week's event by default, none, or a custom o
 	}
 });
 
+test("next week's event: noted under Default, and copied into Custom with Start from to prepare for it", () => {
+	vi.setSystemTime(new Date("2026-11-24T12:00:00"));
+	try {
+		render(<App />);
+		const group = screen.getByRole("group", { name: "Event bonus" });
+		expect(group.textContent).toMatch(/next: Super Skill Week Part 4 from Dec 7/);
+		fireEvent.click(within(group).getByRole("button", { name: "Custom" }));
+		const dialog = screen.getByRole("dialog", { name: "Custom event bonus" });
+		const startFrom = within(dialog).getByLabelText("Start from") as HTMLSelectElement;
+		const listed = [...startFrom.options].map((o) => o.textContent);
+		expect(listed[1]).toMatch(/^Dream Shard Week 3 \(Nov 23\s–\s30\) · now$/);
+		expect(listed[2]).toMatch(/^Super Skill Week Part 4 \(Dec 7\s–\s14\)$/);
+		fireEvent.change(startFrom, { target: { value: "super skill week part 4" } });
+		expect((within(dialog).getByLabelText("skill rate") as HTMLSelectElement).value).toBe("1.5");
+		expect((within(dialog).getByLabelText("skill level") as HTMLSelectElement).value).toBe("3");
+		expect((within(dialog).getByLabelText("Applies to") as HTMLSelectElement).value).toBe("Skills");
+		const saved = JSON.parse(localStorage.getItem("pscalc.yieldOptions") ?? "{}");
+		expect(saved.customEvent).toEqual({ target: { specialty: "Skills" }, effects: { skillTrigger: 1.5, skillLevel: 3 }, basedOn: "super skill week part 4" });
+		expect(group.textContent).toMatch(/based on Super Skill Week Part 4 \(Dec 7\s–\s14\) · skill rate ×1\.5 · skill level \+3/);
+		// "No effects" clears it.
+		fireEvent.change(startFrom, { target: { value: "(none)" } });
+		expect(group.textContent).toContain("no effects");
+		expect(group.textContent).not.toContain("based on");
+	} finally {
+		vi.setSystemTime(new Date("2026-11-05T12:00:00"));
+	}
+});
+
+test("Start from says when no further event is announced yet", () => {
+	vi.setSystemTime(new Date("2026-12-15T12:00:00"));
+	try {
+		render(<App />);
+		const group = screen.getByRole("group", { name: "Event bonus" });
+		expect(group.textContent).not.toContain("next:");
+		fireEvent.click(within(group).getByRole("button", { name: "Custom" }));
+		const startFrom = within(screen.getByRole("dialog")).getByLabelText("Start from") as HTMLSelectElement;
+		expect([...startFrom.options].map((o) => o.textContent)).toEqual(["No upcoming event announced yet", "No effects"]);
+	} finally {
+		vi.setSystemTime(new Date("2026-11-05T12:00:00"));
+	}
+});
+
 test("rarity and rank results are kept in the browser under this rating version (not synced)", async () => {
 	localStorage.setItem("pscalc.box.v1", JSON.stringify([entry("sceptile", "Sceptile", "AAA", 4)]));
 	render(<App />);

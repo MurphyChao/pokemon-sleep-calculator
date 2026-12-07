@@ -1154,6 +1154,19 @@ img.dish-icon {
 	gap: 2px;
 	color: var(--muted);
 }
+/* "Start from [Copy an event…]": a row of its own above the effects. */
+.event-start-from {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+	font-size: 0.85rem;
+	color: var(--muted);
+}
+.event-start-from select {
+	flex: 1;
+	min-width: 0;
+}
 /* The effect names double as phrases in the summary ("skill rate ×1.25"), so they're capitalized here. */
 .event-field-name {
 	display: block;
@@ -1337,6 +1350,14 @@ img.dish-icon {
 	 */
 	.event-dialog .card h2 {
 		margin-bottom: 6px;
+	}
+	.event-start-from {
+		margin-bottom: 6px;
+		font-size: 0.72rem;
+	}
+	.event-start-from select {
+		padding: 2px 2px;
+		font-size: 0.8rem;
 	}
 	.event-fields {
 		gap: 5px 10px;

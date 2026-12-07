@@ -1,6 +1,17 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { activeEvent, currentEvent, type CustomEvent, emptyCustomEvent, type EventChoice } from "../core/event";
+import {
+	activeEvent,
+	currentEvent,
+	type CustomEvent,
+	emptyCustomEvent,
+	type EventChoice,
+	eventFromGame,
+	eventTitle,
+	gameEvent,
+	nextEvent,
+	upcomingEvents,
+} from "../core/event";
 import type { YieldOptions } from "../core/yield";
 import type { BonusEffects } from "../vendor/pokesleep-tool/data/events";
 import { type PokemonSpecialty, type PokemonType, PokemonTypes } from "../vendor/pokesleep-tool/data/pokemons";
@@ -36,6 +47,17 @@ const editable: { key: keyof BonusEffects; label: Key; values: number[]; add?: b
 
 const amount = (n: number, add?: boolean) => (add ? `+${n}` : `×${n}`);
 
+const dayFormat = () => new Intl.DateTimeFormat(getLang(), { month: "short", day: "numeric" });
+
+/** A game event's dates, e.g. "Dec 7 – 14" (it ends at 4am on the last day). */
+const eventDates = (event: { start: Date; end: Date }) => dayFormat().formatRange(event.start, event.end);
+
+/** A game event's name and dates, e.g. "Super Skill Week Part 4 (Dec 7 – 14)". */
+const eventLabel = (name: string) => {
+	const event = gameEvent(name);
+	return event ? `${eventTitle(name)} (${eventDates(event)})` : eventTitle(name);
+};
+
 /** The event's effects in words, e.g. "skill rate ×1.25 · dream shard skills ×1.5 · for Skills specialists". */
 export function describeEvent(target: CustomEvent["target"], effects: BonusEffects): string {
 	const parts = editable
@@ -62,19 +84,26 @@ export function EventBonusSetting(props: { options: YieldOptions; setOptions: (o
 	const [editing, setEditing] = useState(false);
 	const choice = options.eventBonus ?? "default";
 	const event = activeEvent(options);
-	const until = event?.end && new Intl.DateTimeFormat(getLang(), { month: "short", day: "numeric" }).format(event.end);
-	const summary =
+	const until = event?.end && dayFormat().format(event.end);
+	const basedOn = choice === "custom" && options.customEvent?.basedOn;
+	// Under Default, the event coming next too, so it's noticed in time to prepare (and copied with Custom).
+	const next = choice === "default" && nextEvent();
+	const summary = [
+		basedOn && t("eventBasedOn", { name: eventLabel(basedOn) }),
 		choice === "base"
 			? t("eventSummaryBase")
 			: !event
 				? t("eventSummaryNone")
-				: `${describeEvent(event.target, event.effects)}${until ? ` · ${t("eventUntil", { date: until })}` : ""}`;
+				: `${describeEvent(event.target, event.effects)}${until ? ` · ${t("eventUntil", { date: until })}` : ""}`,
+		next && t("eventNext", { name: eventTitle(next.name), date: dayFormat().format(next.start) }),
+	]
+		.filter(Boolean)
+		.join(" · ");
 	const pick = (next: EventChoice) => {
 		if (next === "custom") {
 			// A first custom event starts from the one running now, if any.
 			const now = currentEvent();
-			const customEvent =
-				options.customEvent ?? (now ? { target: now.target, effects: { ...now.effects } } : emptyCustomEvent);
+			const customEvent = options.customEvent ?? (now ? eventFromGame(now) : emptyCustomEvent);
 			setOptions({ ...options, eventBonus: "custom", customEvent });
 			setEditing(true);
 		} else {
@@ -118,6 +147,14 @@ function CustomEventDialog(props: { event: CustomEvent; onChange: (event: Custom
 	const effects = (key: keyof BonusEffects, fallback: number) => (event.effects[key] as number | undefined) ?? fallback;
 	const setEffect = (key: keyof BonusEffects, value: number) => onChange({ ...event, effects: { ...event.effects, [key]: value } });
 	const types = event.target.type ?? [];
+	const now = new Date();
+	const upcoming = upcomingEvents(now);
+	/** "Start from": an announced event's effects copied in, or none; then edited as usual. */
+	const startFrom = (value: string) => {
+		const game = gameEvent(value);
+		if (game) onChange(eventFromGame(game));
+		else if (value === noEffects) onChange(emptyCustomEvent);
+	};
 	const setTarget = (target: CustomEvent["target"]) => {
 		const next = { ...target };
 		if (!next.specialty) delete next.specialty;
@@ -134,6 +171,21 @@ function CustomEventDialog(props: { event: CustomEvent; onChange: (event: Custom
 			<div className="modal event-dialog" role="dialog" aria-modal="true" aria-label={t("customEventTitle")}>
 				<section className="card">
 					<h2>{t("customEventTitle")}</h2>
+					<label className="event-start-from">
+						{t("eventStartFrom")}
+						{/* An action: it copies, so it always shows the prompt (what's copied shows below). */}
+						<select value="" onChange={(e) => startFrom(e.target.value)}>
+							<option value="" disabled>
+								{upcoming.length ? t("eventStartFromPrompt") : t("eventNoneAnnounced")}
+							</option>
+							{upcoming.map((e) => (
+								<option key={e.name} value={e.name}>
+									{`${eventTitle(e.name)} (${eventDates(e)})${e.start <= now ? ` · ${t("eventNow")}` : ""}`}
+								</option>
+							))}
+							<option value={noEffects}>{t("eventNoEffects")}</option>
+						</select>
+					</label>
 					<div className="event-fields">
 						<label>
 							{t("eventAppliesTo")}
@@ -201,7 +253,11 @@ function CustomEventDialog(props: { event: CustomEvent; onChange: (event: Custom
 							);
 						})}
 					</div>
-					<p className="muted small">{describeEvent(event.target, fillEffects(event.effects))}</p>
+					<p className="muted small">
+						{[event.basedOn && t("eventBasedOn", { name: eventLabel(event.basedOn) }), describeEvent(event.target, fillEffects(event.effects))]
+							.filter(Boolean)
+							.join(" · ")}
+					</p>
 					<div className="actions">
 						<button type="button" onClick={onClose}>
 							{t("close")}
@@ -212,6 +268,9 @@ function CustomEventDialog(props: { event: CustomEvent; onChange: (event: Custom
 		</div>
 	);
 }
+
+/** The "Start from" choice that clears every effect. */
+const noEffects = "(none)";
 
 /** A custom event's effects with the unset ones filled in (no effect). */
 function fillEffects(effects: Partial<BonusEffects>): BonusEffects {
