@@ -7,6 +7,7 @@ import {
 	isCooked,
 	isSunday,
 	type Meal,
+	maxTastyLabel,
 	mealSlot,
 	meals,
 	mergeRecord,
@@ -157,7 +158,7 @@ function RecordFields(props: {
 			{show.bonus && (
 				<label>
 					{t("cookingTastyBonus")}
-					<input type="number" min={0} max={70} inputMode="numeric" value={r.tastyBonus ?? ""} onChange={(e) => setRecord({ ...r, tastyBonus: num(e.target.value) })} />
+					<input type="number" min={0} max={maxTastyLabel(r.day)} inputMode="numeric" value={r.tastyBonus ?? ""} onChange={(e) => setRecord({ ...r, tastyBonus: num(e.target.value) })} />
 				</label>
 			)}
 		</div>

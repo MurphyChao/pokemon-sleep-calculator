@@ -3,7 +3,8 @@
  *
  * Constants as used by SleepAPI's cooking simulation (common/src/types/constants.ts) and widely
  * reported by community guides; the base rates are community estimates, not official numbers.
- * - Base Extra Tasty chance: 10% Monday–Saturday, 30% Sunday.
+ * - Base Extra Tasty chance: 10% Monday–Saturday, 30% Sunday. Only Sunday's extra 20% shows in the game (in
+ *   the pot screen's "!" label, added to the skills' bonus); the 10% every day has is never shown.
  * - Extra Tasty dishes are worth ×2 (Monday–Saturday) or ×3 (Sunday).
  * - Skills (Tasty Chance S, Bulk Up, Mystical Fire) add a bonus on top of the base chance.
  *   The bonus is capped at 70 percentage points, carries over between meals and days,
@@ -13,6 +14,8 @@
 export const weekdayBaseChance = 10;
 export const sundayBaseChance = 30;
 export const bonusCap = 70;
+/** Sunday's extra chance, the part of its base chance the game shows ("+20%" on the pot screen). */
+export const sundayShownBonus = sundayBaseChance - weekdayBaseChance;
 export const weekdayMultiplier = 2;
 export const sundayMultiplier = 3;
 export const mealsPerDay = 3;

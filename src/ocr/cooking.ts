@@ -13,6 +13,7 @@
  */
 import { dishStrength } from "../core/energy";
 import { recipes } from "../core/recipes";
+import { bonusCap, sundayShownBonus } from "../core/tasty";
 import jaRecipes from "../data/recipes.ja.json";
 import zhRecipes from "../data/recipes.zh-TW.json";
 import { binarizeText, crop, pixel, type Rect, type RgbaImage, resize } from "./image";
@@ -409,8 +410,8 @@ async function readBonusLabel(
 	return { value: agreed.value, sure: agreed.votes >= 5 && agreed.votes * 2 > counted };
 }
 
-/** The Extra Tasty bonus is capped at 70 percentage points (see core/tasty.ts). */
-const maxTastyBonus = 70;
+/** The highest "!" label: the skills' bonus at its 70-point cap plus Sunday's 20% (see core/tasty.ts). */
+const maxTastyBonus = bonusCap + sundayShownBonus;
 
 /**
  * Reads the pot screen's Extra Tasty bonus. The round buttons down the right edge have labels under them

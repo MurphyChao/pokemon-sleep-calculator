@@ -33,11 +33,18 @@ describe("weeks", () => {
 });
 
 describe("tastyChance", () => {
-	it("adds the pot's bonus to the day's base chance", () => {
+	it("adds the pot's bonus label to the hidden 10% every day has", () => {
 		expect(tastyChance({ day: "2026-11-26" })).toBe(10);
 		expect(tastyChance({ day: "2026-11-26", tastyBonus: 20 })).toBe(30);
-		expect(tastyChance({ day: "2026-11-29", tastyBonus: 20 })).toBe(50); // Sunday
-		expect(tastyChance({ day: "2026-11-29", tastyBonus: 90 })).toBe(100); // bonus capped at 70
+		expect(tastyChance({ day: "2026-11-26", tastyBonus: 90 })).toBe(80); // skills' bonus capped at 70
+	});
+	it("on a Sunday the label already holds the day's +20%", () => {
+		const sunday = "2026-11-29";
+		expect(tastyChance({ day: sunday })).toBe(30);
+		expect(tastyChance({ day: sunday, tastyBonus: 0 })).toBe(30); // no "!" button read: no skill bonus
+		expect(tastyChance({ day: sunday, tastyBonus: 20 })).toBe(30); // "+20%": Sunday's alone
+		expect(tastyChance({ day: sunday, tastyBonus: 50 })).toBe(60); // 30% from skills + 20%
+		expect(tastyChance({ day: sunday, tastyBonus: 90 })).toBe(100); // 70% from skills + 20%
 	});
 });
 

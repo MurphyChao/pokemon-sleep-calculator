@@ -79,6 +79,16 @@ test("cooking log: a week of meals, entered by hand, with its totals", () => {
 	expect(screen.getByRole("heading", { name: "Week of 11/2 – 11/8" })).toBeTruthy();
 });
 
+test("cooking log: a Sunday's bonus label already holds the day's +20%, so up to +90% is accepted", () => {
+	localStorage.setItem("pscalc.cookingLog.v1", JSON.stringify({ "2026-11-08/0": { day: "2026-11-08", meal: 0, tastyBonus: 50 } }));
+	render(<App />);
+	fireEvent.click(screen.getByText("Cooking log"));
+	// 30% from skills + Sunday's 20% + the hidden 10%.
+	expect(cell("Sun", 0).textContent).toBe("60% Extra Tasty chance");
+	fireEvent.click(cell("Sun", 0));
+	expect((screen.getByLabelText("Extra Tasty bonus (%)") as HTMLInputElement).max).toBe("90");
+});
+
 test("cooking log: a meal with only the cooking screen's bonus shows its chance, not a dish", () => {
 	localStorage.setItem("pscalc.cookingLog.v1", JSON.stringify({ "2026-11-03/0": { day: "2026-11-03", meal: 0, tastyBonus: 15 } }));
 	render(<App />);

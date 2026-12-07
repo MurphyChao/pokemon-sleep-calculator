@@ -5,7 +5,7 @@
  * dinner 18:00–03:59 (dinner after midnight belongs to the day before). Weeks run Monday to Sunday, like the
  * game's weekly research. Extra Tasty chance and multipliers follow core/tasty.ts.
  */
-import { bonusCap, sundayBaseChance, sundayMultiplier, weekdayBaseChance, weekdayMultiplier } from "./tasty";
+import { bonusCap, sundayMultiplier, sundayShownBonus, weekdayBaseChance, weekdayMultiplier } from "./tasty";
 
 export type Meal = 0 | 1 | 2;
 export const meals: Meal[] = [0, 1, 2];
@@ -20,7 +20,10 @@ export interface CookingRecord {
 	/** The dish's final energy, as shown after cooking (Extra Tasty and every bonus included). */
 	energy?: number;
 	extraTasty?: boolean;
-	/** The Extra Tasty bonus built up before this meal, in percentage points (the pot screen's "!" label). */
+	/**
+	 * The pot screen's "!" label before this meal, in percentage points: the Extra Tasty bonus built up by
+	 * skills, plus Sunday's 20% on a Sunday (so up to 90 then). The chance is 10% more (see tastyChance).
+	 */
 	tastyBonus?: number;
 	/** Fingerprints of the screenshots this record was filled from, to spot one uploaded twice. */
 	shots?: string[];
@@ -77,12 +80,20 @@ export function weekDays(monday: string): string[] {
 	return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 
-export const baseTastyChance = (day: string) => (isSunday(day) ? sundayBaseChance : weekdayBaseChance);
 export const tastyMultiplier = (day: string) => (isSunday(day) ? sundayMultiplier : weekdayMultiplier);
 
-/** Extra Tasty chance of a meal in percent: the day's base chance plus the bonus built up (when known). */
+/** The highest "!" label a day can show: the skills' bonus at its cap, plus Sunday's 20%. */
+export const maxTastyLabel = (day: string) => bonusCap + (isSunday(day) ? sundayShownBonus : 0);
+
+/**
+ * Extra Tasty chance of a meal in percent: the 10% every day has (never shown) plus the "!" label, which on
+ * a Sunday already holds the day's extra 20%: "+90%" on a Sunday is 70% from skills + 20%, a 100% chance.
+ * With the label unknown (or missing, read as no bonus), the day's base chance.
+ */
 export function tastyChance(record: Pick<CookingRecord, "day" | "tastyBonus">): number {
-	return Math.min(100, baseTastyChance(record.day) + Math.min(bonusCap, record.tastyBonus ?? 0));
+	const shown = isSunday(record.day) ? sundayShownBonus : 0;
+	const label = Math.min(maxTastyLabel(record.day), Math.max(shown, record.tastyBonus ?? 0));
+	return Math.min(100, weekdayBaseChance + label);
 }
 
 /** A dish counts as cooked once its recipe or energy is known (a pot screenshot alone doesn't). */
