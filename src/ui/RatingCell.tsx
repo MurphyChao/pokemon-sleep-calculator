@@ -1,4 +1,12 @@
-import { defaultRatingLevel, type LevelResult, type Rating, type RatingRole, rollSampleSize, subSkillSlotsAt } from "../core/rating";
+import {
+	defaultRatingLevel,
+	goldSlotsByRole,
+	type LevelResult,
+	type Rating,
+	type RatingRole,
+	rollSampleSize,
+	subSkillSlotsAt,
+} from "../core/rating";
 import { getLang, type Key, natureLabel, subSkillLabel, t } from "./i18n";
 import { ingredientLabel } from "./names";
 
@@ -35,12 +43,20 @@ export function LevelNote(props: { result: { level: number; allLevels?: LevelRes
 	return <div className="level-note small">{t("ratingAtLevel", { level })}</div>;
 }
 
-/** The chance that a new random roll would be better, e.g. "1 in 40 rolls is better". */
-export function oddsLabel(better: number): string {
+/**
+ * The chance that a new random roll would be better, e.g. "1 in 40 rolls is better", or with the rolls' gold
+ * first subskills ({@link goldSlotsByRole}) "1 in 40 rolls with 2 gold is better".
+ */
+export function oddsLabel(better: number, gold = 0): string {
 	const count = (n: number) => new Intl.NumberFormat(getLang()).format(n);
-	if (better <= 0) return t("ratingOddsNone", { n: count(rollSampleSize) });
-	if (better < 0.5) return t("ratingOdds", { n: count(Math.round(1 / better)) });
-	return t("ratingOddsShare", { pct: percent(better) });
+	if (better <= 0) return t(gold ? "ratingOddsNoneGold" : "ratingOddsNone", { n: count(rollSampleSize), gold });
+	if (better < 0.5) return t(gold ? "ratingOddsGold" : "ratingOdds", { n: count(Math.round(1 / better)), gold });
+	return t(gold ? "ratingOddsShareGold" : "ratingOddsShare", { pct: percent(better), gold });
+}
+
+/** For the tooltips: what the rolls' gold first subskills are, on a line of its own; empty without any. */
+export function goldRollsLine(gold: number): string {
+	return gold === 1 ? `\n${t("rollsGold1")}` : gold > 1 ? `\n${t("rollsGold2")}` : "";
 }
 
 /**
@@ -55,7 +71,8 @@ export default function RatingCell(props: { rating: Rating | null | undefined })
 	const role = ing
 		? t(rating.role === "hybrid" ? "roleHybridOne" : "roleIngredientOne", { ing })
 		: t(roleLabels[rating.role]);
-	const odds = oddsLabel(rating.better);
+	const gold = goldSlotsByRole[rating.role];
+	const odds = oddsLabel(rating.better, gold);
 	const best = [natureLabel(rating.best.nature), ...rating.best.subSkills.map(subSkillLabel)].join(" · ");
 	return (
 		<div
@@ -71,7 +88,7 @@ export default function RatingCell(props: { rating: Rating | null | undefined })
 				ingredientNote: ing ? `${t("ratingIngredient", { ing, combo: rating.best.combo ?? "" })}\n` : "",
 				helpingBonus: t("ratingHelpingBonus"),
 				benchmark: t(rating.skillMaxed ? "ratingBenchmarkMax" : "ratingBenchmarkOwn", { n: rating.skillLevel }),
-			})}${allLevelsLine(rating.allLevels)}`}
+			})}${goldRollsLine(gold)}${allLevelsLine(rating.allLevels)}`}
 		>
 			<strong>{rating.grade}</strong> {topLabel(rating.better)}
 			<LevelNote result={rating} />

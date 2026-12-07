@@ -99,6 +99,35 @@ export function subSkillsAt(entry: BoxEntry, level: number): SubSkillType[] {
 const rollSubSkills = subSkillLevels.length;
 
 /**
+ * How many of a roll's first subskills are gold, by what the Pokémon is kept for. The game lets a Pokémon's
+ * new rolls have gold first subskills once its friendship is high enough (the first past friendship level 10,
+ * the first two past 40, the first three at 100), each still drawn from all the gold subskills. Rolls are
+ * compared as a player would roll them: strength Pokémon with the first two gold (Berry Finding S, Helping
+ * Bonus and Skill Level Up M are gold), skill Pokémon with the first one, and Pokémon kept for ingredients
+ * with none (no gold subskill adds ingredients, so a gold slot would only take the place of Ingredient Finder).
+ */
+export const goldSlotsByRole: Record<RatingRole, number> = { strength: 2, support: 1, ingredients: 0, hybrid: 0 };
+
+const goldSubSkills = SubSkill.allSubSkills.filter((s) => s.isGold);
+
+/**
+ * A random roll's 5 different subskills, in slot order: the first `goldSlots` drawn from the gold subskills, the
+ * rest from all the others left, each equally likely. Rarity and Rank draw rolls with this (in the same order of
+ * `random()` calls), so the best species' Rank equals its Rarity.
+ */
+export function drawSubSkills(random: () => number, goldSlots: number): SubSkillType[] {
+	const pool = [...SubSkill.allSubSkills];
+	const roll: SubSkillType[] = [];
+	while (roll.length < rollSubSkills) {
+		const from = roll.length < goldSlots ? pool.filter((s) => goldSubSkills.includes(s)) : pool;
+		const pick = from[Math.floor(random() * from.length)];
+		pool.splice(pool.indexOf(pick), 1);
+		roll.push(pick.name);
+	}
+	return roll;
+}
+
+/**
  * What Helping Bonus adds for the rest of the team, in units of the Pokémon's own baseline value (neutral
  * nature, no subskills; that baseline is 1): the yield model only counts its own 5% faster helping, but the
  * 4 teammates also help 5% faster, i.e. 1/0.95 − 1 ≈ 5.3% more helps each. Assumes teammates produce as
@@ -256,14 +285,15 @@ export function seededRandom(seed: number): () => number {
 
 /**
  * Values of {@link rollSampleSize} random rolls for each of the problem's goals, sorted: a nature and 5
- * different subskills, each equally likely (the game doesn't publish the real odds), all unlocked as at the
+ * different subskills, each equally likely (the game doesn't publish the real odds) but for the gold first
+ * subskills of the Pokémon's role ({@link goldSlotsByRole}, {@link drawSubSkills}), all unlocked as at the
  * rating level and upgraded with Sub Skill Seeds like the Pokémon being rated, and an ingredient
  * combination from the goal's {@link RatingGoal.combos}, each equally likely. Rolls that do the same in
  * the yield model share one calculation.
  */
 export function sampleRolls(problem: RatingProblem, options: YieldOptions, count = rollSampleSize): Float64Array[] {
 	const natures = Nature.allNatures;
-	const subSkills = SubSkill.allSubSkills;
+	const goldSlots = goldSlotsByRole[problem.role];
 	const memo = new Map<string, YieldDetail>();
 	return problem.goals.map((goal) => {
 		const random = seededRandom(rollSeed);
@@ -271,10 +301,7 @@ export function sampleRolls(problem: RatingProblem, options: YieldOptions, count
 		for (let i = 0; i < count; i++) {
 			const combo = goal.combos[Math.floor(random() * goal.combos.length)];
 			const nature = natures[Math.floor(random() * natures.length)];
-			const pool = [...subSkills];
-			const roll: SubSkill[] = [];
-			while (roll.length < rollSubSkills) roll.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
-			const names = roll.map((s) => s.name);
+			const names = drawSubSkills(random, goldSlots);
 			const key = `${combo}|${natureClass(nature, options)}|${subSkillsKey(seedSubSkills(names, problem.level).map((n) => new SubSkill(n)))}`;
 			let detail = memo.get(key);
 			if (detail === undefined) {

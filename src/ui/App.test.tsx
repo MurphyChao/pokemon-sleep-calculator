@@ -441,8 +441,13 @@ test("Box shows each Pokémon's rating for its role and can be sorted by it", as
 	const box = section("Your box");
 	await waitFor(() => expect(within(box).queryByText("Rarity…")).toBeNull());
 	const cell = (label: string) => rowOf(box, label).querySelector(".rating") as HTMLElement;
-	// Grade, rank among random rolls, odds of a better roll, and what it's rated for.
-	expect(cell("Strong").textContent).toMatch(/^[SABCD] Top [\d.]+%(1 in [\d,]+ rolls is better|[\d.]+% of rolls are better)Strength/);
+	// Grade, rank among random rolls (a strength Pokémon's with the first two subskills gold), odds of a better
+	// roll, and what it's rated for.
+	expect(cell("Strong").textContent).toMatch(
+		/^[SABCD] Top [\d.]+%(1 in [\d,]+ rolls with 2 gold is better|[\d.]+% of rolls with 2 gold are better)Strength/,
+	);
+	expect(cell("Strong").getAttribute("title")).toContain("Rolls have gold first two subskills");
+	expect(cell("Chansey").textContent).not.toContain("gold");
 	// Ingredients specialists are ranked for their best ingredient, against any ingredient combination.
 	expect(cell("Chansey").textContent).toContain("Fancy Egg + skill");
 	expect(cell("Chansey").textContent).not.toContain("skill as");

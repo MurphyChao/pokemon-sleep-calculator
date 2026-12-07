@@ -32,8 +32,8 @@ const blastoise = (id: string, extra: Partial<BoxEntry> = {}): BoxEntry => ({
 });
 
 test("Neutralizing Mint: marked in the box, counted in the numbers, and suggested when it would make the rank S", async () => {
-	// Mild: ▲ EXP, ▼ main skill chance. A mint takes this Sceptile from top 3.0% (A) to 2.4% (S): S, but not
-	// halved, so not worth a scarce mint.
+	// Mild: ▲ EXP, ▼ main skill chance. Against strength rolls (the first two subskills gold) this Sceptile is
+	// top 8% (A), and a mint would barely help: not worth a scarce mint.
 	const sceptile: BoxEntry = {
 		id: "Sceptile",
 		nickname: "Small gain",
@@ -52,7 +52,7 @@ test("Neutralizing Mint: marked in the box, counted in the numbers, and suggeste
 	// The suggestion: A now, S with a mint (top 5.3% → 0.3%, more than halved); the minted one isn't suggested
 	// anything, nor the Sceptile whose mint would barely help.
 	expect(rank("Plain").querySelector(".mint-hint")?.textContent).toMatch(/^ Mint → S Top [\d.<]+%$/);
-	expect(rank("Small gain").textContent).toMatch(/^A Top 3%/);
+	expect(rank("Small gain").textContent).toMatch(/^A Top 8%/);
 	expect(rank("Small gain").querySelector(".mint-hint")).toBeNull();
 	expect(rank("Plain").querySelector(".mint-hint")?.getAttribute("title")).toMatch(/Impish nature's ▼ Ingredients holds it back here[^]*removes ▲ Energy/);
 	expect(rank("Minted").textContent).toMatch(/^S /);

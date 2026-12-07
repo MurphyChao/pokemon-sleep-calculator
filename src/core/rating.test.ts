@@ -1,7 +1,22 @@
-import type { SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
+import SubSkill, { type SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
 import { type BoxEntry, maxSubSkillSeeds, scaleLevels, type SubSkillLevel } from "./box";
+import { categoryGoldSlots } from "./rank";
 import { defaultYieldOptions } from "./yield";
-import { goalValue, gradeOf, helpingBonusTeamValue, type RatingProblem, rateEntry, ratingProblem, rollSampleSize, sampleRolls, searchBest, shareBetter } from "./rating";
+import {
+	drawSubSkills,
+	goalValue,
+	goldSlotsByRole,
+	gradeOf,
+	helpingBonusTeamValue,
+	type RatingProblem,
+	rateEntry,
+	ratingProblem,
+	rollSampleSize,
+	sampleRolls,
+	searchBest,
+	seededRandom,
+	shareBetter,
+} from "./rating";
 
 /** The value of a problem's first goal, at that goal's own ingredient combination. */
 const valueOf = (p: RatingProblem) => goalValue(p, p.goals[0]);
@@ -217,5 +232,39 @@ describe("gradeOf", () => {
 		[1, "D"],
 	])("%d of rolls better → %s", (better, grade) => {
 		expect(gradeOf(better)).toBe(grade);
+	});
+});
+
+describe("gold first subskills of the rolls (friendship lets a roll's first subskills be gold)", () => {
+	const gold = new Set(SubSkill.allSubSkills.filter((s) => s.isGold).map((s) => s.name));
+	it("draws the first slots from the gold subskills, the rest from all those left, each different", () => {
+		const random = seededRandom(1);
+		const seen = new Set<string>();
+		for (let i = 0; i < 2000; i++) {
+			const roll = drawSubSkills(random, 2);
+			expect(new Set(roll).size).toBe(5);
+			expect(gold.has(roll[0]) && gold.has(roll[1])).toBe(true);
+			seen.add(roll[0]);
+		}
+		// Any gold one, not only those useful for the role.
+		expect(seen).toEqual(gold);
+		// Without gold slots, the first is often not gold.
+		const plain = Array.from({ length: 200 }, () => drawSubSkills(random, 0)[0]);
+		expect(plain.some((s) => !gold.has(s))).toBe(true);
+	});
+	it("strength rolls have two, skill rolls one, ingredient and hybrid rolls none; and rank's categories follow", () => {
+		expect(goldSlotsByRole).toEqual({ strength: 2, support: 1, ingredients: 0, hybrid: 0 });
+		expect(categoryGoldSlots("strength:grass")).toBe(2);
+		expect(categoryGoldSlots("skill:Tasty Chance S")).toBe(1);
+		expect(categoryGoldSlots("ingredient:apple")).toBe(0);
+		expect(categoryGoldSlots("hybrid:soy:Drampa")).toBe(0);
+	});
+	it("judges strength Pokémon against those rolls: Berry Finding S and Helping Speed M alone isn't top 3% any more", () => {
+		const sceptile = rateEntry(e("Sceptile", "Serious", ["Berry Finding S", "Helping Speed M", "Helping Speed S"]));
+		expect(sceptile.role).toBe("strength");
+		expect(sceptile.better).toBeGreaterThan(0.03);
+		// Two useful golds rate better.
+		const golds = rateEntry(e("Sceptile", "Serious", ["Berry Finding S", "Helping Bonus", "Helping Speed M"]));
+		expect(golds.better).toBeLessThan(sceptile.better);
 	});
 });

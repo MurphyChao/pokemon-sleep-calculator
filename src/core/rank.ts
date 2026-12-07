@@ -32,6 +32,8 @@ import type { SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
 import { type BoxEntry, effectiveNature, subSkillLevels, toPokemonIv } from "./box";
 import { eventKey } from "./event";
 import {
+	drawSubSkills,
+	goldSlotsByRole,
 	type Grade,
 	type LevelResult,
 	gradeOf,
@@ -610,25 +612,32 @@ function neutralValue(job: RankJob & { probe: RatingProblem }): number {
 }
 
 /**
+ * Gold first subskills of a category's rolls, as for the role that does its job ({@link goldSlotsByRole}):
+ * strength 2, skill 1, ingredients (and hybrids, ranked against their own species' rolls) none.
+ */
+export function categoryGoldSlots(category: RankCategory): number {
+	if (category.startsWith("strength:")) return goldSlotsByRole.strength;
+	if (category.startsWith("skill:")) return goldSlotsByRole.support;
+	return category.startsWith("hybrid:") ? goldSlotsByRole.hybrid : goldSlotsByRole.ingredients;
+}
+
+/**
  * The values of `rolls` random rolls of a job, drawn as the rating draws them (same seed and order: an
- * ingredient combination from the job's, a nature and 5 different subskills, each equally likely), so the best
- * species' rank equals its rarity. Rolls that do the same in the yield model share one calculation. Yields
+ * ingredient combination from the job's, a nature and 5 different subskills, each equally likely but for the
+ * category's gold first subskills), so the best species' rank equals its rarity. Rolls that do the same in the yield model share one calculation. Yields
  * now and then so the browser can build a slice at a time.
  */
 function* sampleRolls(job: RankJob, options: YieldOptions, strength: StrengthOptions, rolls: number): Generator<void, number[]> {
 	const random = seededRandom(rollSeed);
 	const natures = Nature.allNatures;
-	const subSkills = SubSkill.allSubSkills;
+	const goldSlots = categoryGoldSlots(job.category);
 	const problems = new Map<IngredientType, RatingProblem>();
 	const memo = new Map<string, number>();
 	const values: number[] = [];
 	for (let i = 0; i < rolls; i++) {
 		const combo = job.combos[Math.floor(random() * job.combos.length)];
 		const nature = natures[Math.floor(random() * natures.length)];
-		const pool = [...subSkills];
-		const roll: SubSkill[] = [];
-		while (roll.length < 5) roll.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
-		const names = roll.map((x) => x.name);
+		const names = drawSubSkills(random, goldSlots);
 		const key = `${combo}|${natureClass(nature, options)}|${subSkillsKey(seedSubSkills(names, ratingLevelOf(options)).map((n) => new SubSkill(n)))}`;
 		let value = memo.get(key);
 		if (value === undefined) {

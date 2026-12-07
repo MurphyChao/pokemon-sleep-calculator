@@ -1,9 +1,9 @@
-import { categoryIngredient, type HybridSlots, type Rank, standardAt } from "../core/rank";
+import { categoryGoldSlots, categoryIngredient, type HybridSlots, type Rank, standardAt } from "../core/rank";
 import Nature from "../vendor/pokesleep-tool/util/Nature";
 import { getLang, ingredientLabel, natureLabel, pokemonLabel, skillLabel, subSkillLabel, t, typeLabel } from "./i18n";
 import { MintIcon, statLabels } from "./NatureEffects";
 import type { NatureStat } from "./SubSkillGlyph";
-import { allLevelsLine, LevelNote, topLabel } from "./RatingCell";
+import { allLevelsLine, goldRollsLine, LevelNote, topLabel } from "./RatingCell";
 import { IngredientIcon } from "./IngredientIcons";
 import type { IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
 
@@ -74,7 +74,7 @@ export default function RankCell(props: {
 				median: format(rank.median),
 				best: pokemonLabel(rank.best),
 				level: rank.level,
-			})}${extra}${rank.slots ? `\n\n${slotsDetail(rank.slots)}` : ""}${allLevelsLine(rank.allLevels)}`}
+			})}${goldRollsLine(categoryGoldSlots(rank.category))}${extra}${rank.slots ? `\n\n${slotsDetail(rank.slots)}` : ""}${allLevelsLine(rank.allLevels)}`}
 		>
 			<strong>{rank.grade}</strong> {topLabel(rank.better)}
 			<LevelNote result={rank} />
