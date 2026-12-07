@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { type BoxEntry, canMint, evolveToFinal, isMinted, maxSubSkillSeeds, scaleLevels } from "../core/box";
 import { eventDishMultiplier, eventKey, eventPotMultiplier } from "../core/event";
-import { type EnergyTabInput, energyTabKey, energyYields } from "../core/energyTab";
+import { type EnergyTabInput, energyTabKey, energyYields, soloDetails } from "../core/energyTab";
 import { useEnergyWarmup } from "./useEnergyWarmup";
 import { EventBonusSetting } from "./EventBonus";
 import {
@@ -24,6 +24,7 @@ import { mintWorthIt, type Rank, type RankCategory, rankEntry, rankEntryJob, ran
 import {
 	bestAcrossLevels,
 	defaultRatingLevel,
+	judgedStrength,
 	judgesAsFavorite,
 	type Rating,
 	type RatingLevel,
@@ -114,6 +115,17 @@ export default function App() {
 		],
 	);
 	const { details, helpedDetail, healedDetail } = boxYields;
+	/**
+	 * The Box's Productivity / day: as Rarity and Rank judge berries, so with "Judge berries as favorites" on
+	 * every Pokémon's berry counts as a favorite (the solvers keep this week's favorites, `details`). Only
+	 * worked out while the Box is shown, and only when it differs.
+	 */
+	const boxStrength = judgedStrength(energy, options);
+	const boxDetailsDiffer = tab === "box" && JSON.stringify(boxStrength.favorites) !== JSON.stringify(energy.favorites);
+	const boxDetails = useMemo(
+		() => (boxDetailsDiffer ? soloDetails(mathBox, options, boxStrength) : details),
+		[boxDetailsDiffer, details, mathBox, options.inventoryLimit, options.campTicket, options.energy, options.sleepScore, eventKey(options), energy.fieldBonus],
+	);
 	/** The energy solver's pins and exclusions (here, so the background warm-up works out the same team). */
 	const [pinnedRaw, setPinned] = useStoredState<string[]>("pscalc.energy.pinned", []);
 	const [excludedRaw, setExcluded] = useStoredState<string[]>("pscalc.energy.excluded", []);
@@ -493,7 +505,8 @@ export default function App() {
 						box={box}
 						adjusted={solverBox}
 						setBox={setBox}
-						details={details}
+						details={boxDetails}
+						berriesAsFavorite={judgesAsFavorite(options)}
 						ratings={ratings}
 						ranks={ranks}
 						mintRanks={mintRanks}

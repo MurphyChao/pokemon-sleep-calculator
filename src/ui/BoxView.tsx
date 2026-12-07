@@ -129,6 +129,8 @@ export default function BoxView(props: {
 	adjusted: BoxEntry[];
 	setBox: (box: BoxEntry[]) => void;
 	details: Map<string, YieldDetail>;
+	/** Whether `details` count every berry as a favorite ("Judge berries as favorites"), for the tooltip. */
+	berriesAsFavorite?: boolean;
 	/** Whether the pop-up with the screenshot import and the add/edit form is open (opened from the tab bar). */
 	panelOpen: boolean;
 	setPanelOpen: (open: boolean) => void;
@@ -141,7 +143,7 @@ export default function BoxView(props: {
 	/** What each Pokémon is kept for, as its final form (the job filter). */
 	roles: Map<string, RatingRole | undefined>;
 }) {
-	const { box, adjusted, setBox, details, ratings, ranks, mintRanks, roles, panelOpen, setPanelOpen } = props;
+	const { box, adjusted, setBox, details, berriesAsFavorite, ratings, ranks, mintRanks, roles, panelOpen, setPanelOpen } = props;
 	const adjustedById = useMemo(() => new Map(adjusted.map((e) => [e.id, e])), [adjusted]);
 	const [draft, setDraft] = useState<BoxEntry>(emptyDraft);
 	/** What's typed in the Pokémon box (in either language); draft.pokemonName is the English name. */
@@ -594,7 +596,7 @@ export default function BoxView(props: {
 										<RankCell rank={ranks.get(e.id)} mint={mintRanks.get(e.id)} nature={e.nature} />
 									</td>
 									<td>
-										<YieldSummary detail={details.get(e.id)} pokemonName={a.pokemonName} />
+										<YieldSummary detail={details.get(e.id)} pokemonName={a.pokemonName} berriesAsFavorite={berriesAsFavorite} />
 									</td>
 									<td className="row-actions">
 										<button
@@ -718,7 +720,7 @@ const skillByName = new Map(pokemons.map((p) => [p.name, p.skill]));
  * strength Pokémon, skill triggers (and what they give) for a support or hybrid one; nothing extra for an
  * ingredient Pokémon, whose skill's ingredients are in the ingredients below.
  */
-function SpecialtySummary(props: { detail: YieldDetail; pokemonName: string }) {
+function SpecialtySummary(props: { detail: YieldDetail; pokemonName: string; berriesAsFavorite?: boolean }) {
 	const { detail } = props;
 	const role = ratingRole(specialtyByName.get(props.pokemonName) ?? "", detail);
 	if (role === "ingredients") return null;
@@ -740,7 +742,10 @@ function SpecialtySummary(props: { detail: YieldDetail; pokemonName: string }) {
 	return (
 		<>
 			{role === "strength" && (
-				<div className="prod" title={t("prodStrengthTitle", { n: whole(strength) })}>
+				<div
+					className="prod"
+					title={`${t("prodStrengthTitle", { n: whole(strength) })}${props.berriesAsFavorite ? `\n${t("prodStrengthFavorite")}` : ""}`}
+				>
 					{t("prodStrength")} <span className="prod-full">{whole(strength)}</span>
 					<span className="prod-compact" aria-hidden="true">
 						{compact}
@@ -760,7 +765,7 @@ function SpecialtySummary(props: { detail: YieldDetail; pokemonName: string }) {
  * The Pokémon's productivity per day: its specialty's numbers ({@link SpecialtySummary}), then help
  * ingredients, then skill-only ingredients, e.g. "Soft Potato 16 (+3.1 skill)".
  */
-function YieldSummary(props: { detail: YieldDetail | undefined; pokemonName: string }) {
+function YieldSummary(props: { detail: YieldDetail | undefined; pokemonName: string; berriesAsFavorite?: boolean }) {
 	const detail = props.detail;
 	if (!detail) return null;
 	const help = Object.entries(detail.help) as [IngredientName, number][];
@@ -769,7 +774,7 @@ function YieldSummary(props: { detail: YieldDetail | undefined; pokemonName: str
 	const skillKinds = Object.keys(detail.skill).length;
 	return (
 		<>
-			<SpecialtySummary detail={detail} pokemonName={props.pokemonName} />
+			<SpecialtySummary detail={detail} pokemonName={props.pokemonName} berriesAsFavorite={props.berriesAsFavorite} />
 			{help.map(([ing, n]) => {
 				const fromSkill = detail.skill[ing] ?? 0;
 				return (

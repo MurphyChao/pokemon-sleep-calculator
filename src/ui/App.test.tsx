@@ -489,6 +489,21 @@ test("Judge berries as favorites: on by default; off, Rarity and Rank use the fa
 	await waitFor(() => expect(cell().textContent).toMatch(/^[SABCD] Top/));
 });
 
+test("the Box's Productivity / day follows Judge berries as favorites (no favorites set: on, berries count double)", async () => {
+	localStorage.setItem("pscalc.box.v1", JSON.stringify([{ ...entry("raichu", "Raichu", "AAA"), nickname: "Sparky" }]));
+	render(<App />);
+	const box = section("Your box");
+	const strength = () => rowOf(box, "Sparky").querySelector(".prod") as HTMLElement;
+	const value = () => Number(strength().querySelector(".prod-full")?.textContent?.replace(/\D/g, ""));
+	const on = value();
+	expect(strength().getAttribute("title")).toContain("Its berries count as a favorite (×2)");
+	fireEvent.click(screen.getByLabelText(/Judge berries as favorites/));
+	const off = value();
+	expect(strength().getAttribute("title")).not.toContain("count as a favorite");
+	// Raichu's strength is mostly berries: well over 1.5× with them doubled.
+	expect(on / off).toBeGreaterThan(1.5);
+});
+
 test("both solvers' bench lists show each Pokémon's cross-species rank, for the Pokémon as the solvers see it", async () => {
 	localStorage.setItem("pscalc.finalEvolution", "true");
 	renderSolver([

@@ -40,9 +40,8 @@ export interface EnergyYields {
 	healedDetail?: (id: string, heal: Heal | undefined, helpers?: number) => YieldDetail;
 }
 
-/** The yields of every Pokémon in `box` with these settings (computed as asked for, and cached). */
-export function energyYields(box: BoxEntry[], options: YieldOptions, strength: StrengthOptions): EnergyYields {
-	const byId = new Map(box.map((e) => [e.id, e]));
+/** Each Pokémon's yields on its own with these settings, by id (empty for one the model can't work out). */
+export function soloDetails(box: BoxEntry[], options: YieldOptions, strength: StrengthOptions): Map<string, YieldDetail> {
 	const details = new Map<string, YieldDetail>();
 	for (const e of box) {
 		try {
@@ -51,6 +50,13 @@ export function energyYields(box: BoxEntry[], options: YieldOptions, strength: S
 			details.set(e.id, emptyYieldDetail);
 		}
 	}
+	return details;
+}
+
+/** The yields of every Pokémon in `box` with these settings (computed as asked for, and cached). */
+export function energyYields(box: BoxEntry[], options: YieldOptions, strength: StrengthOptions): EnergyYields {
+	const byId = new Map(box.map((e) => [e.id, e]));
+	const details = soloDetails(box, options, strength);
 	const helpedCache = new Map<string, YieldDetail>();
 	const helpedAt = (id: string, helpers: number): YieldDetail => {
 		if (helpers === 0) return details.get(id) ?? emptyYieldDetail;
