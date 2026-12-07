@@ -39,6 +39,11 @@ export interface YieldOptions extends EventOptions {
 	 * Missing in settings saved before it existed: the default (60).
 	 */
 	ratingLevel?: 60 | 70 | 80 | "best";
+	/**
+	 * Rarity and Rank only: judge every Pokémon's berry as a favorite whatever this week's favorites are (see
+	 * judgedStrength in rating.ts); false: with the favorites set. Missing (settings saved before it): true.
+	 */
+	judgeFavorite?: boolean;
 }
 
 export const defaultYieldOptions: YieldOptions = {
@@ -48,6 +53,7 @@ export const defaultYieldOptions: YieldOptions = {
 	sleepScore: 0,
 	eventBonus: "default",
 	ratingLevel: 60,
+	judgeFavorite: true,
 };
 
 /** A main skill that restores energy, per trigger. */

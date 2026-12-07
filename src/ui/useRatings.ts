@@ -24,8 +24,8 @@ export function useRatings(box: BoxEntry[], options: YieldOptions, strength: Str
 		options.campTicket,
 		options.energy,
 		options.sleepScore,
-		// Rarity counts every berry as a favorite (judgedStrength), so the user's favorites don't change it.
-		judgedStrength(strength).favorites,
+		// Rarity counts every berry as a favorite unless turned off (judgedStrength): then the favorites set.
+		judgedStrength(strength, options).favorites,
 		strength.fieldBonus,
 		eventKey(options),
 		ratingLevelOf(options),

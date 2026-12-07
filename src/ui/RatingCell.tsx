@@ -91,7 +91,7 @@ export default function RatingCell(props: { rating: Rating | null | undefined })
 				ingredientNote: ing ? `${t("ratingIngredient", { ing, combo: rating.best.combo ?? "" })}\n` : "",
 				helpingBonus: t("ratingHelpingBonus"),
 				benchmark: t(rating.skillMaxed ? "ratingBenchmarkMax" : "ratingBenchmarkOwn", { n: rating.skillLevel }),
-			})}${rating.role === "strength" ? berriesAsFavoriteLine() : ""}${goldRollsLine(gold)}${allLevelsLine(rating.allLevels)}`}
+			})}${rating.role === "strength" && rating.berriesAsFavorite ? berriesAsFavoriteLine() : ""}${goldRollsLine(gold)}${allLevelsLine(rating.allLevels)}`}
 		>
 			<strong>{rating.grade}</strong> {topLabel(rating.better)}
 			<LevelNote result={rating} />

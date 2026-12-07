@@ -39,6 +39,7 @@ import {
 	gradeOf,
 	helpingBonusTeamValue,
 	judgedStrength,
+	judgesAsFavorite,
 	natureClass,
 	type RatingProblem,
 	type RatingRole,
@@ -71,7 +72,7 @@ export const rankStrengthOptions = defaultStrengthOptions;
 
 /**
  * Identifies the settings a population is built with (only what changes yields or strength as Rank judges
- * them: not the favorite berries, as every Pokémon's berry counts as a favorite, see judgedStrength).
+ * them: not the favorite berries while every Pokémon's berry counts as a favorite, see judgedStrength).
  */
 export function rankSettingsKey(options: YieldOptions, strength: StrengthOptions): string {
 	return JSON.stringify([
@@ -79,7 +80,7 @@ export function rankSettingsKey(options: YieldOptions, strength: StrengthOptions
 		options.campTicket,
 		options.energy,
 		options.sleepScore,
-		judgedStrength(strength).favorites,
+		judgedStrength(strength, options).favorites,
 		strength.fieldBonus,
 		eventKey(options),
 		ratingLevelOf(options),
@@ -347,6 +348,8 @@ export interface Rank {
 	level: number;
 	/** With "best" chosen (set by the app): the rank at every level, this one's among them. */
 	allLevels?: LevelResult[];
+	/** Judged with every berry a favorite ({@link judgedStrength}). */
+	berriesAsFavorite?: boolean;
 	/** For a hybrid: how its two jobs compare with standard specialists ({@link hybridSlots}). */
 	slots?: HybridSlots;
 	/** For ingredient ranks: the Pokémon's ingredient strength per day, all its ingredients together. */
@@ -547,6 +550,7 @@ export function rankEntry(
 				median: table.median,
 				best: table.best,
 				level: ratingLevelOf(options),
+				...(judgesAsFavorite(options) && { berriesAsFavorite: true }),
 			};
 		}
 	}

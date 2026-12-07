@@ -21,7 +21,16 @@ import { type Theme, themes, useTheme } from "./theme";
 import SyncControl from "./SyncControl";
 import { useRatings } from "./useRatings";
 import { mintWorthIt, type Rank, type RankCategory, rankEntry, rankEntryJob, rankSettingsKey } from "../core/rank";
-import { bestAcrossLevels, defaultRatingLevel, type Rating, type RatingLevel, type RatingRole, ratingChoiceOf, ratingLevels } from "../core/rating";
+import {
+	bestAcrossLevels,
+	defaultRatingLevel,
+	judgesAsFavorite,
+	type Rating,
+	type RatingLevel,
+	type RatingRole,
+	ratingChoiceOf,
+	ratingLevels,
+} from "../core/rating";
 import { useRankTables } from "./useRankTables";
 import { entryResultKey, storedResults } from "./storedResults";
 
@@ -454,6 +463,15 @@ export default function App() {
 							</div>
 							<span className="muted small">{t("ratingLevelHint")}</span>
 						</div>
+						<label className="check judge-favorite">
+							<input
+								type="checkbox"
+								checked={judgesAsFavorite(options)}
+								onChange={(e) => setOptions({ ...options, judgeFavorite: e.target.checked })}
+							/>
+							<span className="judge-favorite-name">{t("judgeFavorite")}</span>
+							<span className="muted small">{t("judgeFavoriteHint")}</span>
+						</label>
 						<EventBonusSetting options={options} setOptions={setOptions} />
 							<button
 								type="button"

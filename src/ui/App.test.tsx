@@ -161,6 +161,7 @@ test("inventory limit, camp ticket and energy settings are saved", () => {
 		sleepScore: 85,
 		eventBonus: "default",
 		ratingLevel: 60,
+		judgeFavorite: true,
 	});
 });
 
@@ -472,6 +473,20 @@ test("Box shows each Pokémon's rating for its role and can be sorted by it", as
 	fireEvent.change(within(box).getByLabelText("Sort by"), { target: { value: "rating" } });
 	const order = [...box.querySelectorAll("tbody tr")].map(top);
 	expect(order).toEqual([...order].sort((a, b) => a - b));
+});
+
+test("Judge berries as favorites: on by default; off, Rarity and Rank use the favorites set (synced like the other settings)", async () => {
+	localStorage.setItem("pscalc.box.v1", JSON.stringify([{ ...entry("raichu", "Raichu", "AAA"), nickname: "Sparky", nature: "Adamant" }]));
+	render(<App />);
+	const box = section("Your box");
+	const toggle = screen.getByLabelText(/Judge berries as favorites/) as HTMLInputElement;
+	expect(toggle.checked).toBe(true);
+	const cell = () => rowOf(box, "Sparky").querySelector(".rating") as HTMLElement;
+	await waitFor(() => expect(cell().getAttribute("title")).toContain("Berries count as a favorite"));
+	fireEvent.click(toggle);
+	expect(JSON.parse(localStorage.getItem("pscalc.yieldOptions") ?? "{}").judgeFavorite).toBe(false);
+	await waitFor(() => expect(cell().getAttribute("title") ?? "").not.toContain("Berries count as a favorite"));
+	await waitFor(() => expect(cell().textContent).toMatch(/^[SABCD] Top/));
 });
 
 test("both solvers' bench lists show each Pokémon's cross-species rank, for the Pokémon as the solvers see it", async () => {

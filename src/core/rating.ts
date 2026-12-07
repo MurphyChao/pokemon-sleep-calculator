@@ -187,6 +187,8 @@ export interface Rating {
 	level: RatingLevel;
 	/** With "best" chosen (set by the app): the result at every level, this one's among them. */
 	allLevels?: LevelResult[];
+	/** Judged with every berry a favorite ({@link judgedStrength}). */
+	berriesAsFavorite?: boolean;
 }
 
 /**
@@ -194,10 +196,15 @@ export interface Rating {
  * Favorites change with the week's island, while Rarity and Rank help decide what to keep and raise for good,
  * and a berry Pokémon is fielded when its berry is a favorite: so it's judged on those weeks, whatever this
  * week's are. Within a strength category (one type) everyone gets the same; the solvers keep the user's own.
+ * With the "judge as a favorite" setting off ({@link YieldOptions.judgeFavorite}), the favorites set.
  */
-export function judgedStrength(strength: StrengthOptions): StrengthOptions {
-	return strength.favorites === "all" ? strength : { ...strength, favorites: "all" };
+export function judgedStrength(strength: StrengthOptions, options: Pick<YieldOptions, "judgeFavorite">): StrengthOptions {
+	if (!judgesAsFavorite(options) || strength.favorites === "all") return strength;
+	return { ...strength, favorites: "all" };
 }
+
+/** Whether Rarity and Rank count every berry as a favorite with these options (on unless turned off). */
+export const judgesAsFavorite = (options: Pick<YieldOptions, "judgeFavorite">) => options.judgeFavorite !== false;
 
 /**
  * Whether a Pokémon is benchmarked with the main skill at its max level: all but Ingredients specialists
@@ -453,7 +460,7 @@ export function ratingProblem(
 	options: YieldOptions = defaultYieldOptions,
 	settingsStrength: StrengthOptions = defaultStrengthOptions,
 ): RatingProblem {
-	const strength = judgedStrength(settingsStrength);
+	const strength = judgedStrength(settingsStrength, options);
 	const iv = toPokemonIv(entry);
 	const pokemon = iv.pokemon;
 	const maxSkill = getMaxSkillLevel(pokemon.skill);
@@ -617,6 +624,7 @@ export function rateEntry(
 		skillLevel: problem.skillLevelOf(own),
 		skillMaxed: problem.skillMaxed,
 		level: problem.level,
+		...(judgesAsFavorite(options) && { berriesAsFavorite: true }),
 	};
 }
 

@@ -257,6 +257,20 @@ describe("every Pokémon's berry counts as a favorite, whatever this week's favo
 		// The island bonus still counts.
 		expect(rankSettingsKey(options60, { ...rankStrengthOptions, fieldBonus: 60 })).not.toBe(rankSettingsKey(options60, rankStrengthOptions));
 	});
+	it("unless turned off: then the favorites set count, as in the solvers", () => {
+		const off = { ...options60, judgeFavorite: false };
+		const raichu = e("Raichu", "Adamant", ["Berry Finding S", "Helping Speed M", "Helping Speed S"]);
+		const electric = { ...rankStrengthOptions, favorites: ["electric", "fire", "water"] as never };
+		const grass = { ...rankStrengthOptions, favorites: ["grass", "fire", "water"] as never };
+		expect(rankSettingsKey(off, electric)).not.toBe(rankSettingsKey(off, grass));
+		// Electric a favorite: as when judged as a favorite anyway.
+		expect(rankSettingsKey(off, electric)).not.toBe(rankSettingsKey(options60, rankStrengthOptions));
+		const berries = (o: typeof options60, s: typeof grass) => ratingProblem(raichu, o, s).detailOf("Serious", []).berryStrength;
+		expect(berries(off, grass)).toBeCloseTo(berries(options60, grass) / 2, 6);
+		expect(berries(off, electric)).toBeCloseTo(berries(options60, grass), 6);
+		expect(rateEntry(raichu, off, grass).berriesAsFavorite).toBeUndefined();
+		expect(rateEntry(raichu, options60, grass).berriesAsFavorite).toBe(true);
+	});
 	it("berries count double: Raichu, a berry specialist, is the electric reference from Lv70 (Ampharos, a skill one, at Lv60)", () => {
 		expect((tables as RankTables).categories["strength:electric"].best).toBe("Ampharos");
 		expect((tables80 as RankTables).categories["strength:electric"].best).toBe("Raichu");

@@ -74,7 +74,7 @@ export default function RankCell(props: {
 				median: format(rank.median),
 				best: pokemonLabel(rank.best),
 				level: rank.level,
-			})}${rank.category.startsWith("strength:") ? berriesAsFavoriteLine() : ""}${goldRollsLine(categoryGoldSlots(rank.category))}${extra}${rank.slots ? `\n\n${slotsDetail(rank.slots)}` : ""}${allLevelsLine(rank.allLevels)}`}
+			})}${rank.category.startsWith("strength:") && rank.berriesAsFavorite ? berriesAsFavoriteLine() : ""}${goldRollsLine(categoryGoldSlots(rank.category))}${extra}${rank.slots ? `\n\n${slotsDetail(rank.slots)}` : ""}${allLevelsLine(rank.allLevels)}`}
 		>
 			<strong>{rank.grade}</strong> {topLabel(rank.better)}
 			<LevelNote result={rank} />
