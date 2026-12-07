@@ -106,6 +106,23 @@ export function finalFormOf(entry: BoxEntry): string | undefined {
 }
 
 /**
+ * The box as the solvers see it with "max main skill": every Pokémon's main skill at its maximum level
+ * (as Main Skill Seeds would take it). Apply after {@link evolveToFinal}: the evolved skill's maximum counts.
+ * Returns the box itself when off.
+ */
+export function maxMainSkill(box: BoxEntry[], on: boolean | undefined): BoxEntry[] {
+	if (!on) return box;
+	return box.map((e) => {
+		try {
+			const skillLevel = getMaxSkillLevel(toPokemonIv(e).pokemon.skill);
+			return e.skillLevel === skillLevel ? e : { ...e, skillLevel };
+		} catch {
+			return e;
+		}
+	});
+}
+
+/**
  * The box as the solvers see it with "final evolution": every Pokémon that can still evolve becomes its
  * final form, with the main skill level +1 per evolution (capped at the new skill's maximum), as
  * pokesleep-tool's "evolved" option does. Lines that branch (Eevee, Ralts, Slowpoke) become the form the

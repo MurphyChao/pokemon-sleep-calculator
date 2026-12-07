@@ -1,4 +1,4 @@
-import { type BoxEntry, canMint, effectiveNature, evolutionChoices, evolveToFinal, isMinted, maxSubSkillSeeds, nextSubSkill, scaleLevels, toPokemonIv } from "./box";
+import { type BoxEntry, canMint, effectiveNature, evolutionChoices, evolveToFinal, isMinted, maxMainSkill, maxSubSkillSeeds, nextSubSkill, scaleLevels, toPokemonIv } from "./box";
 import { rateEntry } from "./rating";
 
 const e = (pokemonName: string, extra: Partial<BoxEntry> = {}): BoxEntry => ({
@@ -52,6 +52,20 @@ describe("evolveToFinal", () => {
 	it("combines with level scaling", () => {
 		const [x] = scaleLevels(evolveToFinal([e("Bulbasaur", { level: 10 })], true), 50);
 		expect(x).toMatchObject({ pokemonName: "Venusaur", level: 50, scaledFrom: 10, evolvedFrom: "Bulbasaur" });
+	});
+});
+
+describe("maxMainSkill", () => {
+	it("sets every main skill to its maximum level, after evolving for the evolved skill's", () => {
+		const [pikachu] = maxMainSkill([e("Pikachu", { skillLevel: 2 })], true);
+		expect(pikachu.skillLevel).toBeGreaterThan(2);
+		expect(maxMainSkill([pikachu], true)[0]).toBe(pikachu);
+		const [venusaur] = maxMainSkill(evolveToFinal([e("Bulbasaur", { skillLevel: 1 })], true), true);
+		expect(venusaur).toMatchObject({ pokemonName: "Venusaur", skillLevel: maxMainSkill([e("Venusaur")], true)[0].skillLevel });
+	});
+	it("leaves the box alone when off", () => {
+		const box = [e("Pikachu", { skillLevel: 2 })];
+		expect(maxMainSkill(box, false)).toBe(box);
 	});
 });
 

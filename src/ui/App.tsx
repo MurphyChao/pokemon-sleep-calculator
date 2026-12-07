@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { type BoxEntry, canMint, evolveToFinal, isMinted, maxSubSkillSeeds, scaleLevels } from "../core/box";
+import { type BoxEntry, canMint, evolveToFinal, isMinted, maxMainSkill, maxSubSkillSeeds, scaleLevels } from "../core/box";
 import { eventDishMultiplier, eventKey, eventPotMultiplier } from "../core/event";
 import { type EnergyTabInput, energyTabKey, energyYields, soloDetails } from "../core/energyTab";
 import { useEnergyWarmup } from "./useEnergyWarmup";
@@ -89,10 +89,17 @@ export default function App() {
 	const [finalEvolution, setFinalEvolution] = useStoredState("pscalc.finalEvolution", false);
 	/** Solvers only: upgrade unlocked subskills with Sub Skill Seeds as far as they go. */
 	const [subSkillSeeds, setSubSkillSeeds] = useStoredState("pscalc.maxSubSkillSeeds", false);
-	// Seeds come last: which subskill slots are unlocked depends on the (scaled) level.
+	/** Every Pokémon's main skill at its maximum level. */
+	const [mainSkillMaxed, setMainSkillMaxed] = useStoredState("pscalc.maxMainSkill", false);
+	// Seeds come last: which subskill slots are unlocked depends on the (scaled) level; the main skill is
+	// maxed after evolving, for the evolved skill's maximum.
 	const solverBox = useMemo(
-		() => maxSubSkillSeeds(scaleLevels(evolveToFinal(box, finalEvolution), levelScale), subSkillSeeds),
-		[box, finalEvolution, levelScale, subSkillSeeds],
+		() =>
+			maxMainSkill(
+				maxSubSkillSeeds(scaleLevels(evolveToFinal(box, finalEvolution), levelScale), subSkillSeeds),
+				mainSkillMaxed,
+			),
+		[box, finalEvolution, levelScale, subSkillSeeds, mainSkillMaxed],
 	);
 	/** The box the numbers below are computed for, on every tab: evolved, level-scaled and seeded if on. */
 	const mathBox = solverBox;
@@ -417,6 +424,15 @@ export default function App() {
 								/>
 								{t("maxSubSkillSeeds")}
 								<span className="muted small">{t("maxSubSkillSeedsHint")}</span>
+							</label>
+							<label className="check">
+								<input
+									type="checkbox"
+									checked={mainSkillMaxed}
+									onChange={(e) => setMainSkillMaxed(e.target.checked)}
+								/>
+								{t("maxMainSkill")}
+								<span className="muted small">{t("maxMainSkillHint")}</span>
 							</label>
 							<div className="check level-scale" role="group" aria-labelledby="level-scale-label">
 								<label id="level-scale-label" htmlFor="level-scale-input">

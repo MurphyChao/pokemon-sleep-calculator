@@ -503,6 +503,16 @@ test("the Box's Productivity / day follows Judge berries as favorites (no favori
 	expect(on / off).toBeGreaterThan(1.5);
 });
 
+test("Max main skill counts every main skill at its maximum level, shown in the Box as own→max, and is saved", () => {
+	localStorage.setItem("pscalc.box.v1", JSON.stringify([{ ...entry("raichu", "Raichu", "AAA", 2), nickname: "Sparky" }]));
+	render(<App />);
+	const skillCell = () => rowOf(section("Your box"), "Sparky").querySelectorAll("td")[3].textContent;
+	expect(skillCell()).toBe("2");
+	fireEvent.click(screen.getByLabelText(/Max main skill/));
+	expect(skillCell()).toMatch(/^2→[3-9]$/);
+	expect(JSON.parse(localStorage.getItem("pscalc.maxMainSkill") ?? "false")).toBe(true);
+});
+
 test("both solvers' bench lists show each Pokémon's cross-species rank, for the Pokémon as the solvers see it", async () => {
 	localStorage.setItem("pscalc.finalEvolution", "true");
 	renderSolver([
