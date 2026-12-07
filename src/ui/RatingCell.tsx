@@ -59,6 +59,9 @@ export function goldRollsLine(gold: number): string {
 	return gold === 1 ? `\n${t("rollsGold1")}` : gold > 1 ? `\n${t("rollsGold2")}` : "";
 }
 
+/** For the tooltips of strength ratings and ranks: berries count as a favorite (see judgedStrength). */
+export const berriesAsFavoriteLine = () => `\n${t("berriesAsFavorite")}`;
+
 /**
  * Grade and rank among random rolls of the same Pokémon, e.g. "A Top 12%", with the odds of a better roll
  * and what the rating measures; the share of the best build and the best build itself are in the tooltip.
@@ -88,7 +91,7 @@ export default function RatingCell(props: { rating: Rating | null | undefined })
 				ingredientNote: ing ? `${t("ratingIngredient", { ing, combo: rating.best.combo ?? "" })}\n` : "",
 				helpingBonus: t("ratingHelpingBonus"),
 				benchmark: t(rating.skillMaxed ? "ratingBenchmarkMax" : "ratingBenchmarkOwn", { n: rating.skillLevel }),
-			})}${goldRollsLine(gold)}${allLevelsLine(rating.allLevels)}`}
+			})}${rating.role === "strength" ? berriesAsFavoriteLine() : ""}${goldRollsLine(gold)}${allLevelsLine(rating.allLevels)}`}
 		>
 			<strong>{rating.grade}</strong> {topLabel(rating.better)}
 			<LevelNote result={rating} />

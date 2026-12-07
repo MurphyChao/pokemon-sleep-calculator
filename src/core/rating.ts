@@ -190,6 +190,16 @@ export interface Rating {
 }
 
 /**
+ * The strength settings Rarity and Rank judge with: the user's, but with every Pokémon's berry a favorite (×2).
+ * Favorites change with the week's island, while Rarity and Rank help decide what to keep and raise for good,
+ * and a berry Pokémon is fielded when its berry is a favorite: so it's judged on those weeks, whatever this
+ * week's are. Within a strength category (one type) everyone gets the same; the solvers keep the user's own.
+ */
+export function judgedStrength(strength: StrengthOptions): StrengthOptions {
+	return strength.favorites === "all" ? strength : { ...strength, favorites: "all" };
+}
+
+/**
  * Whether a Pokémon is benchmarked with the main skill at its max level: all but Ingredients specialists
  * rated on ingredients alone (e.g. Blastoise with Ingredient Magnet S), which keep their own skill level,
  * since players tend to save Main Skill Seeds for other Pokémon. Skills specialists with an ingredient
@@ -441,8 +451,9 @@ function speciesCombos(ing2: unknown, ing3: unknown): IngredientType[] {
 export function ratingProblem(
 	entry: BoxEntry,
 	options: YieldOptions = defaultYieldOptions,
-	strength: StrengthOptions = defaultStrengthOptions,
+	settingsStrength: StrengthOptions = defaultStrengthOptions,
 ): RatingProblem {
+	const strength = judgedStrength(settingsStrength);
 	const iv = toPokemonIv(entry);
 	const pokemon = iv.pokemon;
 	const maxSkill = getMaxSkillLevel(pokemon.skill);

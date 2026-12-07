@@ -203,6 +203,7 @@ const en = {
 	ratingOddsShareGold: "{pct} of rolls with {gold} gold are better",
 	rollsGold1: "Rolls have a gold first subskill (from any of the gold ones), as a Pokémon past friendship level 10 can be rolled.",
 	rollsGold2: "Rolls have gold first two subskills (each from any of the gold ones), as a Pokémon past friendship level 40 can be rolled.",
+	berriesAsFavorite: "Berries count as a favorite (×2) whatever this week's favorites are: it's judged on the weeks it would be fielded.",
 	ratingTooltip:
 		"Rated for: {role}\n{odds}, among random rolls of this Pokémon at Lv{level} (any nature and {slots} subskills, all equally likely; estimated from {n} rolls).\n{ofBest}% of the best nature and subskills: {best}\n{ingredientNote}{benchmark}\n{helpingBonus}",
 	ratingHelpingBonus: "Helping Bonus also counts the 4 teammates helping 5% faster (+21% of this Pokémon's output without subskills).",
@@ -636,6 +637,7 @@ const zh: Record<Key, string> = {
 	ratingOddsShareGold: "前 {gold} 個為金色的結果中，{pct} 更好",
 	rollsGold1: "隨機結果的第 1 個副技能為金色（從所有金色副技能中抽），如友好度等級超過 10 的寶可夢重新抽選時。",
 	rollsGold2: "隨機結果的前 2 個副技能為金色（各從所有金色副技能中抽），如友好度等級超過 40 的寶可夢重新抽選時。",
+	berriesAsFavorite: "樹果一律視為卡比獸喜愛的樹果（×2），不論本週的喜愛樹果：以會派它上場的那幾週評估。",
 	ratingTooltip:
 		"評分依據：{role}\n在這隻寶可夢 Lv{level} 的隨機性格與副技能中（任意性格與 {slots} 個副技能，機率相同；以 {n} 次隨機結果估計），{odds}。\n為最佳性格與副技能的 {ofBest}%：{best}\n{ingredientNote}{benchmark}\n{helpingBonus}",
 	ratingHelpingBonus: "幫手獎勵也計入其他 4 隻隊友加快 5% 幫忙（相當於這隻寶可夢無副技能時產出的 +21%）。",
@@ -1056,6 +1058,7 @@ const ja: Record<Key, string> = {
 	ratingOddsShareGold: "最初の{gold}つが金の個体の{pct}がこれより良い",
 	rollsGold1: "比べる個体は最初のサブスキルが金（すべての金サブスキルから）。なかよしレベル10を超えたポケモンで抽選できるように。",
 	rollsGold2: "比べる個体は最初の2つのサブスキルが金（それぞれすべての金サブスキルから）。なかよしレベル40を超えたポケモンで抽選できるように。",
+	berriesAsFavorite: "きのみは今週の好物に関係なく、カビゴンの好物（×2）として数えます：出番となる週で評価します。",
 	ratingTooltip:
 		"評価基準：{role}\n{odds}（このポケモンのLv{level}のランダムな個体の中で。せいかくとサブスキル{slots}つはすべて同じ確率。{n}個体から推定）。\n最良のせいかく・サブスキルの{ofBest}%：{best}\n{ingredientNote}{benchmark}\n{helpingBonus}",
 	ratingHelpingBonus: "おてつだいボーナスは、チームの4匹が5%速くなる効果も数えます（サブスキルなしのこのポケモンの生産量の+21%）。",

@@ -8,6 +8,7 @@ import {
 	rankEntry,
 	rankOptions,
 	rankReferences,
+	rankSettingsKey,
 	rankStrengthOptions,
 	type RankTable,
 	type RankTables,
@@ -240,4 +241,28 @@ it("Heracross (Bulk Up) is a skill Pokémon, ranked in its own category by its E
 	const d = ratingProblem(heracross).detailOf("Serious", []);
 	expect(r?.value).toBeCloseTo((d.tasty?.perTrigger ?? 0) * (d.tasty?.triggersPerDay ?? 0) + (r?.skillCredit?.amount ?? 0), 6);
 	expect(d.tasty?.perTrigger).toBe(5);
+});
+
+describe("every Pokémon's berry counts as a favorite, whatever this week's favorites are", () => {
+	const options60 = { ...rankOptions, ratingLevel: 60 as const };
+	it("so the favorites setting changes neither Rarity nor Rank, nor which tables they use", () => {
+		const raichu = e("Raichu", "Adamant", ["Berry Finding S", "Helping Speed M", "Helping Speed S"]);
+		const ratings = (["none", "all", ["electric", "fire", "water"], ["grass", "fire", "water"]] as const).map(
+			(favorites) => rateEntry(raichu, options60, { ...rankStrengthOptions, favorites: favorites as never }).better,
+		);
+		expect(new Set(ratings).size).toBe(1);
+		expect(rankSettingsKey(options60, { ...rankStrengthOptions, favorites: ["grass", "fire", "water"] })).toBe(
+			rankSettingsKey(options60, rankStrengthOptions),
+		);
+		// The island bonus still counts.
+		expect(rankSettingsKey(options60, { ...rankStrengthOptions, fieldBonus: 60 })).not.toBe(rankSettingsKey(options60, rankStrengthOptions));
+	});
+	it("berries count double: Raichu, a berry specialist, is the electric reference from Lv70 (Ampharos, a skill one, at Lv60)", () => {
+		expect((tables as RankTables).categories["strength:electric"].best).toBe("Ampharos");
+		expect((tables80 as RankTables).categories["strength:electric"].best).toBe("Raichu");
+		const berries = (favorites: "none" | "all") =>
+			ratingProblem(e("Raichu"), options60, { ...defaultStrengthOptions, favorites }).detailOf("Serious", []).berryStrength;
+		// Judged the same either way: as a favorite.
+		expect(berries("none")).toBe(berries("all"));
+	});
 });

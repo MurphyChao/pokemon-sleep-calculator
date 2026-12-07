@@ -38,6 +38,7 @@ import {
 	type LevelResult,
 	gradeOf,
 	helpingBonusTeamValue,
+	judgedStrength,
 	natureClass,
 	type RatingProblem,
 	type RatingRole,
@@ -68,14 +69,17 @@ import {
 export const rankOptions: YieldOptions = { ...defaultYieldOptions, eventBonus: "base" };
 export const rankStrengthOptions = defaultStrengthOptions;
 
-/** Identifies the settings a population is built with (only what changes yields or strength). */
+/**
+ * Identifies the settings a population is built with (only what changes yields or strength as Rank judges
+ * them: not the favorite berries, as every Pokémon's berry counts as a favorite, see judgedStrength).
+ */
 export function rankSettingsKey(options: YieldOptions, strength: StrengthOptions): string {
 	return JSON.stringify([
 		options.inventoryLimit,
 		options.campTicket,
 		options.energy,
 		options.sleepScore,
-		strength.favorites,
+		judgedStrength(strength).favorites,
 		strength.fieldBonus,
 		eventKey(options),
 		ratingLevelOf(options),

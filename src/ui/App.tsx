@@ -126,6 +126,8 @@ export default function App() {
 	const energyKey = useMemo(() => energyTabKey(energyInput), [
 		mathBox,
 		rankSettingsKey(options, energy),
+		// Not in the rank's key (Rank counts every berry as a favorite), but the solver uses the user's.
+		JSON.stringify(energy.favorites),
 		dish.recipe.id,
 		energy.recipeLevel,
 		dishMultiplier,

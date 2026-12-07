@@ -447,6 +447,8 @@ test("Box shows each Pokémon's rating for its role and can be sorted by it", as
 		/^[SABCD] Top [\d.]+%(1 in [\d,]+ rolls with 2 gold is better|[\d.]+% of rolls with 2 gold are better)Strength/,
 	);
 	expect(cell("Strong").getAttribute("title")).toContain("Rolls have gold first two subskills");
+	expect(cell("Strong").getAttribute("title")).toContain("Berries count as a favorite (×2) whatever this week's favorites are");
+	expect(cell("Chansey").getAttribute("title")).not.toContain("Berries count as a favorite");
 	expect(cell("Chansey").textContent).not.toContain("gold");
 	// Ingredients specialists are ranked for their best ingredient, against any ingredient combination.
 	expect(cell("Chansey").textContent).toContain("Fancy Egg + skill");
