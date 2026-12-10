@@ -109,6 +109,9 @@ describe("sync", () => {
 		const result = await sync(store, boxOf(pika(11)), metaOf(first), 3);
 		expect(result.kind).toBe("boxConflict");
 		if (result.kind !== "boxConflict") throw new Error();
+		// No device recorded by that upload (an older version of the app).
+		expect(result.remoteDevice).toBeUndefined();
+		expect(result.remoteSavedAt).toBe(2);
 		expect(result.conflicts).toEqual([{ id: "p", local: pika(11), remote: pika(12) }]);
 		expect(JSON.parse(result.merged["pscalc.box.v1"])).toEqual([pika(11), { id: "e", pokemonName: "Eevee" }]);
 
@@ -128,6 +131,19 @@ describe("sync", () => {
 		const { store } = fakeStore();
 		await sync(store, data(["Pikachu"]), undefined, 1);
 		expect((await sync(store, data(["Pikachu"]), undefined, 2)).kind).toBe("upToDate");
+	});
+
+	it("records the uploading device, and names it to the other device when there's a question", async () => {
+		const { store, files } = fakeStore();
+		const phone = { os: "iPhone", browser: "Safari" };
+		const first = await sync(store, data(["Pikachu"]), undefined, 1, phone);
+		expect(decode([...files.values()][0].content).device).toEqual(phone);
+		// The phone edits Pikachu; the PC, which last synced at the same point, edits it too.
+		const edited = (level: number) => ({ "pscalc.box.v1": JSON.stringify([{ id: "Pikachu", pokemonName: "Pikachu", level }]) });
+		const phoneMeta = metaOf(first);
+		await sync(store, edited(12), phoneMeta, 2, phone);
+		const pc = await sync(store, edited(11), phoneMeta, 3, { os: "Windows", browser: "Chrome" });
+		expect(pc).toMatchObject({ kind: "boxConflict", remoteDevice: phone, remoteSavedAt: 2 });
 	});
 
 	it("rejects files that aren't ours", () => {

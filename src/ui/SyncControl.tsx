@@ -13,6 +13,7 @@ import {
 	signOut,
 	takeSignInResult,
 } from "../sync/google";
+import { type DeviceInfo, thisDevice } from "../sync/device";
 import { type BoxConflict, mergeData, resolveBoxConflicts } from "../sync/merge";
 import { acceptRemote, forceUpload, type RemoteFile, type SyncData, type SyncMeta, sync } from "../sync/sync";
 import { natureLabel, pokemonLabel, subSkillLabel, t } from "./i18n";
@@ -62,10 +63,26 @@ type Status =
 	| { kind: "syncing" }
 	| { kind: "signIn" }
 	| { kind: "error"; message: string }
-	| { kind: "conflict"; remote: SyncData; remoteFile: RemoteFile; remoteSavedAt?: number }
-	| { kind: "boxConflict"; conflicts: BoxConflict[]; base: SyncData; remote: SyncData; remoteFile: RemoteFile };
+	| { kind: "conflict"; remote: SyncData; remoteFile: RemoteFile; remoteSavedAt?: number; remoteDevice?: DeviceInfo }
+	| {
+			kind: "boxConflict";
+			conflicts: BoxConflict[];
+			base: SyncData;
+			remote: SyncData;
+			remoteFile: RemoteFile;
+			remoteSavedAt?: number;
+			remoteDevice?: DeviceInfo;
+	  };
 
 const autoSyncDelay = 2000;
+
+/** "Safari on iPhone", "Chrome", "Windows"; undefined when nothing is known. */
+export function deviceLabel(device: DeviceInfo | undefined): string | undefined {
+	if (device?.os && device.browser) return t("syncDeviceName", { browser: device.browser, os: device.os });
+	return device?.os ?? device?.browser;
+}
+
+const time = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
 
 function errorMessage(e: unknown): string {
 	if (e instanceof MissingDriveAccessError) return t("syncNeedDrive");
@@ -117,7 +134,7 @@ export default function SyncControl() {
 					}
 					try {
 						const meta = loadSettings().meta;
-						const result = await sync(driveStore(token.token), readLocal(), meta, Date.now());
+						const result = await sync(driveStore(token.token), readLocal(), meta, Date.now(), thisDevice());
 						if (result.kind === "conflict") return setStatus(result);
 						if (result.kind === "boxConflict") return setStatus(result);
 						if (result.kind === "downloaded" || result.kind === "merged") writeLocal(result.remote);
@@ -214,7 +231,7 @@ export default function SyncControl() {
 				setSettings({
 					...loadSettings(),
 					enabled: true,
-					meta: await forceUpload(driveStore(token.token), readLocal(), status.remoteFile.id, now),
+					meta: await forceUpload(driveStore(token.token), readLocal(), status.remoteFile.id, now, thisDevice()),
 				});
 			}
 			setStatus({ kind: "idle" });
@@ -232,7 +249,7 @@ export default function SyncControl() {
 			// Merged again, with anything changed on this device while the question was open.
 			const merged = mergeData(status.base, readLocal(), status.remote);
 			const data = resolveBoxConflicts(merged.data, merged.conflicts, choices);
-			const meta = await forceUpload(driveStore(token.token), data, status.remoteFile.id, Date.now());
+			const meta = await forceUpload(driveStore(token.token), data, status.remoteFile.id, Date.now(), thisDevice());
 			writeLocal(data);
 			setSettings({ ...loadSettings(), enabled: true, meta });
 			setStatus({ kind: "idle" });
@@ -241,7 +258,6 @@ export default function SyncControl() {
 		}
 	};
 
-	const time = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
 
 	if (!settings.enabled && status.kind !== "conflict" && status.kind !== "boxConflict") {
 		return (
@@ -305,15 +321,28 @@ export default function SyncControl() {
 						{t("syncKeepLocal")}
 					</button>
 					<button type="button" onClick={() => resolve("remote")}>
-						{status.remoteSavedAt
-							? t("syncUseRemoteAt", { time: time(status.remoteSavedAt) })
-							: t("syncUseRemote")}
+						{remoteChoiceLabel(status.remoteDevice, status.remoteSavedAt)}
 					</button>
 				</div>
 			)}
-			{status.kind === "boxConflict" && <BoxConflictPanel conflicts={status.conflicts} onApply={resolveBox} />}
+			{status.kind === "boxConflict" && (
+				<BoxConflictPanel
+					conflicts={status.conflicts}
+					remoteDevice={status.remoteDevice}
+					remoteSavedAt={status.remoteSavedAt}
+					onApply={resolveBox}
+				/>
+			)}
 		</div>
 	);
+}
+
+/** The whole-copy question's second button: whose copy it is and when it was saved, as far as known. */
+function remoteChoiceLabel(device: DeviceInfo | undefined, savedAt: number | undefined): string {
+	const name = deviceLabel(device);
+	if (name && savedAt) return t("syncUseDeviceAt", { device: name, time: time(savedAt) });
+	if (name) return t("syncUseDevice", { device: name });
+	return savedAt ? t("syncUseRemoteAt", { time: time(savedAt) }) : t("syncUseRemote");
 }
 
 type Entry = BoxConflict["local"];
@@ -353,11 +382,26 @@ function describe(entry: Entry, other: Entry): string {
 }
 
 /** For each Pokémon changed on both sides: keep this device's copy or Google Drive's. */
-export function BoxConflictPanel(props: { conflicts: BoxConflict[]; onApply: (choices: Record<string, "local" | "remote">) => void }) {
+export function BoxConflictPanel(props: {
+	conflicts: BoxConflict[];
+	/** The device that saved Google Drive's copy, and when. */
+	remoteDevice?: DeviceInfo;
+	remoteSavedAt?: number;
+	onApply: (choices: Record<string, "local" | "remote">) => void;
+}) {
 	const [choices, setChoices] = useState<Record<string, "local" | "remote">>({});
+	const here = deviceLabel(thisDevice());
+	const there = deviceLabel(props.remoteDevice);
+	// "This device (Chrome on Windows)"; the other copy by its device, else as Google Drive's.
+	const localName = here ? `${t("syncThisDevice")} (${here})` : t("syncThisDevice");
+	const remoteName = there ?? t("syncOtherDevice");
+
 	return (
 		<div className="sync-conflict">
 			<p>{t("syncBoxConflict")}</p>
+			{props.remoteSavedAt && (
+				<p className="muted small">{t("syncCopySavedAt", { device: remoteName, time: time(props.remoteSavedAt) })}</p>
+			)}
 			{props.conflicts.map((c) => {
 				const e = c.local ?? c.remote;
 				const name = e ? pokemonLabel(String(e.pokemonName)) : c.id;
@@ -371,11 +415,11 @@ export function BoxConflictPanel(props: { conflicts: BoxConflict[]; onApply: (ch
 						</legend>
 						<label>
 							<input type="radio" name={`sync-${c.id}`} checked={(choices[c.id] ?? "local") === "local"} onChange={() => pick("local")} />
-							{t("syncThisDevice")}: {describe(c.local, c.remote)}
+							{localName}: {describe(c.local, c.remote)}
 						</label>
 						<label>
 							<input type="radio" name={`sync-${c.id}`} checked={choices[c.id] === "remote"} onChange={() => pick("remote")} />
-							{t("syncOtherDevice")}: {describe(c.remote, c.local)}
+							{remoteName}: {describe(c.remote, c.local)}
 						</label>
 					</fieldset>
 				);

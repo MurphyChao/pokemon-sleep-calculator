@@ -241,6 +241,10 @@ const en = {
 	syncBoxConflict: "These Pokémon changed on this device and on another since the last sync; everything else is merged. Which version of each do you want to keep?",
 	syncThisDevice: "This device",
 	syncOtherDevice: "Google Drive",
+	syncDeviceName: "{browser} on {os}",
+	syncCopySavedAt: "{device}'s copy was saved {time}.",
+	syncUseDevice: "Use the copy from {device}",
+	syncUseDeviceAt: "Use the copy from {device} (saved {time})",
 	syncDeleted: "deleted",
 	syncApply: "Apply",
 
@@ -686,6 +690,10 @@ const zh: Record<Key, string> = {
 	syncBoxConflict: "以下寶可夢自上次同步後在這台裝置和其他裝置都有修改，其他資料已合併。每隻要保留哪個版本？",
 	syncThisDevice: "這台裝置",
 	syncOtherDevice: "Google 雲端硬碟",
+	syncDeviceName: "{os} 的 {browser}",
+	syncCopySavedAt: "{device} 的資料於 {time} 儲存。",
+	syncUseDevice: "使用 {device} 的資料",
+	syncUseDeviceAt: "使用 {device} 的資料（{time} 儲存）",
 	syncDeleted: "已刪除",
 	syncApply: "套用",
 
@@ -1122,6 +1130,10 @@ const ja: Record<Key, string> = {
 	syncBoxConflict: "次のポケモンは前回の同期以降、この端末と別の端末の両方で変更されました。ほかのデータは統合済みです。それぞれどちらを残しますか？",
 	syncThisDevice: "この端末",
 	syncOtherDevice: "Google ドライブ",
+	syncDeviceName: "{os} の {browser}",
+	syncCopySavedAt: "{device}のデータは{time}に保存されました。",
+	syncUseDevice: "{device}のデータを使う",
+	syncUseDeviceAt: "{device}のデータを使う（{time}に保存）",
 	syncDeleted: "削除済み",
 	syncApply: "適用",
 

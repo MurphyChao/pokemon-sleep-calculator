@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { storageChangedEvent, useStoredState } from "./storage";
-import { BoxConflictPanel } from "./SyncControl";
+import { BoxConflictPanel, deviceLabel } from "./SyncControl";
 
 afterEach(() => {
 	cleanup();
@@ -43,4 +43,19 @@ test("the sync's question lists each Pokémon changed on both sides with what di
 	fireEvent.click(screen.getByLabelText("Google Drive: deleted", { exact: false }));
 	fireEvent.click(screen.getByText("Apply"));
 	expect(onApply).toHaveBeenCalledWith({ e: "remote" });
+});
+
+test("the sync's question names the device that saved the other copy, when it's known", () => {
+	render(
+		<BoxConflictPanel
+			conflicts={[
+				{ id: "p", local: { id: "p", pokemonName: "Pikachu", level: 30 }, remote: { id: "p", pokemonName: "Pikachu", level: 32 } },
+			]}
+			remoteDevice={{ os: "iPhone", browser: "Safari" }}
+			onApply={() => {}}
+		/>,
+	);
+	expect(screen.getByLabelText("Safari on iPhone: Lv 32", { exact: false })).toBeTruthy();
+	expect(deviceLabel({ os: "Windows" })).toBe("Windows");
+	expect(deviceLabel({})).toBeUndefined();
 });
