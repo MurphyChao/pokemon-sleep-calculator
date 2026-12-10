@@ -238,6 +238,11 @@ const en = {
 	syncKeepLocal: "Keep this device's data",
 	syncUseRemote: "Use the Google Drive copy",
 	syncUseRemoteAt: "Use the Google Drive copy (saved {time})",
+	syncBoxConflict: "These Pokémon changed on this device and on another since the last sync; everything else is merged. Which version of each do you want to keep?",
+	syncThisDevice: "This device",
+	syncOtherDevice: "Google Drive",
+	syncDeleted: "deleted",
+	syncApply: "Apply",
 
 	// Screenshot import
 	importTitle: "Import from screenshots",
@@ -678,6 +683,11 @@ const zh: Record<Key, string> = {
 	syncKeepLocal: "保留這台裝置的資料",
 	syncUseRemote: "使用 Google 雲端硬碟的資料",
 	syncUseRemoteAt: "使用 Google 雲端硬碟的資料（{time} 儲存）",
+	syncBoxConflict: "以下寶可夢自上次同步後在這台裝置和其他裝置都有修改，其他資料已合併。每隻要保留哪個版本？",
+	syncThisDevice: "這台裝置",
+	syncOtherDevice: "Google 雲端硬碟",
+	syncDeleted: "已刪除",
+	syncApply: "套用",
 
 	importTitle: "從截圖匯入",
 	importHowItWorks: "使用說明",
@@ -1109,6 +1119,11 @@ const ja: Record<Key, string> = {
 	syncKeepLocal: "この端末のデータを残す",
 	syncUseRemote: "Googleドライブのデータを使う",
 	syncUseRemoteAt: "Googleドライブのデータを使う（{time}に保存）",
+	syncBoxConflict: "次のポケモンは前回の同期以降、この端末と別の端末の両方で変更されました。ほかのデータは統合済みです。それぞれどちらを残しますか？",
+	syncThisDevice: "この端末",
+	syncOtherDevice: "Google ドライブ",
+	syncDeleted: "削除済み",
+	syncApply: "適用",
 
 	// Screenshot import
 	importTitle: "スクリーンショットから読み込む",

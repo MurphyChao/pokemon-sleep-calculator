@@ -13,8 +13,9 @@ import {
 	signOut,
 	takeSignInResult,
 } from "../sync/google";
+import { type BoxConflict, mergeData, resolveBoxConflicts } from "../sync/merge";
 import { acceptRemote, forceUpload, type RemoteFile, type SyncData, type SyncMeta, sync } from "../sync/sync";
-import { t } from "./i18n";
+import { natureLabel, pokemonLabel, subSkillLabel, t } from "./i18n";
 import { storageChangedEvent, storagePrefix, storageReplacedEvent } from "./storage";
 
 /** Sync settings on this device; deliberately outside the "pscalc." keys so they aren't synced. */
@@ -61,7 +62,8 @@ type Status =
 	| { kind: "syncing" }
 	| { kind: "signIn" }
 	| { kind: "error"; message: string }
-	| { kind: "conflict"; remote: SyncData; remoteFile: RemoteFile; remoteSavedAt?: number };
+	| { kind: "conflict"; remote: SyncData; remoteFile: RemoteFile; remoteSavedAt?: number }
+	| { kind: "boxConflict"; conflicts: BoxConflict[]; base: SyncData; remote: SyncData; remoteFile: RemoteFile };
 
 const autoSyncDelay = 2000;
 
@@ -117,7 +119,8 @@ export default function SyncControl() {
 						const meta = loadSettings().meta;
 						const result = await sync(driveStore(token.token), readLocal(), meta, Date.now());
 						if (result.kind === "conflict") return setStatus(result);
-						if (result.kind === "downloaded") writeLocal(result.remote);
+						if (result.kind === "boxConflict") return setStatus(result);
+						if (result.kind === "downloaded" || result.kind === "merged") writeLocal(result.remote);
 						setSettings({ ...loadSettings(), enabled: true, meta: result.meta });
 						setStatus({ kind: "idle" });
 						return;
@@ -220,9 +223,27 @@ export default function SyncControl() {
 		}
 	};
 
+	/** The same Pokémon changed on both sides: everything merged, with each of them as the user picked. */
+	const resolveBox = async (choices: Record<string, "local" | "remote">) => {
+		if (status.kind !== "boxConflict") return;
+		const token = cachedToken();
+		if (!token) return run(true);
+		try {
+			// Merged again, with anything changed on this device while the question was open.
+			const merged = mergeData(status.base, readLocal(), status.remote);
+			const data = resolveBoxConflicts(merged.data, merged.conflicts, choices);
+			const meta = await forceUpload(driveStore(token.token), data, status.remoteFile.id, Date.now());
+			writeLocal(data);
+			setSettings({ ...loadSettings(), enabled: true, meta });
+			setStatus({ kind: "idle" });
+		} catch (e) {
+			setStatus({ kind: "error", message: errorMessage(e) });
+		}
+	};
+
 	const time = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
 
-	if (!settings.enabled && status.kind !== "conflict") {
+	if (!settings.enabled && status.kind !== "conflict" && status.kind !== "boxConflict") {
 		return (
 			<div className="sync">
 				<button
@@ -266,7 +287,7 @@ export default function SyncControl() {
 				className="sync-now"
 				aria-label={t("syncNow")}
 				onClick={() => run(true)}
-				disabled={status.kind === "syncing" || status.kind === "conflict"}
+				disabled={status.kind === "syncing" || status.kind === "conflict" || status.kind === "boxConflict"}
 			>
 				{/* Phones show just the icon (App.css). */}
 				<span className="sync-now-icon" aria-hidden="true">
@@ -290,6 +311,78 @@ export default function SyncControl() {
 					</button>
 				</div>
 			)}
+			{status.kind === "boxConflict" && <BoxConflictPanel conflicts={status.conflicts} onApply={resolveBox} />}
+		</div>
+	);
+}
+
+type Entry = BoxConflict["local"];
+
+/** What one copy of a Pokémon has where the other differs, e.g. "Lv 32 · Skill Lv 4"; "deleted" if it's gone. */
+function describe(entry: Entry, other: Entry): string {
+	if (!entry) return t("syncDeleted");
+	const field = (key: string, value: unknown): string => {
+		switch (key) {
+			case "level":
+				return `${t("colLv")} ${value}`;
+			case "skillLevel":
+				return `${t("colSkillLv")} ${value}`;
+			case "nature":
+				return natureLabel(String(value));
+			case "evolveTo":
+				return `→ ${pokemonLabel(String(value))}`;
+			case "subSkills":
+				return Object.values((value ?? {}) as Record<string, string | null>)
+					.filter((s): s is string => !!s)
+					.map(subSkillLabel)
+					.join(" · ");
+			case "nickname":
+				return `"${value}"`;
+			case "pokemonName":
+				return pokemonLabel(String(value));
+			default:
+				return `${key}: ${JSON.stringify(value)}`;
+		}
+	};
+	// Gone from the other copy: its basics. Otherwise what differs.
+	const differs = other
+		? Object.keys(entry).filter((k) => k !== "id" && JSON.stringify(entry[k]) !== JSON.stringify(other[k]))
+		: ["level", "skillLevel", "nature"];
+	const shown = differs.length ? differs : ["level", "skillLevel"];
+	return shown.filter((k) => entry[k] !== undefined).map((k) => field(k, entry[k])).join(" · ") || "–";
+}
+
+/** For each Pokémon changed on both sides: keep this device's copy or Google Drive's. */
+export function BoxConflictPanel(props: { conflicts: BoxConflict[]; onApply: (choices: Record<string, "local" | "remote">) => void }) {
+	const [choices, setChoices] = useState<Record<string, "local" | "remote">>({});
+	return (
+		<div className="sync-conflict">
+			<p>{t("syncBoxConflict")}</p>
+			{props.conflicts.map((c) => {
+				const e = c.local ?? c.remote;
+				const name = e ? pokemonLabel(String(e.pokemonName)) : c.id;
+				const nickname = e?.nickname ? ` "${e.nickname}"` : "";
+				const pick = (side: "local" | "remote") => setChoices({ ...choices, [c.id]: side });
+				return (
+					<fieldset key={c.id} className="sync-choice">
+						<legend>
+							{name}
+							{nickname}
+						</legend>
+						<label>
+							<input type="radio" name={`sync-${c.id}`} checked={(choices[c.id] ?? "local") === "local"} onChange={() => pick("local")} />
+							{t("syncThisDevice")}: {describe(c.local, c.remote)}
+						</label>
+						<label>
+							<input type="radio" name={`sync-${c.id}`} checked={choices[c.id] === "remote"} onChange={() => pick("remote")} />
+							{t("syncOtherDevice")}: {describe(c.remote, c.local)}
+						</label>
+					</fieldset>
+				);
+			})}
+			<button type="button" onClick={() => props.onApply(choices)}>
+				{t("syncApply")}
+			</button>
 		</div>
 	);
 }

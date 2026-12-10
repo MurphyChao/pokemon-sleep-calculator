@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decode, encode, forceUpload, type RemoteStore, type SyncData, type SyncMeta, sync } from "./sync";
+import { resolveBoxConflicts } from "./merge";
+import { decode, encode, forceUpload, type RemoteStore, type SyncData, type SyncMeta, type SyncResult, sync } from "./sync";
 
 /** In-memory stand-in for the Drive file; `files` is shared so several devices can use one. */
 function fakeStore(files: Map<string, { content: string; version: number }> = new Map()) {
@@ -28,7 +29,13 @@ function fakeStore(files: Map<string, { content: string; version: number }> = ne
 	return { store, files };
 }
 
-const box = (...names: string[]) => JSON.stringify(names.map((pokemonName, i) => ({ id: String(i), pokemonName })));
+const box = (...names: string[]) => JSON.stringify(names.map((pokemonName) => ({ id: pokemonName, pokemonName })));
+
+/** The meta a finished sync left, failing the test on a question for the user. */
+function metaOf(result: SyncResult): SyncMeta {
+	if (!("meta" in result)) throw new Error(`expected a finished sync, got ${result.kind}`);
+	return result.meta;
+}
 const data = (names: string[], extra: SyncData = {}): SyncData => ({ "pscalc.box.v1": box(...names), ...extra });
 
 describe("sync", () => {
@@ -43,14 +50,12 @@ describe("sync", () => {
 		const { store } = fakeStore();
 		const local = data(["Pikachu"]);
 		const first = await sync(store, local, undefined, 1);
-		if (first.kind === "conflict") throw new Error();
-		expect((await sync(store, local, first.meta, 2)).kind).toBe("upToDate");
+		expect((await sync(store, local, metaOf(first), 2)).kind).toBe("upToDate");
 	});
 
 	it("uploads local changes and downloads remote ones", async () => {
 		const shared = fakeStore();
 		const a = await sync(shared.store, data(["Pikachu"]), undefined, 1);
-		if (a.kind === "conflict") throw new Error();
 
 		// A second device starting empty takes the Drive copy without asking.
 		const b = await sync(shared.store, { "pscalc.lang": '"en"' }, undefined, 2);
@@ -61,28 +66,56 @@ describe("sync", () => {
 		// B adds a Pokémon and uploads; A then downloads it.
 		const b2 = await sync(shared.store, data(["Pikachu", "Eevee"]), b.meta, 3);
 		expect(b2.kind).toBe("uploaded");
-		const a2 = await sync(shared.store, data(["Pikachu"]), a.meta, 4);
+		const a2 = await sync(shared.store, data(["Pikachu"]), metaOf(a), 4);
 		expect(a2.kind).toBe("downloaded");
 		if (a2.kind !== "downloaded") throw new Error();
 		expect(a2.remote).toEqual(data(["Pikachu", "Eevee"]));
 	});
 
-	it("reports a conflict when both sides changed, resolvable either way", async () => {
+	it("merges changes on both sides: Pokémon added on each, a setting changed on one", async () => {
 		const { store, files } = fakeStore();
-		const first = await sync(store, data(["Pikachu"]), undefined, 1);
-		if (first.kind === "conflict") throw new Error();
+		const first = await sync(store, data(["Pikachu"], { "pscalc.levelScale": "60" }), undefined, 1);
 		const [id] = [...files.keys()];
-		await store.update(id, encode(data(["Pikachu", "Eevee"]), 2));
+		// Another device adds Eevee and changes level scaling.
+		await store.update(id, encode(data(["Pikachu", "Eevee"], { "pscalc.levelScale": "70" }), 2));
 
-		const result = await sync(store, data(["Pikachu", "Bulbasaur"]), first.meta, 3);
-		expect(result.kind).toBe("conflict");
-		if (result.kind !== "conflict") throw new Error();
-		expect(result.remote).toEqual(data(["Pikachu", "Eevee"]));
-		expect(result.remoteSavedAt).toBe(2);
+		const result = await sync(store, data(["Pikachu", "Bulbasaur"], { "pscalc.levelScale": "60" }), metaOf(first), 3);
+		expect(result.kind).toBe("merged");
+		if (result.kind !== "merged") throw new Error();
+		const merged = data(["Pikachu", "Bulbasaur", "Eevee"], { "pscalc.levelScale": "70" });
+		expect(result.remote).toEqual(merged);
+		expect(decode(files.get(id)?.content ?? "").data).toEqual(merged);
+		expect((await sync(store, merged, result.meta, 4)).kind).toBe("upToDate");
+	});
 
-		const meta: SyncMeta = await forceUpload(store, data(["Pikachu", "Bulbasaur"]), result.remoteFile.id, 4);
-		expect(decode(files.get(id)?.content ?? "").data).toEqual(data(["Pikachu", "Bulbasaur"]));
-		expect((await sync(store, data(["Pikachu", "Bulbasaur"]), meta, 5)).kind).toBe("upToDate");
+	it("keeps this device's setting when both changed it, without asking", async () => {
+		const { store, files } = fakeStore();
+		const first = await sync(store, data(["Pikachu"], { "pscalc.levelScale": "60" }), undefined, 1);
+		const [id] = [...files.keys()];
+		await store.update(id, encode(data(["Pikachu"], { "pscalc.levelScale": "70" }), 2));
+		const result = await sync(store, data(["Pikachu"], { "pscalc.levelScale": "80" }), metaOf(first), 3);
+		expect(result.kind).toBe("uploaded");
+		expect(decode(files.get(id)?.content ?? "").data["pscalc.levelScale"]).toBe("80");
+	});
+
+	it("asks only about a Pokémon changed on both sides, the rest merged", async () => {
+		const { store, files } = fakeStore();
+		const pika = (level: number) => ({ id: "p", pokemonName: "Pikachu", level });
+		const boxOf = (...entries: object[]) => ({ "pscalc.box.v1": JSON.stringify(entries) });
+		const first = await sync(store, boxOf(pika(10)), undefined, 1);
+		const [id] = [...files.keys()];
+		await store.update(id, encode(boxOf(pika(12), { id: "e", pokemonName: "Eevee" }), 2));
+
+		const result = await sync(store, boxOf(pika(11)), metaOf(first), 3);
+		expect(result.kind).toBe("boxConflict");
+		if (result.kind !== "boxConflict") throw new Error();
+		expect(result.conflicts).toEqual([{ id: "p", local: pika(11), remote: pika(12) }]);
+		expect(JSON.parse(result.merged["pscalc.box.v1"])).toEqual([pika(11), { id: "e", pokemonName: "Eevee" }]);
+
+		const chosen = resolveBoxConflicts(result.merged, result.conflicts, { p: "remote" });
+		expect(JSON.parse(chosen["pscalc.box.v1"])).toEqual([pika(12), { id: "e", pokemonName: "Eevee" }]);
+		const meta = await forceUpload(store, chosen, result.remoteFile.id, 4);
+		expect((await sync(store, chosen, meta, 5)).kind).toBe("upToDate");
 	});
 
 	it("asks before replacing a never-synced device's own box", async () => {

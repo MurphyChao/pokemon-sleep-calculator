@@ -954,6 +954,30 @@ img.dish-icon {
 .sync-conflict p {
 	margin: 0 0 4px;
 }
+/* One Pokémon changed on both sides: its two copies to pick from. */
+.sync-choice {
+	margin: 0;
+	padding: 4px 8px 6px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	font-size: 0.9rem;
+}
+.sync-choice legend {
+	font-weight: 600;
+	padding: 0 4px;
+}
+.sync-choice label {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+}
+.sync-conflict:has(.sync-choice) {
+	max-height: 70vh;
+	overflow-y: auto;
+}
 
 /* Screenshot import */
 .drop-zone {
