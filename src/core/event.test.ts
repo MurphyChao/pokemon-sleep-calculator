@@ -50,10 +50,13 @@ test("the yield model applies the event: more skill triggers, and more dream sha
 });
 
 test("upcoming events: the one running, then those announced; a game event copied as a custom one", () => {
-	expect(upcomingEvents(duringDreamShardWeek).map((e) => e.name)).toEqual(["dream shard week 3", "super skill week part 4"]);
+	// The first two: the list keeps growing as events are announced (the daily update fetches it).
+	expect(upcomingEvents(duringDreamShardWeek).slice(0, 2).map((e) => e.name)).toEqual(["dream shard week 3", "super skill week part 4"]);
 	expect(nextEvent(duringDreamShardWeek)?.name).toBe("super skill week part 4");
-	// Once it has started, nothing further is announced (in this data).
-	expect(nextEvent(new Date("2026-12-08T12:00:00"))).toBeUndefined();
+	// Once the last one announced has started, nothing further is.
+	const last = upcomingEvents(new Date(0)).at(-1);
+	if (!last) throw new Error("no events");
+	expect(nextEvent(new Date(last.start.getTime() + 3600_000))).toBeUndefined();
 	expect(eventTitle("super skill week part 4")).toBe("Super Skill Week Part 4");
 	const next = nextEvent(duringDreamShardWeek);
 	if (!next) throw new Error("no next event");

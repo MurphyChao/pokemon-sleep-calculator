@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { BoxEntry } from "../core/box";
+import { upcomingEvents } from "../core/event";
 import type { SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
 import App from "./App";
 
@@ -990,7 +991,9 @@ test("next week's event: noted under Default, and copied into Custom with Start 
 });
 
 test("Start from says when no further event is announced yet", () => {
-	vi.setSystemTime(new Date("2026-12-15T12:00:00"));
+	// After every announced event has ended (the list grows as events are announced: the daily update fetches it).
+	const lastEnd = Math.max(...upcomingEvents(new Date(0)).map((e) => e.end.getTime()));
+	vi.setSystemTime(new Date(lastEnd + 86400_000));
 	try {
 		render(<App />);
 		const group = screen.getByRole("group", { name: "Event bonus" });
