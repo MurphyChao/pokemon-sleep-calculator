@@ -8,7 +8,9 @@ import {
 	goldSlotsByRole,
 	gradeOf,
 	helpingBonusTeamValue,
+	helpingBonusTeamValueAt,
 	type RatingProblem,
+	ratingHelpersOf,
 	rateEntry,
 	ratingProblem,
 	rollSampleSize,
@@ -164,6 +166,39 @@ describe("rateEntry", () => {
 			expect(gain).toBeGreaterThan(valueOf(p)("Serious", ["Helping Speed M"]) - base);
 			expect(rateEntry(e(name)).best.subSkills).toContain("Helping Bonus");
 		}
+	});
+
+	it("reads the Helping Bonus teammates setting as a whole number 0–4", () => {
+		expect(ratingHelpersOf({})).toBe(0);
+		expect(ratingHelpersOf({ ratingHelpers: 3 })).toBe(3);
+		expect(ratingHelpersOf({ ratingHelpers: 9 })).toBe(4);
+		expect(ratingHelpersOf({ ratingHelpers: -1 })).toBe(0);
+		expect(ratingHelpersOf({ ratingHelpers: 1.5 })).toBe(0);
+	});
+
+	it("with Helping Bonus teammates, caps helping speed from subskills at 35%, so stacked speed subskills count for less", () => {
+		const raichu = (helpers: number) => valueOf(ratingProblem(e("Raichu"), { ...defaultYieldOptions, ratingHelpers: helpers }));
+		// Helping Speed S on top of M: 21% vs 14% of help time saved alone (~+9% helps), but with 4 teammates
+		// (20% more) 35% (capped) vs 34%: under 2%.
+		const extraS = (helpers: number) => raichu(helpers)("Serious", ["Helping Speed M", "Helping Speed S"]) / raichu(helpers)("Serious", ["Helping Speed M"]);
+		expect(extraS(0)).toBeGreaterThan(1.07);
+		expect(extraS(4)).toBeLessThan(1.02);
+		// Below the cap, teammates only make every roll help faster.
+		expect(extraS(1)).toBeGreaterThan(extraS(0));
+		// Rolls past the cap tie.
+		expect(raichu(4)("Serious", ["Helping Speed M", "Helping Speed S", "Helping Bonus"]) - helpingBonusTeamValueAt(4)).toBeCloseTo(
+			raichu(4)("Serious", ["Helping Speed M", "Helping Speed S"]),
+			2,
+		);
+	});
+
+	it("values Helping Bonus for the team a little more with more teammates who have it (teammates without speed subskills)", () => {
+		expect(helpingBonusTeamValueAt(0)).toBeCloseTo(helpingBonusTeamValue, 12);
+		expect(helpingBonusTeamValueAt(4)).toBeCloseTo(4 * (0.8 / 0.75 - 1), 12);
+		const p = ratingProblem(e("Raichu"), { ...defaultYieldOptions, ratingHelpers: 2 });
+		expect(p.helpingBonusValue).toBeCloseTo(helpingBonusTeamValueAt(2), 12);
+		expect(rateEntry(e("Raichu"), { ...defaultYieldOptions, ratingHelpers: 2 }).helpers).toBe(2);
+		expect(rateEntry(e("Raichu")).helpers).toBeUndefined();
 	});
 
 	it("ignores subskills that don't help the role", () => {

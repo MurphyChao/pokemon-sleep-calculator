@@ -1,6 +1,7 @@
 import {
 	defaultRatingLevel,
 	goldSlotsByRole,
+	helpingBonusTeamValueAt,
 	type LevelResult,
 	type Rating,
 	type RatingRole,
@@ -62,6 +63,9 @@ export function goldRollsLine(gold: number): string {
 /** For the tooltips of strength ratings and ranks: berries count as a favorite (see judgedStrength). */
 export const berriesAsFavoriteLine = () => `\n${t("berriesAsFavorite")}`;
 
+/** For the tooltips of ratings and ranks: the Helping Bonus teammates it's judged with, if any (see ratingHelpersOf). */
+export const helpersLine = (helpers?: number) => (helpers ? `\n${t("ratingHelpersLine", { n: helpers })}` : "");
+
 /**
  * Grade and rank among random rolls of the same Pokémon, e.g. "A Top 12%", with the odds of a better roll
  * and what the rating measures; the share of the best build and the best build itself are in the tooltip.
@@ -89,9 +93,9 @@ export default function RatingCell(props: { rating: Rating | null | undefined })
 				ofBest: Math.floor(rating.ofBest),
 				best,
 				ingredientNote: ing ? `${t("ratingIngredient", { ing, combo: rating.best.combo ?? "" })}\n` : "",
-				helpingBonus: t("ratingHelpingBonus"),
+				helpingBonus: t("ratingHelpingBonus", { pct: Math.round(helpingBonusTeamValueAt(rating.helpers ?? 0) * 100) }),
 				benchmark: t(rating.skillMaxed ? "ratingBenchmarkMax" : "ratingBenchmarkOwn", { n: rating.skillLevel }),
-			})}${rating.role === "strength" && rating.berriesAsFavorite ? berriesAsFavoriteLine() : ""}${goldRollsLine(gold)}${allLevelsLine(rating.allLevels)}`}
+			})}${rating.role === "strength" && rating.berriesAsFavorite ? berriesAsFavoriteLine() : ""}${helpersLine(rating.helpers)}${goldRollsLine(gold)}${allLevelsLine(rating.allLevels)}`}
 		>
 			<strong>{rating.grade}</strong> {topLabel(rating.better)}
 			<LevelNote result={rating} />

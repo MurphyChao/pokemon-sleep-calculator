@@ -30,7 +30,9 @@ import {
 	type RatingLevel,
 	type RatingRole,
 	ratingChoiceOf,
+	ratingHelpersOf,
 	ratingLevels,
+	maxRatingHelpers,
 } from "../core/rating";
 import { useRankTables } from "./useRankTables";
 import { entryResultKey, storedResults } from "./storedResults";
@@ -503,6 +505,23 @@ export default function App() {
 							<span className="judge-favorite-name">{t("judgeFavorite")}</span>
 							<span className="muted small">{t("judgeFavoriteHint")}</span>
 						</label>
+						<div className="check rating-level rating-helpers" role="group" aria-labelledby="rating-helpers-label">
+							<span id="rating-helpers-label">{t("ratingHelpers")}</span>
+							<div className="key-levels">
+								{Array.from({ length: maxRatingHelpers + 1 }, (_, n) => (
+									<button
+										type="button"
+										key={n}
+										className={ratingHelpersOf(options) === n ? "" : "secondary"}
+										aria-pressed={ratingHelpersOf(options) === n}
+										onClick={() => setOptions({ ...options, ratingHelpers: n })}
+									>
+										{n}
+									</button>
+								))}
+							</div>
+							<span className="muted small">{t("ratingHelpersHint")}</span>
+						</div>
 						<EventBonusSetting options={options} setOptions={setOptions} />
 							<button
 								type="button"

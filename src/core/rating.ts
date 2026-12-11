@@ -127,13 +127,38 @@ export function drawSubSkills(random: () => number, goldSlots: number): SubSkill
 	return roll;
 }
 
+/** Most teammates the "Helping Bonus teammates" setting can assume. */
+export const maxRatingHelpers = 4;
+
+/**
+ * How many teammates with Helping Bonus Rarity and Rank assume (the "Helping Bonus teammates" setting): 0–4,
+ * whole numbers; anything else gets 0. Each Pokémon is judged helping 5% faster per teammate, its own speed
+ * subskills and Helping Bonus included, up to the game's 35% cap on subskill helping speed (the yield model's
+ * helpBonusCount), so with 2 or more teammates stacked speed subskills are worth less than alone.
+ */
+export function ratingHelpersOf(options: Pick<YieldOptions, "ratingHelpers">): number {
+	const n = options.ratingHelpers;
+	return typeof n === "number" && Number.isInteger(n) && n > 0 ? Math.min(maxRatingHelpers, n) : 0;
+}
+
+/** The game's cap on helping speed from subskills: Helping Speed S/M and every Helping Bonus on the team. */
+const subSkillSpeedCap = 0.35;
+
 /**
  * What Helping Bonus adds for the rest of the team, in units of the Pokémon's own baseline value (neutral
- * nature, no subskills; that baseline is 1): the yield model only counts its own 5% faster helping, but the
- * 4 teammates also help 5% faster, i.e. 1/0.95 − 1 ≈ 5.3% more helps each. Assumes teammates produce as
- * much as this Pokémon's baseline, and ignores the 35% cap on helping speed bonuses: about +21%.
+ * nature, no subskills, with `helpers` teammates' Helping Bonus; that baseline is 1): the yield model only
+ * counts its own 5% faster helping, but the 4 teammates also help 5% faster. Assumes teammates produce as much
+ * as this Pokémon's baseline and have no speed subskills, so they already help 5% × `helpers` faster: with
+ * none, 1/0.95 − 1 ≈ 5.3% more helps each, about +21% in all; a little more with more helpers (each 5% is a
+ * bigger share of the time left), as long as the 35% cap isn't reached.
  */
-export const helpingBonusTeamValue = 4 * (1 / 0.95 - 1);
+export function helpingBonusTeamValueAt(helpers: number): number {
+	const speed = (n: number) => Math.min(subSkillSpeedCap, 0.05 * n);
+	return 4 * ((1 - speed(helpers)) / (1 - speed(helpers + 1)) - 1);
+}
+
+/** {@link helpingBonusTeamValueAt} with no other Helping Bonus on the team: about +21%. */
+export const helpingBonusTeamValue = helpingBonusTeamValueAt(0);
 
 /**
  * Random rolls (nature and 5 subskills) sampled per species to place a Pokémon among all its possible
@@ -189,6 +214,8 @@ export interface Rating {
 	allLevels?: LevelResult[];
 	/** Judged with every berry a favorite ({@link judgedStrength}). */
 	berriesAsFavorite?: boolean;
+	/** Teammates with Helping Bonus it's judged with ({@link ratingHelpersOf}), if any. */
+	helpers?: number;
 }
 
 /**
@@ -443,6 +470,10 @@ export interface RatingProblem {
 	level: RatingLevel;
 	/** Subskill slots unlocked at that level: subskills past these are ignored. */
 	slots: number;
+	/** Teammates with Helping Bonus it's judged with ({@link ratingHelpersOf}). */
+	helpers: number;
+	/** What its own Helping Bonus adds for the team, with those helpers ({@link helpingBonusTeamValueAt}). */
+	helpingBonusValue: number;
 }
 
 /** A goal's value as a function of nature and subskills, at its own combination (or `combo`). */
@@ -467,8 +498,10 @@ export function ratingProblem(
 	const base = baseSkillLevel(entry);
 	const level = ratingLevelOf(options);
 	const slots = subSkillSlotsAt(level);
+	const helpers = ratingHelpersOf(options);
+	const helpingBonusValue = helpingBonusTeamValueAt(helpers);
 	const detailAt = (skillLevel: number, nature: string, seeded: SubSkillType[], combo: IngredientType) =>
-		soloYieldDetail(build({ ...entry, ingredient: combo }, skillLevel, nature, seeded, level), options, strength);
+		soloYieldDetail(build({ ...entry, ingredient: combo }, skillLevel, nature, seeded, level), options, strength, helpers);
 	// What the main skill does doesn't depend on its level, so the role can be found at any level.
 	const role = ratingRole(pokemon.specialty, detailAt(base, "Serious", [], entry.ingredient));
 	const skillMaxed = maxesSkill(role, pokemon.specialty);
@@ -480,7 +513,7 @@ export function ratingProblem(
 	};
 	// Only an unlocked Helping Bonus counts.
 	const bonus = (subSkills: SubSkillType[]) =>
-		subSkills.slice(0, slots).includes("Helping Bonus") ? helpingBonusTeamValue : 0;
+		subSkills.slice(0, slots).includes("Helping Bonus") ? helpingBonusValue : 0;
 	const baseline = detailOf("Serious", []);
 	const skillCounts =
 		role === "hybrid" ||
@@ -500,6 +533,8 @@ export function ratingProblem(
 		strength,
 		level,
 		slots,
+		helpers,
+		helpingBonusValue,
 	};
 	const settingsKey = [base, JSON.stringify(options), JSON.stringify(strength)].join("|");
 
@@ -625,6 +660,7 @@ export function rateEntry(
 		skillMaxed: problem.skillMaxed,
 		level: problem.level,
 		...(judgesAsFavorite(options) && { berriesAsFavorite: true }),
+		...(problem.helpers > 0 && { helpers: problem.helpers }),
 	};
 }
 

@@ -874,7 +874,8 @@ img.dish-icon {
 	gap: 6px;
 }
 
-.rating-level > #rating-level-label {
+.rating-level > #rating-level-label,
+.rating-helpers > #rating-helpers-label {
 	white-space: nowrap;
 }
 

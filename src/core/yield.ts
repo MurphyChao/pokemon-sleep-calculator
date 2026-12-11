@@ -44,6 +44,12 @@ export interface YieldOptions extends EventOptions {
 	 * judgedStrength in rating.ts); false: with the favorites set. Missing (settings saved before it): true.
 	 */
 	judgeFavorite?: boolean;
+	/**
+	 * Rarity and Rank only: how many teammates (0–4) are assumed to have Helping Bonus, so each Pokémon helps
+	 * 5% faster per teammate, with its own speed subskills, its own Helping Bonus and theirs capped at 35% in
+	 * all (see ratingHelpersOf in rating.ts). Missing (settings saved before it): 0.
+	 */
+	ratingHelpers?: number;
 }
 
 export const defaultYieldOptions: YieldOptions = {

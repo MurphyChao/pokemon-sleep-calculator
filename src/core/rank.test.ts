@@ -257,6 +257,10 @@ describe("every Pokémon's berry counts as a favorite, whatever this week's favo
 		// The island bonus still counts.
 		expect(rankSettingsKey(options60, { ...rankStrengthOptions, fieldBonus: 60 })).not.toBe(rankSettingsKey(options60, rankStrengthOptions));
 	});
+	it("the Helping Bonus teammates setting gets its own tables, but at 0 uses the shipped ones", () => {
+		expect(rankSettingsKey({ ...options60, ratingHelpers: 0 }, rankStrengthOptions)).toBe(rankSettingsKey(options60, rankStrengthOptions));
+		expect(rankSettingsKey({ ...options60, ratingHelpers: 2 }, rankStrengthOptions)).not.toBe(rankSettingsKey(options60, rankStrengthOptions));
+	});
 	it("unless turned off: then the favorites set count, as in the solvers", () => {
 		const off = { ...options60, judgeFavorite: false };
 		const raichu = e("Raichu", "Adamant", ["Berry Finding S", "Helping Speed M", "Helping Speed S"]);

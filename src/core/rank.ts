@@ -37,12 +37,12 @@ import {
 	type Grade,
 	type LevelResult,
 	gradeOf,
-	helpingBonusTeamValue,
 	judgedStrength,
 	judgesAsFavorite,
 	natureClass,
 	type RatingProblem,
 	type RatingRole,
+	ratingHelpersOf,
 	ratingLevelOf,
 	ratingProblem,
 	rollSampleSize,
@@ -84,6 +84,8 @@ export function rankSettingsKey(options: YieldOptions, strength: StrengthOptions
 		strength.fieldBonus,
 		eventKey(options),
 		ratingLevelOf(options),
+		// Only when set, so the shipped tables' keys stay as they were.
+		...(ratingHelpersOf(options) > 0 ? [ratingHelpersOf(options)] : []),
 	]);
 }
 
@@ -279,7 +281,7 @@ export function rankValue(
 	const value = categoryValue(category, detail) + skillCredit(problem, category, detail);
 	// Only an unlocked Helping Bonus counts (the level judged at may not reach its slot).
 	if (!subSkills.slice(0, problem.slots).includes("Helping Bonus")) return value;
-	return value + helpingBonusTeamValue * helpingBonusBase(problem, category);
+	return value + problem.helpingBonusValue * helpingBonusBase(problem, category);
 }
 
 /**
@@ -350,6 +352,8 @@ export interface Rank {
 	allLevels?: LevelResult[];
 	/** Judged with every berry a favorite ({@link judgedStrength}). */
 	berriesAsFavorite?: boolean;
+	/** Teammates with Helping Bonus it's judged with ({@link ratingHelpersOf}), if any. */
+	helpers?: number;
 	/** For a hybrid: how its two jobs compare with standard specialists ({@link hybridSlots}). */
 	slots?: HybridSlots;
 	/** For ingredient ranks: the Pokémon's ingredient strength per day, all its ingredients together. */
@@ -551,6 +555,7 @@ export function rankEntry(
 				best: table.best,
 				level: ratingLevelOf(options),
 				...(judgesAsFavorite(options) && { berriesAsFavorite: true }),
+				...(problem.helpers > 0 && { helpers: problem.helpers }),
 			};
 		}
 	}

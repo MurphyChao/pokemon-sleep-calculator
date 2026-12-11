@@ -488,6 +488,22 @@ test("Judge berries as favorites: on by default; off, Rarity and Rank use the fa
 	await waitFor(() => expect(cell().textContent).toMatch(/^[SABCD] Top/));
 });
 
+test("Helping Bonus teammates: 0 by default; set, Rarity judges with them and says so (synced like the other settings)", async () => {
+	localStorage.setItem("pscalc.box.v1", JSON.stringify([{ ...entry("raichu", "Raichu", "AAA"), nickname: "Sparky", nature: "Adamant" }]));
+	render(<App />);
+	const box = section("Your box");
+	const group = screen.getByRole("group", { name: "Helping Bonus teammates" });
+	expect(within(group).getByRole("button", { name: "0" }).getAttribute("aria-pressed")).toBe("true");
+	const cell = () => rowOf(box, "Sparky").querySelector(".rating") as HTMLElement;
+	await waitFor(() => expect(cell().getAttribute("title")).toContain("(+21% of this"));
+	expect(cell().getAttribute("title")).not.toContain("teammates with Helping Bonus");
+	fireEvent.click(within(group).getByRole("button", { name: "3" }));
+	expect(JSON.parse(localStorage.getItem("pscalc.yieldOptions") ?? "{}").ratingHelpers).toBe(3);
+	expect(within(group).getByRole("button", { name: "3" }).getAttribute("aria-pressed")).toBe("true");
+	await waitFor(() => expect(cell().getAttribute("title")).toContain("Judged with 3 teammates with Helping Bonus"));
+	expect(cell().getAttribute("title")).toContain("(+25% of this");
+});
+
 test("the Box's Productivity / day follows Judge berries as favorites (no favorites set: on, berries count double)", async () => {
 	localStorage.setItem("pscalc.box.v1", JSON.stringify([{ ...entry("raichu", "Raichu", "AAA"), nickname: "Sparky" }]));
 	render(<App />);
