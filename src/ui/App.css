@@ -11,6 +11,9 @@
 	--highlight: #fff4d6;
 	--nature-up: #e03131;
 	--nature-down: #1c7ed6;
+	/* Chart series (cooking luck): actual, expected. */
+	--series-1: #257de0;
+	--series-2: #f47230;
 	font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 	color: var(--text);
 	background: var(--bg);
@@ -34,6 +37,8 @@
 		--highlight: #3a3220;
 		--nature-up: #ff6b6b;
 		--nature-down: #4dabf7;
+		--series-1: #338ced;
+		--series-2: #e76624;
 	}
 }
 :root[data-theme="dark"] {
@@ -49,6 +54,8 @@
 	--highlight: #3a3220;
 	--nature-up: #ff6b6b;
 	--nature-down: #4dabf7;
+	--series-1: #338ced;
+	--series-2: #e76624;
 }
 :root {
 	color-scheme: light dark;
@@ -2752,4 +2759,106 @@ button.cooking-cell.tasty {
 }
 .energy-view.stale .best-team .updating {
 	font-style: italic;
+}
+
+/* Cooking log: the week's luck (comments and chart) */
+.cooking-luck {
+	margin-top: 16px;
+	border-top: 1px solid var(--border);
+	padding-top: 12px;
+}
+.luck-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+}
+.luck-head h3 {
+	margin: 0;
+	font-size: 1rem;
+}
+.luck-head .key-levels button {
+	flex: none;
+	padding: 2px 8px;
+}
+.luck-comments {
+	list-style: none;
+	margin: 8px 0;
+	padding: 0;
+	display: grid;
+	gap: 4px;
+	font-size: 0.9rem;
+}
+.luck-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	font-size: 0.85rem;
+	color: var(--text);
+}
+.luck-legend > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.luck-plot {
+	position: relative;
+	touch-action: pan-y;
+}
+.luck-plot > svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+.luck-grid {
+	stroke: var(--border);
+	stroke-width: 1;
+}
+.luck-axis {
+	fill: var(--muted);
+	font-size: 11px;
+}
+.luck-sunday {
+	font-weight: 600;
+}
+.luck-actual {
+	stroke: var(--series-1);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.luck-expected {
+	stroke: var(--series-2);
+	stroke-width: 2;
+	stroke-dasharray: 5 4;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.luck-band {
+	fill: var(--series-2);
+	fill-opacity: 0.14;
+	stroke: none;
+}
+.luck-dot {
+	fill: var(--series-1);
+	stroke: var(--card);
+	stroke-width: 2;
+}
+.luck-crosshair {
+	stroke: var(--muted);
+	stroke-width: 1;
+}
+.luck-tooltip {
+	position: absolute;
+	top: 8px;
+	pointer-events: none;
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 6px 8px;
+	font-size: 0.82rem;
+	width: max-content;
+	max-width: calc(50% - 12px);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
 }

@@ -95,4 +95,36 @@ test("cooking log: a meal with only the cooking screen's bonus shows its chance,
 	fireEvent.click(screen.getByText("Cooking log"));
 	expect(cell("Tue", 0).textContent).toBe("25% Extra Tasty chance");
 	expect(stats()).toContain("Meals cooked0 / 21");
+	// Nothing cooked: no luck section.
+	expect(document.querySelector(".cooking-luck")).toBeNull();
+});
+
+test("cooking log: the week's luck, as comments and a chart of Extra Tasty (or its energy) against what was expected", () => {
+	// Monday to Wednesday of the week of 11/2, every meal at a 40% chance; Extra Tasty on Monday lunch only.
+	const log: Record<string, object> = {};
+	for (const day of ["2026-11-02", "2026-11-03", "2026-11-04"]) {
+		for (const meal of [0, 1, 2]) {
+			const tasty = day === "2026-11-02" && meal === 1;
+			log[`${day}/${meal}`] = { day, meal, recipeId: "fancy_apple_curry", energy: tasty ? 20000 : 10000, extraTasty: tasty, tastyBonus: 30 };
+		}
+	}
+	localStorage.setItem("pscalc.cookingLog.v1", JSON.stringify(log));
+	render(<App />);
+	fireEvent.click(screen.getByText("Cooking log"));
+	const luck = document.querySelector(".cooking-luck") as HTMLElement;
+	expect(within(luck).getByRole("heading", { name: "Luck this week" })).toBeTruthy();
+	// 1 from 9 × 40% = 3.6 expected: about 4% of weeks with these chances do worse.
+	expect(luck.textContent).toContain("Unlucky week: 1 Extra Tasty from 3.6 expected; only 4% of weeks");
+	expect(luck.textContent).toContain("7 meals in a row without Extra Tasty, and counting");
+	expect(luck.textContent).toContain("Extra Tasty added 10,000 energy, against 36,000 expected");
+	expect(within(luck).getByRole("img").getAttribute("aria-label")).toBe("Extra Tasty dishes through the week: 1, against 3.6 expected");
+	fireEvent.click(within(luck).getByRole("button", { name: "Bonus energy" }));
+	expect(within(luck).getByRole("img").getAttribute("aria-label")).toBe(
+		"Energy Extra Tasty added through the week: 10,000, against 36,000 expected",
+	);
+	// Hovering a meal (Monday lunch) shows it and the totals so far.
+	const svg = within(luck).getByRole("img");
+	svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 220, right: 640, bottom: 220, x: 0, y: 0, toJSON: () => ({}) });
+	fireEvent.pointerMove(svg, { clientX: 52 + 1.5 * (576 / 21), clientY: 100 });
+	expect((luck.querySelector(".luck-tooltip") as HTMLElement).textContent).toContain("So far: 10,000 (expected 8,000)");
 });

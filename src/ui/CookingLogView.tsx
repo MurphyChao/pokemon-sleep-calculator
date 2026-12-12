@@ -24,6 +24,7 @@ import { type RecipeType, recipes } from "../core/recipes";
 import type { CookingReading, CookingWarning } from "../ocr/cooking";
 import type { ScreenshotLang } from "../ocr/tesseract";
 import { getLang, type Key, Rich, recipeLabel, t } from "./i18n";
+import CookingLuck from "./CookingLuck";
 import DishIcon from "./DishIcon";
 import IconSelect, { type IconSelectOption } from "./IconSelect";
 import { screenshotLangs } from "./ScreenshotImport";
@@ -555,6 +556,7 @@ export default function CookingLogView() {
 						))}
 					</tbody>
 				</table>
+				<CookingLuck log={log} monday={monday} />
 			</section>
 
 			{editing && (
