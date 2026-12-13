@@ -166,3 +166,28 @@ describe("Helping Bonus", () => {
 		expect(withHelpers(at, 9).berryStrength).toBeCloseTo(at(4).berryStrength, 6);
 	});
 });
+
+describe("Good-Night Ribbon", () => {
+	const total = (y: Record<string, number>) => Object.values(y).reduce((a, b) => a + b, 0);
+
+	test("a 2,000 h ribbon makes a Chansey gather more and trigger its skill more often", () => {
+		const plain = dailyIngredientYieldDetail(entry("Chansey", 30, "AAA"));
+		const ribboned = dailyIngredientYieldDetail({ ...entry("Chansey", 30, "AAA"), ribbon: 4 });
+		expect(total(ribboned.help)).toBeGreaterThan(total(plain.help) * 1.1);
+		expect(ribboned.skillsPerDay).toBeGreaterThan(plain.skillsPerDay * 1.1);
+	});
+
+	test("an evolved Pokémon's ribbon helps only through its bag (filling up later overnight)", () => {
+		const options = { inventoryLimit: true, campTicket: false, energy: "full" as const, sleepScore: 100 };
+		const plain = dailyIngredientYieldDetail(entry("Blissey", 30, "AAA"), options);
+		const ribboned = dailyIngredientYieldDetail({ ...entry("Blissey", 30, "AAA"), ribbon: 4 }, options);
+		expect(total(ribboned.help)).toBeGreaterThan(total(plain.help));
+		expect(ribboned.skillsPerDay).toBeGreaterThanOrEqual(plain.skillsPerDay);
+		// Without the bag filling up, it makes no difference.
+		const noLimit = { ...options, inventoryLimit: false };
+		expect(dailyIngredientYieldDetail({ ...entry("Blissey", 30, "AAA"), ribbon: 4 }, noLimit).help).toEqual(
+			dailyIngredientYieldDetail(entry("Blissey", 30, "AAA"), noLimit).help,
+		);
+	});
+});
+

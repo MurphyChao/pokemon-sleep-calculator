@@ -8,6 +8,17 @@ export const subSkillLevels = ["lv10", "lv25", "lv50", "lv70", "lv80"] as const;
 export type SubSkillLevel = (typeof subSkillLevels)[number];
 
 /** A Pokémon the user owns, as entered on the Box screen. */
+/** Good-Night Ribbon levels (see {@link BoxEntry.ribbon}). */
+export type Ribbon = 1 | 2 | 3 | 4;
+export const ribbons: Ribbon[] = [1, 2, 3, 4];
+/** Hours slept with a Pokémon for each ribbon. */
+export const ribbonHours: Record<Ribbon, number> = { 1: 200, 2: 500, 3: 1000, 4: 2000 };
+
+/** A saved ribbon if it's one of the levels, else undefined (none). */
+export function ribbonOf(entry: Pick<BoxEntry, "ribbon">): Ribbon | undefined {
+	return ribbons.includes(entry.ribbon as Ribbon) ? entry.ribbon : undefined;
+}
+
 export interface BoxEntry {
 	id: string;
 	/** Optional name chosen by the user, shown instead of the generated label. */
@@ -30,6 +41,17 @@ export interface BoxEntry {
 	 * whenever it's counted as its final form ({@link evolveToFinal}). Missing: {@link defaultEvolution}.
 	 */
 	evolveTo?: string;
+	/**
+	 * Good-Night Ribbon, from the hours slept with it: 1 = 200 h, 2 = 500 h, 3 = 1,000 h, 4 = 2,000 h. Raises the
+	 * carry limit (+1, +3, +6, +8 in all), and from 500 h makes a Pokémon that can still evolve help faster
+	 * (as pokesleep-tool's model does). Missing: none.
+	 */
+	ribbon?: Ribbon;
+	/**
+	 * Kept in its current form: "Final evolution" leaves it as it is (a Chansey with a 2,000 h ribbon can
+	 * help faster than a Blissey). Rarity and Rank still judge its final form. Only for Pokémon that can evolve.
+	 */
+	keepForm?: boolean;
 	/** Set only on the solvers' level-scaled copies (never saved): the entry's real level. */
 	scaledFrom?: number;
 	/** Set only on the solvers' evolved copies (never saved): the Pokémon before evolving. */
@@ -126,12 +148,14 @@ export function maxMainSkill(box: BoxEntry[], on: boolean | undefined): BoxEntry
  * The box as the solvers see it with "final evolution": every Pokémon that can still evolve becomes its
  * final form, with the main skill level +1 per evolution (capped at the new skill's maximum), as
  * pokesleep-tool's "evolved" option does. Lines that branch (Eevee, Ralts, Slowpoke) become the form the
- * user chose, or {@link defaultEvolution}; Toxel evolves by nature. Ingredients, nature and subskills
- * stay. Returns the box itself when off.
+ * user chose, or {@link defaultEvolution}; Toxel evolves by nature. Ingredients, nature, subskills and the
+ * ribbon stay. Pokémon kept in their form ({@link BoxEntry.keepForm}) don't evolve. Returns the box itself
+ * when off.
  */
 export function evolveToFinal(box: BoxEntry[], on: boolean | undefined): BoxEntry[] {
 	if (!on) return box;
 	return box.map((e) => {
+		if (e.keepForm) return e;
 		try {
 			const iv = toPokemonIv(e);
 			// A branching line: the chosen (or default) form; one with no choice made and no default stays.
@@ -147,6 +171,44 @@ export function evolveToFinal(box: BoxEntry[], on: boolean | undefined): BoxEntr
 			return e;
 		}
 	});
+}
+
+/**
+ * The box as Rarity and Rank judge it: what the Pokémon were born with, so without ribbons (earned by sleeping
+ * with them) and every Pokémon evolved to its final form, kept forms too. Entries without either stay as they are.
+ */
+export function forRating(box: BoxEntry[]): BoxEntry[] {
+	return evolveToFinal(
+		box.map((e) => {
+			if (e.ribbon === undefined && e.keepForm === undefined) return e;
+			const { ribbon: _r, keepForm: _k, ...rest } = e;
+			return rest;
+		}),
+		true,
+	);
+}
+
+/** Whether "Final evolution" would evolve it (ignoring a kept form): it can still evolve. */
+export function canEvolve(entry: BoxEntry): boolean {
+	return !!evolveToFinal([{ ...entry, keepForm: false }], true)[0].evolvedFrom;
+}
+
+/**
+ * The helping time (seconds) of an entry as it is and, if it can evolve, as its final form, both without Helping
+ * Bonus teammates: what a ribbon's speed-up weighs against. Undefined if it can't evolve (or isn't known).
+ */
+export function formSpeeds(entry: BoxEntry): { current: number; final: number; finalName: string } | undefined {
+	try {
+		const [final] = evolveToFinal([{ ...entry, keepForm: false }], true);
+		if (!final.evolvedFrom) return undefined;
+		return {
+			current: toPokemonIv(entry).frequencyWithHelpingBonus(0),
+			final: toPokemonIv(final).frequencyWithHelpingBonus(0),
+			finalName: final.pokemonName,
+		};
+	} catch {
+		return undefined;
+	}
 }
 
 /**
@@ -190,5 +252,6 @@ export function toPokemonIv(entry: BoxEntry): PokemonIv {
 		ingredient: entry.ingredient,
 		nature: new Nature(entry.nature, isMinted(entry)),
 		subSkills: new SubSkillList(subSkills),
+		ribbon: ribbonOf(entry) ?? 0,
 	});
 }

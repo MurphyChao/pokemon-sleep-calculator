@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { type BoxEntry, canMint, evolveToFinal, isMinted, maxMainSkill, maxSubSkillSeeds, scaleLevels } from "../core/box";
+import { type BoxEntry, canMint, evolveToFinal, forRating, isMinted, maxMainSkill, maxSubSkillSeeds, scaleLevels } from "../core/box";
 import { eventDishMultiplier, eventKey, eventPotMultiplier } from "../core/event";
 import { type EnergyTabInput, energyTabKey, energyYields, soloDetails } from "../core/energyTab";
 import { useEnergyWarmup } from "./useEnergyWarmup";
@@ -169,9 +169,10 @@ export default function App() {
 	/** Box tab only (benches show the rank): each Pokémon's rarity among rolls of its species. */
 	/**
 	 * Rarity and rank always judge a Pokémon as its final form (and with Sub Skill Seeds, which they apply
-	 * themselves), whatever the Final evolution option, so they say how good it can become.
+	 * themselves), whatever the Final evolution option or a kept form, so they say how good it can become; and
+	 * without its Good-Night Ribbon, which is earned by sleeping with it, not born with it.
 	 */
-	const ratedBox = useMemo(() => evolveToFinal(mathBox, true), [mathBox]);
+	const ratedBox = useMemo(() => forRating(mathBox), [mathBox]);
 	/**
 	 * Rarity and Rank are judged at the chosen level, or with "Best" at each of Lv60, 70 and 80, showing the best
 	 * (see bestAcrossLevels). Each level has its own ratings and rank tables, worked out only while in use.

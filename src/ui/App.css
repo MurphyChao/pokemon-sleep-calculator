@@ -552,6 +552,17 @@ img.mint-icon {
 	gap: 4px 6px;
 	margin-top: 8px;
 }
+/* "Keep as Chansey": a whole row of the form, the checkbox inline with its hint, the helping times below. */
+.form-grid label.keep-form {
+	grid-column: 1 / -1;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+}
+.keep-form .keep-form-speeds {
+	flex-basis: 100%;
+}
 /* With "Best" chosen: the level a Rarity or Rank is from, when it isn't Lv60. */
 .level-note {
 	color: var(--accent);
@@ -2068,6 +2079,26 @@ img.dish-icon {
 		width: 100%;
 		min-width: 0;
 		box-sizing: border-box;
+	}
+	/* The Good-Night Ribbon after the nickname, its label beside it and without the explanation; then "Keep as". */
+	.modal .form-grid > .ribbon-field {
+		grid-column: 1 / -1;
+		order: 6;
+		flex-direction: row;
+		align-items: center;
+		gap: 6px;
+	}
+	.modal .form-grid > .ribbon-field > .field-text {
+		flex: none;
+	}
+	.modal .form-grid > .ribbon-field > .muted.small {
+		display: none;
+	}
+	.modal .form-grid > .keep-form {
+		order: 7;
+	}
+	.modal .form-grid input[type="checkbox"] {
+		width: auto;
 	}
 	/* Short "Main skill level"; the nickname's label beside its field. */
 	.modal .form-grid .label-long {

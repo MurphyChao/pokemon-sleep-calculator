@@ -1,5 +1,18 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { type BoxEntry, canMint, defaultEvolution, evolutionChoices, finalFormOf, isMinted } from "../core/box";
+import {
+	type BoxEntry,
+	canEvolve,
+	canMint,
+	defaultEvolution,
+	evolutionChoices,
+	finalFormOf,
+	formSpeeds,
+	isMinted,
+	type Ribbon,
+	ribbonHours,
+	ribbonOf,
+	ribbons,
+} from "../core/box";
 import { type Rating, type RatingRole, ratingRole } from "../core/rating";
 import type { YieldDetail } from "../core/yield";
 import pokemons, {
@@ -217,7 +230,14 @@ export default function BoxView(props: {
 	const save = () => {
 		if (!validName) return;
 		// The mint is kept only on a nature it can be used on (not after switching to a neutral one).
-		const saved = { ...draft, skillLevel, mint: isMinted(draft) || undefined };
+		// Likewise the ribbon only at a known level, and a kept form only on a Pokémon that can evolve.
+		const saved = {
+			...draft,
+			skillLevel,
+			mint: isMinted(draft) || undefined,
+			ribbon: ribbonOf(draft),
+			keepForm: (draft.keepForm && canEvolve(draft)) || undefined,
+		};
 		if (isEditing) {
 			setBox(box.map((e) => (e.id === draft.id ? saved : e)));
 		} else {
@@ -401,6 +421,22 @@ export default function BoxView(props: {
 										<span className="muted small">{t("evolvesIntoHint")}</span>
 									</label>
 								)}
+								<label className="ribbon-field">
+									<span className="field-text">{t("ribbon")}</span>
+									<select
+										value={ribbonOf(draft) ?? 0}
+										onChange={(e) => setDraft({ ...draft, ribbon: (Number(e.target.value) || undefined) as Ribbon | undefined })}
+									>
+										<option value={0}>{t("ribbonNone")}</option>
+										{ribbons.map((r) => (
+											<option key={r} value={r}>
+												{t("ribbonHours", { h: ribbonHours[r].toLocaleString() })}
+											</option>
+										))}
+									</select>
+									<span className="muted small">{t("ribbonHint")}</span>
+								</label>
+								{validName && <KeepForm draft={draft} setDraft={setDraft} />}
 							</div>
 							<div className="subskill-field">
 								<span className="field-label">{t("natureField")}</span>
@@ -561,7 +597,14 @@ export default function BoxView(props: {
 												pokemonLabel(e.pokemonName)
 											)}
 											{duplicateNumber(labels.get(e.id)) && <span className="tag">{duplicateNumber(labels.get(e.id))}</span>}
-											{evolutionChoices(e).length > 0 ? (
+											{ribbonOf(e) && (
+												<div className="muted small ribbon-tag">{t("ribbonHours", { h: ribbonHours[ribbonOf(e) as Ribbon].toLocaleString() })}</div>
+											)}
+											{e.keepForm ? (
+												<div className="muted small" title={t("keepFormTitle")}>
+													{t("keptForm")}
+												</div>
+											) : evolutionChoices(e).length > 0 ? (
 												// A branching line: what it's counted as when evolved, a tap away from changing it.
 												<div className="muted small">
 													<button
@@ -814,4 +857,34 @@ function YieldSummary(props: { detail: YieldDetail | undefined; pokemonName: str
 /** "#2" if the label was numbered because of an identical entry, otherwise undefined. */
 function duplicateNumber(label: string | undefined): string | undefined {
 	return label?.match(/ (#\d+)$/)?.[1];
+}
+
+/** m:ss of a helping time in seconds. */
+function minutes(seconds: number): string {
+	const s = Math.round(seconds);
+	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/**
+ * "Keep as Chansey": for a Pokémon that can evolve, so Final evolution leaves it as it is. With a ribbon that
+ * speeds it up, both forms' helping times, to weigh against the evolved form's bigger bag and skill level.
+ */
+function KeepForm(props: { draft: BoxEntry; setDraft: (e: BoxEntry) => void }) {
+	const { draft, setDraft } = props;
+	const speeds = formSpeeds(draft);
+	if (!speeds) return null;
+	const name = pokemonLabel(draft.pokemonName);
+	const final = pokemonLabel(speeds.finalName);
+	return (
+		<label className="check keep-form">
+			<input type="checkbox" checked={!!draft.keepForm} onChange={(e) => setDraft({ ...draft, keepForm: e.target.checked })} />
+			{t("keepForm", { name })}
+			<span className="muted small">{t("keepFormHint", { final })}</span>
+			{(ribbonOf(draft) ?? 0) >= 2 && (
+				<span className="muted small keep-form-speeds">
+					{t("keepFormSpeeds", { a: minutes(speeds.current), name, b: minutes(speeds.final), final })}
+				</span>
+			)}
+		</label>
+	);
 }

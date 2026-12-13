@@ -1,4 +1,4 @@
-import { type BoxEntry, canMint, effectiveNature, evolutionChoices, evolveToFinal, isMinted, maxMainSkill, maxSubSkillSeeds, nextSubSkill, scaleLevels, toPokemonIv } from "./box";
+import { type BoxEntry, canEvolve, canMint, effectiveNature, evolutionChoices, evolveToFinal, formSpeeds, forRating, isMinted, maxMainSkill, maxSubSkillSeeds, nextSubSkill, scaleLevels, toPokemonIv } from "./box";
 import { rateEntry } from "./rating";
 
 const e = (pokemonName: string, extra: Partial<BoxEntry> = {}): BoxEntry => ({
@@ -151,3 +151,48 @@ describe("Neutralizing Mint", () => {
 		expect(rateEntry(pupitar("Adamant")).better).not.toBe(neutral.better);
 	});
 });
+
+describe("Good-Night Ribbon", () => {
+	it("raises the carry limit by 1, 3, 6 and 8", () => {
+		const base = toPokemonIv(e("Blissey")).carryLimit;
+		expect([1, 2, 3, 4].map((r) => toPokemonIv(e("Blissey", { ribbon: r as 1 })).carryLimit - base)).toEqual([1, 3, 6, 8]);
+	});
+
+	it("speeds up only a Pokémon that can still evolve, from 500 h", () => {
+		const speed = (name: string, ribbon?: 1 | 2 | 3 | 4) => toPokemonIv(e(name, { ribbon })).frequencyWithHelpingBonus(0);
+		expect(speed("Chansey", 1)).toBe(speed("Chansey"));
+		expect(speed("Chansey", 4) / speed("Chansey")).toBeCloseTo(0.88, 2);
+		expect(speed("Pichu", 4) / speed("Pichu")).toBeCloseTo(0.75, 2);
+		expect(speed("Blissey", 4)).toBe(speed("Blissey"));
+	});
+
+	it("ignores a level it doesn't know", () => {
+		expect(toPokemonIv(e("Chansey", { ribbon: 7 as 1 })).ribbon).toBe(0);
+	});
+
+	it("leaves a 2,000 h Chansey faster than a Blissey", () => {
+		const speeds = formSpeeds(e("Chansey", { ribbon: 4 }));
+		expect(speeds?.finalName).toBe("Blissey");
+		expect(speeds && speeds.current < speeds.final).toBe(true);
+		expect(formSpeeds(e("Blissey"))).toBeUndefined();
+	});
+});
+
+describe("kept forms", () => {
+	it("aren't evolved by Final evolution", () => {
+		const box = [e("Chansey", { keepForm: true, ribbon: 4 }), e("Bulbasaur")];
+		expect(evolveToFinal(box, true).map((x) => x.pokemonName)).toEqual(["Chansey", "Venusaur"]);
+		expect(canEvolve(box[0])).toBe(true);
+		expect(canEvolve(e("Blissey"))).toBe(false);
+	});
+
+	it("are judged by Rarity and Rank as the final form, without the ribbon", () => {
+		const [rated] = forRating([e("Chansey", { keepForm: true, ribbon: 4 })]);
+		expect(rated.pokemonName).toBe("Blissey");
+		expect(rated.ribbon).toBeUndefined();
+		expect(rated.keepForm).toBeUndefined();
+		const plain = [e("Bulbasaur")];
+		expect(forRating(plain)[0]).toEqual(evolveToFinal(plain, true)[0]);
+	});
+});
+
