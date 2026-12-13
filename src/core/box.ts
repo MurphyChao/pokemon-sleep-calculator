@@ -48,8 +48,9 @@ export interface BoxEntry {
 	 */
 	ribbon?: Ribbon;
 	/**
-	 * Kept in its current form: "Final evolution" leaves it as it is (a Chansey with a 2,000 h ribbon can
-	 * help faster than a Blissey). Rarity and Rank still judge its final form. Only for Pokémon that can evolve.
+	 * Kept in its current form: "Final evolution" leaves it as it is (a Chansey with a 2,000 h ribbon helps
+	 * faster than a Blissey). Rarity and Rank still judge its final form. Only saved where it's offered,
+	 * {@link keepFormHelpsFaster}.
 	 */
 	keepForm?: boolean;
 	/** Set only on the solvers' level-scaled copies (never saved): the entry's real level. */
@@ -188,10 +189,6 @@ export function forRating(box: BoxEntry[]): BoxEntry[] {
 	);
 }
 
-/** Whether "Final evolution" would evolve it (ignoring a kept form): it can still evolve. */
-export function canEvolve(entry: BoxEntry): boolean {
-	return !!evolveToFinal([{ ...entry, keepForm: false }], true)[0].evolvedFrom;
-}
 
 /**
  * The helping time (seconds) of an entry as it is and, if it can evolve, as its final form, both without Helping
@@ -209,6 +206,16 @@ export function formSpeeds(entry: BoxEntry): { current: number; final: number; f
 	} catch {
 		return undefined;
 	}
+}
+
+/**
+ * Whether keeping it in its form is worth offering: its ribbon makes it help faster than its final form would
+ * (a 2,000 h Chansey than a Blissey). True for only a few lines (Onix, Chansey, Murkrow, Slakoth's); evolving
+ * is better for the rest.
+ */
+export function keepFormHelpsFaster(entry: BoxEntry): boolean {
+	const speeds = formSpeeds(entry);
+	return !!speeds && speeds.current < speeds.final;
 }
 
 /**

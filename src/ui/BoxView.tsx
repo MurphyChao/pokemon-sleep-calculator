@@ -1,13 +1,13 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
 	type BoxEntry,
-	canEvolve,
 	canMint,
 	defaultEvolution,
 	evolutionChoices,
 	finalFormOf,
 	formSpeeds,
 	isMinted,
+	keepFormHelpsFaster,
 	type Ribbon,
 	ribbonHours,
 	ribbonOf,
@@ -230,13 +230,13 @@ export default function BoxView(props: {
 	const save = () => {
 		if (!validName) return;
 		// The mint is kept only on a nature it can be used on (not after switching to a neutral one).
-		// Likewise the ribbon only at a known level, and a kept form only on a Pokémon that can evolve.
+		// Likewise the ribbon only at a known level, and a kept form only where it's offered (helps faster).
 		const saved = {
 			...draft,
 			skillLevel,
 			mint: isMinted(draft) || undefined,
 			ribbon: ribbonOf(draft),
-			keepForm: (draft.keepForm && canEvolve(draft)) || undefined,
+			keepForm: (draft.keepForm && keepFormHelpsFaster(draft)) || undefined,
 		};
 		if (isEditing) {
 			setBox(box.map((e) => (e.id === draft.id ? saved : e)));
@@ -866,13 +866,13 @@ function minutes(seconds: number): string {
 }
 
 /**
- * "Keep as Chansey": for a Pokémon that can evolve, so Final evolution leaves it as it is. With a ribbon that
- * speeds it up, both forms' helping times, to weigh against the evolved form's bigger bag and skill level.
+ * "Keep as Chansey", so Final evolution leaves it as it is: offered only when its ribbon makes it help faster
+ * than its final form, with both helping times to weigh against the evolved form's bigger bag and skill level.
  */
 function KeepForm(props: { draft: BoxEntry; setDraft: (e: BoxEntry) => void }) {
 	const { draft, setDraft } = props;
 	const speeds = formSpeeds(draft);
-	if (!speeds) return null;
+	if (!speeds || speeds.current >= speeds.final) return null;
 	const name = pokemonLabel(draft.pokemonName);
 	const final = pokemonLabel(speeds.finalName);
 	return (
@@ -880,11 +880,9 @@ function KeepForm(props: { draft: BoxEntry; setDraft: (e: BoxEntry) => void }) {
 			<input type="checkbox" checked={!!draft.keepForm} onChange={(e) => setDraft({ ...draft, keepForm: e.target.checked })} />
 			{t("keepForm", { name })}
 			<span className="muted small">{t("keepFormHint", { final })}</span>
-			{(ribbonOf(draft) ?? 0) >= 2 && (
-				<span className="muted small keep-form-speeds">
-					{t("keepFormSpeeds", { a: minutes(speeds.current), name, b: minutes(speeds.final), final })}
-				</span>
-			)}
+			<span className="muted small keep-form-speeds">
+				{t("keepFormSpeeds", { a: minutes(speeds.current), name, b: minutes(speeds.final), final })}
+			</span>
 		</label>
 	);
 }

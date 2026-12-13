@@ -82,8 +82,10 @@ test("saves a Good-Night Ribbon, and can keep a Pokémon from evolving with both
 	fireEvent.click(screen.getByText("+ Add Pokémon"));
 	const dialog = within(screen.getByRole("dialog", { name: "Add Pokémon" }));
 	fireEvent.change(dialog.getByPlaceholderText("Type to search"), { target: { value: "Chansey" } });
-	// No times shown until the ribbon speeds it up (from 500 h).
-	expect(dialog.queryByText(/Helps every/)).toBeNull();
+	// Not offered until the ribbon makes it faster than a Blissey (at 2,000 h).
+	expect(dialog.queryByLabelText(/Keep as/)).toBeNull();
+	fireEvent.change(dialog.getByLabelText(/Good-Night Ribbon/), { target: { value: "2" } });
+	expect(dialog.queryByLabelText(/Keep as/)).toBeNull();
 	fireEvent.change(dialog.getByLabelText(/Good-Night Ribbon/), { target: { value: "4" } });
 	expect(dialog.getByText(/Helps every \d+:\d\d as Chansey, every \d+:\d\d as Blissey/)).toBeTruthy();
 	fireEvent.click(dialog.getByLabelText(/Keep as Chansey/));
@@ -94,12 +96,15 @@ test("saves a Good-Night Ribbon, and can keep a Pokémon from evolving with both
 	expect(screen.getByText("kept in this form")).toBeTruthy();
 });
 
-test("doesn't offer to keep the form of a Pokémon that can't evolve", () => {
+test("doesn't offer to keep the form of a Pokémon that's better evolved, or can't evolve", () => {
 	render(<App />);
 	fireEvent.click(screen.getByText("+ Add Pokémon"));
 	const dialog = within(screen.getByRole("dialog", { name: "Add Pokémon" }));
-	fireEvent.change(dialog.getByPlaceholderText("Type to search"), { target: { value: "Blissey" } });
-	expect(dialog.queryByLabelText(/Keep as/)).toBeNull();
+	for (const name of ["Bulbasaur", "Blissey"]) {
+		fireEvent.change(dialog.getByPlaceholderText("Type to search"), { target: { value: name } });
+		fireEvent.change(dialog.getByLabelText(/Good-Night Ribbon/), { target: { value: "4" } });
+		expect(dialog.queryByLabelText(/Keep as/)).toBeNull();
+	}
 });
 
 test("adds a Pokémon from the pop-up the Add Pokémon button opens", () => {

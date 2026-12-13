@@ -1,4 +1,4 @@
-import { type BoxEntry, canEvolve, canMint, effectiveNature, evolutionChoices, evolveToFinal, formSpeeds, forRating, isMinted, maxMainSkill, maxSubSkillSeeds, nextSubSkill, scaleLevels, toPokemonIv } from "./box";
+import { type BoxEntry, canMint, effectiveNature, evolutionChoices, evolveToFinal, formSpeeds, forRating, isMinted, keepFormHelpsFaster, maxMainSkill, maxSubSkillSeeds, nextSubSkill, scaleLevels, toPokemonIv } from "./box";
 import { rateEntry } from "./rating";
 
 const e = (pokemonName: string, extra: Partial<BoxEntry> = {}): BoxEntry => ({
@@ -182,8 +182,15 @@ describe("kept forms", () => {
 	it("aren't evolved by Final evolution", () => {
 		const box = [e("Chansey", { keepForm: true, ribbon: 4 }), e("Bulbasaur")];
 		expect(evolveToFinal(box, true).map((x) => x.pokemonName)).toEqual(["Chansey", "Venusaur"]);
-		expect(canEvolve(box[0])).toBe(true);
-		expect(canEvolve(e("Blissey"))).toBe(false);
+	});
+
+	it("are worth keeping only when the ribbon makes them help faster than the final form", () => {
+		expect(keepFormHelpsFaster(e("Chansey", { ribbon: 4 }))).toBe(true);
+		expect(keepFormHelpsFaster(e("Chansey", { ribbon: 2 }))).toBe(false);
+		expect(keepFormHelpsFaster(e("Chansey"))).toBe(false);
+		expect(keepFormHelpsFaster(e("Vigoroth", { ribbon: 2 }))).toBe(true);
+		expect(keepFormHelpsFaster(e("Bulbasaur", { ribbon: 4 }))).toBe(false);
+		expect(keepFormHelpsFaster(e("Blissey", { ribbon: 4 }))).toBe(false);
 	});
 
 	it("are judged by Rarity and Rank as the final form, without the ribbon", () => {
