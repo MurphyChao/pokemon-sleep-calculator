@@ -248,9 +248,14 @@ function findBanner(img: RgbaImage): Band | undefined {
 }
 
 /** Heights (px) the energy number is read at. */
-const energyTextHeights = [18, 20, 22];
+const energyTextHeights = [18, 20, 22, 26, 30];
 
-async function readResult(img: RgbaImage, banner: Band, reader: TextReader): Promise<CookingReading> {
+async function readResult(
+	img: RgbaImage,
+	banner: Band,
+	reader: TextReader,
+	digitReader: () => Promise<TextReader>,
+): Promise<CookingReading> {
 	const W = img.width;
 	const warnings: CookingWarning[] = [];
 	const raw: Record<string, string> = {};
@@ -278,10 +283,12 @@ async function readResult(img: RgbaImage, banner: Band, reader: TextReader): Pro
 	let pink = false;
 	if (number) {
 		const rect = { x: W * 0.05, y: number.top - 2, width: W * 0.9, height: number.bottom - number.top + 4 };
-		// Tesseract reads this font best with digits about 20 px tall, and sometimes drops a leading "1" at
-		// other sizes: read at three sizes, drop readings the dish can't have, and go with the majority.
+		// Read with the digit reader (Tesseract's English model: the Chinese one often drops leading digits of a
+		// clean mask). It sometimes drops a digit at one size or another (a leading "1", or "11" read as one "1"):
+		// read at several sizes, drop readings the dish can't have, and go with the majority.
 		const texts: string[] = [];
-		for (const height of energyTextHeights) texts.push(await reader.read(maskText(img, rect, isAccent, height), { chars: "0123456789," }));
+		const digits = await digitReader();
+		for (const height of energyTextHeights) texts.push(await digits.read(maskText(img, rect, isAccent, height), { chars: "0123456789," }));
 		raw.energy = texts.join(" | ");
 		const [min, max] = recipeId ? energyRange(recipeId, tag) : [0, Number.POSITIVE_INFINITY];
 		const agreed = agreedValue(texts.map(parseEnergy).map((v) => (v !== undefined && v >= min && v <= max ? v : undefined)));
@@ -465,9 +472,9 @@ function boundingBox(img: RgbaImage, rect: Rect, test: ColorTest): Rect | undefi
 
 /**
  * Reads a cooking result screenshot or a pot screenshot (told apart by the result's dish name banner and the
- * pot screen's two big buttons). `digitReader`: a reader for the pot screen's small bonus digits (Tesseract's
- * English model reads them far better than the Chinese or Japanese one); asked for only when needed. Defaults
- * to `reader`.
+ * pot screen's two big buttons). `digitReader`: a reader for numbers, the result's energy and the pot screen's
+ * bonus (Tesseract's English model reads digits far better than the Chinese or Japanese one); asked for only
+ * when needed. Defaults to `reader`.
  */
 export async function readCookingScreenshot(
 	img: RgbaImage,
@@ -475,7 +482,7 @@ export async function readCookingScreenshot(
 	digitReader: () => Promise<TextReader> = async () => reader,
 ): Promise<CookingReading> {
 	const banner = findBanner(img);
-	if (banner) return readResult(img, banner, reader);
+	if (banner) return readResult(img, banner, reader, digitReader);
 	if (isPotScreen(img)) return readPot(img, reader, digitReader, {});
 	return { kind: "unknown", warnings: ["layout"], raw: {} };
 }

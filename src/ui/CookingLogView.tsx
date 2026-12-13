@@ -171,8 +171,8 @@ function CookingImport(props: { log: CookingLog; save: (records: CookingRecord[]
 	const { log, save, onSaved } = props;
 	const [lang, setLang] = useStoredState<ScreenshotLang>("pscalc.screenshotLang", getLang());
 	const { getEngine, loading } = useOcrEngine(lang);
-	// The cooking screen's small bonus digits are read with the English model, whatever the game's language
-	// (it reads them far better); loaded only when a screenshot has a bonus to read.
+	// Numbers (the dish's energy, the pot screen's bonus) are read with the English model, whatever the game's
+	// language: it reads digits far better. Loaded only when a screenshot has a number to read.
 	const digits = useOcrEngine("en");
 	const [items, setItems] = useState<CookingItem[]>([]);
 	const [dragging, setDragging] = useState(false);

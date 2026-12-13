@@ -75,5 +75,128 @@
 		"extraTasty": false,
 		"takenAt": "2026-11-27T11:27:54",
 		"note": "Leading \"10\" still fading in."
+	},
+	{
+		"file": "album-2026-11-13T20-10-15.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "apple_acid_yogurt_dressed_salad",
+		"energy": 120774,
+		"extraTasty": false,
+		"takenAt": "2026-11-13T20:10:15",
+		"note": "Last two digits still fading in."
+	},
+	{
+		"file": "album-2026-11-22T12-07-07.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "bounce_curry_udon",
+		"energy": 472214,
+		"extraTasty": true,
+		"takenAt": "2026-11-22T12:07:07",
+		"note": "Digits fading in, some nearly white."
+	},
+	{
+		"file": "album-2026-12-01T22-30-12.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 70211,
+		"extraTasty": false,
+		"takenAt": "2026-12-01T22:30:12",
+		"note": "Leading \"0\" fading in: read as 79,211 with the Chinese model."
+	},
+	{
+		"file": "album-2026-12-04T09-46-28.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 71659,
+		"extraTasty": false,
+		"takenAt": "2026-12-04T09:46:28",
+		"note": "\",65\" fading in."
+	},
+	{
+		"file": "album-2026-12-04T18-48-34.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 71484,
+		"extraTasty": false,
+		"takenAt": "2026-12-04T18:48:34",
+		"note": "Clean mask; the Chinese model dropped the leading \"71\"."
+	},
+	{
+		"file": "album-2026-12-05T11-35-06_650000.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 70561,
+		"extraTasty": false,
+		"takenAt": "2026-12-05T11:35:06",
+		"note": "Sent through a chat app (589 px wide)."
+	},
+	{
+		"file": "album-2026-12-05T11-35-06_705000.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 70211,
+		"extraTasty": false,
+		"takenAt": "2026-12-05T11:35:06",
+		"note": "Sent through a chat app: \"11\" merges into one \"1\" at small sizes.",
+		"warnings": [
+			"energy"
+		]
+	},
+	{
+		"file": "album-2026-12-07T12-05-54.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 71595,
+		"extraTasty": false,
+		"takenAt": "2026-12-07T12:05:54",
+		"note": "Leading \"7\" fading in."
+	},
+	{
+		"file": "album-2026-12-09T07-56-05.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 73473,
+		"extraTasty": false,
+		"takenAt": "2026-12-09T07:56:05",
+		"note": "\"4\" fading in."
+	},
+	{
+		"file": "album-2026-12-09T17-24-33.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 74814,
+		"extraTasty": false,
+		"takenAt": "2026-12-09T17:24:33",
+		"note": "Clean mask; the Chinese model dropped the leading \"7\"."
+	},
+	{
+		"file": "album-2026-12-11T17-38-28.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 75249,
+		"extraTasty": false,
+		"takenAt": "2026-12-11T17:38:28",
+		"note": "Clean mask; the Chinese model dropped the leading \"7\"."
+	},
+	{
+		"file": "album-2026-12-11T22-08-25.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "flower_gift_macarons",
+		"energy": 75374,
+		"extraTasty": false,
+		"takenAt": "2026-12-11T22:08:25",
+		"note": "\"74\" fading in."
 	}
 ]
