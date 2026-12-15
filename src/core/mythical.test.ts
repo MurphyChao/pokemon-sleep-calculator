@@ -26,10 +26,11 @@ describe("mythical Pokémon's own ingredients", () => {
 		expect(mythIngredientChoices("Pikachu")).toEqual([]);
 	});
 
-	test("a missing or impossible pick falls back to the slot's first choice", () => {
+	test("a missing or impossible pick falls back to the species' usual one, else the slot's first choice", () => {
 		const first = mythIngredientChoices("Mew").map((s) => s[0].name);
-		expect(mythIngredientsOf(mew())).toEqual(first);
-		expect(mythIngredientsOf(mew({ mythIngredients: ["tail", "soy", "tail"] }))).toEqual([first[0], "soy", "tail"]);
+		expect(mythIngredientsOf(mew())).toEqual(["egg", "herb", first[2]]);
+		expect(mythIngredientsOf(mew({ mythIngredients: ["tail", "soy", "tail"] }))).toEqual(["egg", "soy", "tail"]);
+		expect(mythIngredientsOf({ pokemonName: "Darkrai" })).toEqual(["sausage", ...mythIngredientChoices("Darkrai").slice(1).map((s) => s[0].name)]);
 	});
 
 	test("Mew gathers the ingredients picked, in each slot's amounts", () => {

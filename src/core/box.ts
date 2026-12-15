@@ -278,10 +278,16 @@ export function mythIngredientChoices(pokemonName: string): { name: IngredientNa
 	return (["c1", "c2", "c3"] as const).map((c) => mythIng.filter((m) => m[c] > 0).map((m) => ({ name: m.name, count: m[c] })));
 }
 
-/** A mythical Pokémon's ingredient in each slot: the saved one if it can be there, else the slot's first choice. */
+/**
+ * A mythical Pokémon's ingredient in each slot: the saved one if it can be there, else the species' usual one
+ * (Mew: Fancy Egg, Fiery Herb; Darkrai: Bean Sausage, as pokesleep-tool has them), else the slot's first choice.
+ */
 export function mythIngredientsOf(entry: Pick<BoxEntry, "pokemonName" | "mythIngredients">): IngredientName[] {
+	const p = pokemonByName.get(entry.pokemonName);
+	const usual = [p?.ing1?.name, p?.ing2?.name, p?.ing3?.name];
 	return mythIngredientChoices(entry.pokemonName).map(
-		(choices, i) => choices.find((c) => c.name === entry.mythIngredients?.[i])?.name ?? choices[0].name,
+		(choices, i) =>
+			(choices.find((c) => c.name === entry.mythIngredients?.[i]) ?? choices.find((c) => c.name === usual[i]) ?? choices[0]).name,
 	);
 }
 

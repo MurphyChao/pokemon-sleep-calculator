@@ -287,6 +287,8 @@ const en = {
 	warnSkillLevel: "Main skill level not recognized.",
 	warnNature: "Nature not recognized.",
 	warnIngredients: "Ingredients not recognized: pick them below.",
+	warnLv1Ingredient: "The Lv1 ingredient is behind the name card: check it below (scroll up a little before the screenshot to show it).",
+	warnVersatileSkill: "Learned skill not recognized: pick it below.",
 	warnIngredientsSeen: "Ingredients: pick the combination below (the screenshot shows {lv30} at Lv30 and {lv60} at Lv60).",
 	warnSubskill: "{lv} subskill not recognized.",
 
@@ -769,6 +771,8 @@ const zh: Record<Key, string> = {
 	warnSkillLevel: "無法辨識主技能等級。",
 	warnNature: "無法辨識性格。",
 	warnIngredients: "無法辨識食材：請在下方選擇。",
+	warnLv1Ingredient: "Lv1 的食材被名稱卡片擋住了：請在下方確認（截圖前稍微往上捲動就能看到）。",
+	warnVersatileSkill: "無法辨識學會的技能：請在下方選擇。",
 	warnIngredientsSeen: "食材：請在下方選擇組合（截圖中 Lv30 是{lv30}，Lv60 是{lv60}）。",
 	warnSubskill: "無法辨識 {lv} 的副技能。",
 
@@ -1244,6 +1248,8 @@ const ja: Record<Key, string> = {
 	warnSkillLevel: "メインスキルのレベルを認識できませんでした。",
 	warnNature: "せいかくを認識できませんでした。",
 	warnIngredients: "食材を認識できませんでした：下で選んでください。",
+	warnLv1Ingredient: "Lv1の食材が名前のカードに隠れています：下で確認してください（スクリーンショットの前に少し上にスクロールすると見えます）。",
+	warnVersatileSkill: "覚えたスキルを認識できませんでした：下で選んでください。",
 	warnIngredientsSeen: "食材：下で組み合わせを選んでください（スクリーンショットではLv30が{lv30}、Lv60が{lv60}）。",
 	warnSubskill: "{lv}のサブスキルを認識できませんでした。",
 

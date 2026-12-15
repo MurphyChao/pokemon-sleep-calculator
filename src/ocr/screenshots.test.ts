@@ -96,13 +96,19 @@ describe.skipIf(available.length === 0)("screenshot importer", () => {
 				subSkills: entry.subSkills,
 				ingredient: entry.ingredient,
 				...(entry.mint && { mint: true }),
+				...(entry.mythIngredients && { mythIngredients: entry.mythIngredients }),
+				...(entry.versatileSkill && { versatileSkill: entry.versatileSkill }),
 			};
-			const { file, lang, formsShareName, ...fields } = want as typeof want & { formsShareName?: string[] };
+			const { file, lang, formsShareName, warnings = [], ...fields } = want as typeof want & {
+				formsShareName?: string[];
+				warnings?: string[];
+			};
 			if (process.env.OCR_DEBUG) console.log(want.file, reading.warnings, JSON.stringify(reading.raw), reading.ingredientIcons);
 			expect(got, JSON.stringify(reading.raw)).toEqual(fields);
-			// A form we can't tell apart must be flagged for review, and nothing else.
+			// A form we can't tell apart must be flagged for review, and nothing else (but what's expected, such as
+			// a mythical Pokémon's Lv1 ingredient behind the name card).
 			const pumpkabooLike = formsShareName && reading.warnings.includes("form");
-			expect(reading.warnings.filter((w) => !(pumpkabooLike && w === "form"))).toEqual([]);
+			expect(reading.warnings.filter((w) => !(pumpkabooLike && w === "form"))).toEqual(warnings);
 		});
 	}
 });

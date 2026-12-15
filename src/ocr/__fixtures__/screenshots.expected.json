@@ -169,5 +169,103 @@
 		},
 		"ingredient": "AAA",
 		"mint": true
+	},
+	{
+		"file": "IMG_9457.PNG",
+		"lang": "zh-TW",
+		"pokemonName": "Mew",
+		"level": 35,
+		"skillLevel": 1,
+		"nature": "Quirky",
+		"subSkills": {
+			"lv10": "Helping Speed S",
+			"lv25": "Ingredient Finder M",
+			"lv50": "Helping Speed M",
+			"lv70": null,
+			"lv80": null
+		},
+		"ingredient": "AAA",
+		"mythIngredients": [
+			"egg",
+			"herb",
+			"leek"
+		],
+		"versatileSkill": "Metronome",
+		"warnings": [
+			"lv1Ingredient"
+		]
+	},
+	{
+		"file": "IMG_9458.PNG",
+		"lang": "zh-TW",
+		"pokemonName": "Mew",
+		"level": 35,
+		"skillLevel": 1,
+		"nature": "Serious",
+		"subSkills": {
+			"lv10": "Helping Speed S",
+			"lv25": "Ingredient Finder M",
+			"lv50": "Helping Speed M",
+			"lv70": null,
+			"lv80": null
+		},
+		"ingredient": "AAA",
+		"mythIngredients": [
+			"egg",
+			"herb",
+			"leek"
+		],
+		"versatileSkill": "Metronome",
+		"warnings": [
+			"nature"
+		]
+	},
+	{
+		"file": "IMG_9459.PNG",
+		"lang": "zh-TW",
+		"pokemonName": "Darkrai",
+		"level": 27,
+		"skillLevel": 1,
+		"nature": "Serious",
+		"subSkills": {
+			"lv10": "Helping Bonus",
+			"lv25": "Skill Trigger M",
+			"lv50": "Berry Finding S",
+			"lv70": null,
+			"lv80": null
+		},
+		"ingredient": "AAA",
+		"mythIngredients": [
+			"sausage",
+			"apple",
+			"apple"
+		],
+		"warnings": [
+			"nature"
+		]
+	},
+	{
+		"file": "IMG_9460.PNG",
+		"lang": "zh-TW",
+		"pokemonName": "Darkrai",
+		"level": 27,
+		"skillLevel": 1,
+		"nature": "Bashful",
+		"subSkills": {
+			"lv10": "Helping Bonus",
+			"lv25": "Skill Trigger M",
+			"lv50": "Berry Finding S",
+			"lv70": null,
+			"lv80": null
+		},
+		"ingredient": "AAA",
+		"mythIngredients": [
+			"sausage",
+			"apple",
+			"apple"
+		],
+		"warnings": [
+			"lv1Ingredient"
+		]
 	}
 ]

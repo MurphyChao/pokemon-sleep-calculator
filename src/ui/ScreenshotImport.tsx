@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import TableHelp from "./TableHelp";
+import { subSkillLevels } from "../core/box";
 import type { ImportWarning, ScreenshotReading } from "../ocr/read";
 import type { ScreenshotLang } from "../ocr/tesseract";
 import { getLang, ingredientLabel, type Key, pokemonLabel, t } from "./i18n";
@@ -30,7 +31,7 @@ export function warningText(w: ImportWarning, reading: ScreenshotReading): strin
 			name: reading.namePokemon ? pokemonLabel(reading.namePokemon) : "?",
 		});
 	}
-	if (w.startsWith("lv") && w !== "level") return t("warnSubskill", { lv: w.replace("lv", "Lv") });
+	if ((subSkillLevels as readonly string[]).includes(w)) return t("warnSubskill", { lv: w.replace("lv", "Lv") });
 	if (w === "ingredients" && reading.ingredientIcons?.lv30 && reading.ingredientIcons.lv60) {
 		return t("warnIngredientsSeen", {
 			lv30: ingredientLabel(reading.ingredientIcons.lv30),
@@ -45,6 +46,8 @@ export function warningText(w: ImportWarning, reading: ScreenshotReading): strin
 		skillLevel: "warnSkillLevel",
 		nature: "warnNature",
 		ingredients: "warnIngredients",
+		lv1Ingredient: "warnLv1Ingredient",
+		versatileSkill: "warnVersatileSkill",
 	};
 	return t(keys[w]);
 }

@@ -16,13 +16,20 @@ export interface Layout {
 	nameIcon: Rect;
 	/** "Lv.1" next to the main skill name. */
 	skillLevel: Rect;
+	/** The main skill's name, e.g. "十項全能（揮指）": Mew's shows the skill it has learned in brackets. */
+	skillName: Rect;
 	/** Text area of each subskill box, plus a patch of its background to tell gold/blue/white apart. */
 	subSkills: { level: SubSkillLevel; text: Rect; background: Rect }[];
 	nature: Rect;
 	/** Around the nature box's top-right corner, where the game puts a mint leaf when a Neutralizing Mint was used. */
 	mintLeaf: Rect;
-	/** Areas to search for the Lv30 and Lv60 ingredient icons. */
-	ingredients: { lv30: Rect; lv60: Rect };
+	/** Areas to search for the Lv1, Lv30 and Lv60 ingredient icons. */
+	ingredients: { lv1: Rect; lv30: Rect; lv60: Rect };
+	/**
+	 * Whether the Lv1 icon is clear of the name card, which usually hides it: only when the screen is scrolled
+	 * up a little less than usual. Only mythical Pokémon need it (everyone else's Lv1 ingredient is fixed).
+	 */
+	lv1Visible: boolean;
 	width: number;
 }
 
@@ -111,17 +118,22 @@ export function detectLayout(img: RgbaImage): Layout {
 	});
 
 	const iconY = skills.top - W * 0.431;
+	// The name card is 0.156-0.161 W tall; the Lv1 icon's lower part (what's compared) has to be below it.
+	const cardBottom = cardTop + W * 0.161;
 	return {
 		nameLine: band(cardTop + W * 0.112, 0.2, 0.56, 0.06),
 		nameIcon: band(cardTop + W * 0.0804, 0.124 - 0.065, 0.124 + 0.065, 0.13),
 		skillLevel: band(skills.top + W * 0.185, 0.8, 0.935, 0.06),
+		skillName: band(skills.top + W * 0.185, 0.245, 0.82, 0.06),
 		subSkills,
 		nature: band(details.top + W * 0.19, 0.12, 0.43, 0.07),
 		mintLeaf: band(details.top + W * 0.125, 0.38, 0.5, 0.09),
 		ingredients: {
+			lv1: band(iconY, 0.435, 0.555, 0.14),
 			lv30: band(iconY, 0.6, 0.72, 0.14),
 			lv60: band(iconY, 0.765, 0.885, 0.14),
 		},
+		lv1Visible: iconY - cardBottom > W * 0.04,
 		width: W,
 	};
 }

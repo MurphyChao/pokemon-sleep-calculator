@@ -46,7 +46,7 @@ import RankCell from "./RankCell";
 import type { Rank } from "../core/rank";
 import { type BoxFilter, type Job, jobs, matchesFilter, type MintChoice, mintChoices, noFilter, toggleChoice, unlockedIngredients } from "./boxFilter";
 import { TypeIcon } from "./TypeIcon";
-import { comboFromIcons } from "../ocr/combo";
+import { comboFromIcons, mythIngredientsFromIcons } from "../ocr/combo";
 import type { ScreenshotReading } from "../ocr/read";
 import { learnIcon } from "./learnedIcons";
 
@@ -351,12 +351,15 @@ export default function BoxView(props: {
 											const name = pokemonFromLabel(e.target.value, pokemonNames) ?? e.target.value;
 											// While reviewing a screenshot, the recognized ingredient icons fill in the combination.
 											const combo = reviewing?.reading && comboFromIcons(name, reviewing.reading.ingredientIcons);
+											// Mew and Darkrai: each slot's ingredient from the icons instead.
+											const myth = reviewing?.reading && mythIngredientsFromIcons(name, draft.level, reviewing.reading.ingredientIcons);
 											setDraft({
 												...draft,
 												pokemonName: name,
 												skillLevel: undefined,
 												evolveTo: undefined,
 												...(combo && { ingredient: combo }),
+												...(myth && { mythIngredients: myth }),
 											});
 										}}
 										placeholder={t("typeToSearch")}

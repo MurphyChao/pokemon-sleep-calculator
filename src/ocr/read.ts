@@ -2,20 +2,30 @@
  * Reads a Pokémon details screenshot into a box entry: species, level, main skill level, nature,
  * subskills (OCR + fuzzy matching against the game's names) and ingredients (icon matching).
  */
-import { type BoxEntry, canMint, type SubSkillLevel, subSkillLevels } from "../core/box";
+import {
+	type BoxEntry,
+	canMint,
+	mythIngredientChoices,
+	mythIngredientsOf,
+	type SubSkillLevel,
+	subSkillLevels,
+	versatileSkills,
+} from "../core/box";
 import jaData from "../vendor/pokesleep-tool/i18n/ja/data.json";
 import jaPokemons from "../vendor/pokesleep-tool/i18n/ja/pokemons.json";
+import jaSkills from "../vendor/pokesleep-tool/i18n/ja/skills.json";
 import zhData from "../vendor/pokesleep-tool/i18n/zh-TW/data.json";
 import zhPokemons from "../vendor/pokesleep-tool/i18n/zh-TW/pokemons.json";
-import pokemons, { getPokemonRarity, type IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
-import { getMaxSkillLevel } from "../vendor/pokesleep-tool/util/MainSkill";
+import zhSkills from "../vendor/pokesleep-tool/i18n/zh-TW/skills.json";
+import pokemons, { type IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
+import { getMaxSkillLevel, type MainSkillName } from "../vendor/pokesleep-tool/util/MainSkill";
 import Nature from "../vendor/pokesleep-tool/util/Nature";
 import type { IngredientType } from "../vendor/pokesleep-tool/util/PokemonIv";
 import SubSkill, { type SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
 import { binarizeText, clampRect, crop, pixel, type Rect, type RgbaImage } from "./image";
 import { type IconMatch, matchIngredientIcon } from "./ingredients";
 import { boxRarity, detectLayout, LayoutError, type Rarity } from "./layout";
-import { bestMatch, type Candidate } from "./match";
+import { bestMatch, type Candidate, normalize } from "./match";
 import { type IconReference, matchPokemonIcon, normalizeIcon } from "./pokemonIcon";
 
 /** Reads one line of text from a prepared (black on white) image. */
@@ -35,6 +45,10 @@ export type ImportWarning =
 	| "skillLevel"
 	| "nature"
 	| "ingredients"
+	/** A mythical Pokémon's Lv1 ingredient is behind the name card (it was left at the usual one). */
+	| "lv1Ingredient"
+	/** Mew's learned skill (in brackets after "Versatile") wasn't recognized. */
+	| "versatileSkill"
 	| SubSkillLevel;
 
 export interface ScreenshotReading {
@@ -42,8 +56,11 @@ export interface ScreenshotReading {
 	entry: BoxEntry;
 	/** Fields that couldn't be read and were left at a default. */
 	warnings: ImportWarning[];
-	/** Best-matching ingredient for the Lv30 / Lv60 icons, also when the species is unknown. */
-	ingredientIcons?: { lv30?: IngredientName; lv60?: IngredientName };
+	/**
+	 * Best-matching ingredient for the Lv30 / Lv60 icons, also when the species is unknown; and for the Lv1 icon
+	 * when it isn't behind the name card (only mythical Pokémon need it).
+	 */
+	ingredientIcons?: { lv1?: IngredientName; lv30?: IngredientName; lv60?: IngredientName };
 	/** Raw OCR text, for debugging. */
 	raw: Record<string, string>;
 	/** The Pokémon's icon from the name card, normalized (see pokemonIcon.ts), to learn from once confirmed. */
@@ -74,14 +91,36 @@ const natureCandidates: Candidate<string>[] = Nature.allNatures.map((n) => ({
 /** "南瓜精 (小顆種)" → "南瓜精": the game shows forms without the part in brackets. */
 const withoutForm = (name: string) => name.replace(/\s*[(（].*?[)）]/g, "");
 
-// Mythical Pokémon (Mew, Darkrai) pick their own ingredients, which the screenshot reader doesn't read yet:
-// they're added by hand.
-const pokemonCandidates: (Candidate<string> & { shown: string[] })[] = pokemons
-	.filter((p) => getPokemonRarity(p) !== "mythical")
-	.map((p) => {
-		const shown = names(p.name, zhNames, jaNames).map(withoutForm);
-		return { key: p.name, names: [...new Set([...names(p.name, zhNames, jaNames), ...shown])], shown };
-	});
+const pokemonCandidates: (Candidate<string> & { shown: string[] })[] = pokemons.map((p) => {
+	const shown = names(p.name, zhNames, jaNames).map(withoutForm);
+	return { key: p.name, names: [...new Set([...names(p.name, zhNames, jaNames), ...shown])], shown };
+});
+
+type SkillNames = { skills: Record<string, { name: string } | string> };
+const skillName = (en: string, lang: SkillNames) => {
+	const skill = lang.skills[en];
+	return typeof skill === "object" ? skill.name : undefined;
+};
+/**
+ * Mew's main skill as the game shows it: "Versatile (<learned skill>)", e.g. "十項全能（揮指）", the learned
+ * skill without its own bracketed part ("能量填充S (隨機)" shows as "能量填充S").
+ */
+const versatileCandidates: Candidate<MainSkillName>[] = versatileSkills.map((skill) => ({
+	key: skill,
+	names: [
+		`Versatile (${withoutForm(skill)})`,
+		...([zhSkills, jaSkills] as unknown as SkillNames[]).flatMap((lang) => {
+			const [versatile, learned] = [skillName("Versatile", lang), skillName(skill, lang)];
+			return versatile && learned ? [`${versatile}（${withoutForm(learned)}）`] : [];
+		}),
+	],
+}));
+
+/**
+ * A subskill box with nothing in it ("-"), as mythical Pokémon have until they learn one: the faint dash reads
+ * as nothing or a single stray character ("~", "旬"), where every subskill's name has at least three.
+ */
+const isEmptyBox = (text: string) => normalize(text).length <= 1;
 
 /** Pokémon (forms) shown in the game under the same name as `name`, base form first. */
 export function formsSharingName(name: string): string[] {
@@ -165,6 +204,8 @@ export async function readScreenshot(
 	if (iconPokemon && namePokemon && !forms.includes(namePokemon)) warnings.push("iconName");
 	// Choose among same-named forms by their ingredients (below); the main skill level check uses the first.
 	let species = pokemons.find((p) => p.name === entry.pokemonName);
+	// Mew and Darkrai: their own ingredient per slot, and subskill boxes that can be empty.
+	const mythical = species?.mythIng !== undefined;
 
 	raw.skillLevel = await readText(layout.skillLevel, { digits: true });
 	const skillLevel = readLevel(raw.skillLevel);
@@ -174,6 +215,10 @@ export async function readScreenshot(
 	for (const cell of layout.subSkills) {
 		const text = await readText(cell.text);
 		raw[cell.level] = text;
+		if (mythical && isEmptyBox(text)) {
+			entry.subSkills[cell.level] = null;
+			continue;
+		}
 		const rarity = boxRarity(img, cell.background);
 		// The box colour narrows it down; fall back to all subskills if the colour was misjudged.
 		const match =
@@ -207,7 +252,29 @@ export async function readScreenshot(
 	const all = Object.keys(ingredientIcons) as IngredientName[];
 	const best = (area: (typeof layout.ingredients)["lv30"], candidates: IngredientName[]): IconMatch | undefined =>
 		matchIngredientIcon(img, area, ingredientIcons, candidates)[0];
-	const icons = { lv30: best(layout.ingredients.lv30, all)?.ingredient, lv60: best(layout.ingredients.lv60, all)?.ingredient };
+	const icons = {
+		...(layout.lv1Visible && { lv1: best(layout.ingredients.lv1, all)?.ingredient }),
+		lv30: best(layout.ingredients.lv30, all)?.ingredient,
+		lv60: best(layout.ingredients.lv60, all)?.ingredient,
+	};
+	if (mythical && species) {
+		// Each slot the Pokémon has reached shows its ingredient (the others a "—"): the best of what can be there.
+		// A slot not seen keeps the species' usual one.
+		const areas = [layout.ingredients.lv1, layout.ingredients.lv30, layout.ingredients.lv60];
+		const seen = mythIngredientChoices(species.name).map((choices, slot) => {
+			if (entry.level < [1, 30, 60][slot] || (slot === 0 && !layout.lv1Visible)) return undefined;
+			return best(areas[slot], choices.map((c) => c.name))?.ingredient;
+		});
+		entry.mythIngredients = mythIngredientsOf({ pokemonName: species.name, mythIngredients: seen as IngredientName[] });
+		if (!layout.lv1Visible) warnings.push("lv1Ingredient");
+		if (species.skill === "Versatile") {
+			raw.skillName = await readText(layout.skillName);
+			const learned = bestMatch(raw.skillName, versatileCandidates);
+			if (learned) entry.versatileSkill = learned.key;
+			else warnings.push("versatileSkill");
+		}
+		return finish();
+	}
 	const readings = forms.flatMap((name) => {
 		const p = pokemons.find((x) => x.name === name);
 		if (!p) return [];
@@ -230,17 +297,21 @@ export async function readScreenshot(
 		warnings.push("ingredients");
 		if (forms.length > 1) warnings.push("form");
 	}
-	if (entry.skillLevel && species && entry.skillLevel > getMaxSkillLevel(species.skill)) {
-		entry.skillLevel = undefined;
-		warnings.push("skillLevel");
+	return finish();
+
+	function finish(): ScreenshotReading {
+		if (entry.skillLevel && species && entry.skillLevel > getMaxSkillLevel(species.skill)) {
+			entry.skillLevel = undefined;
+			warnings.push("skillLevel");
+		}
+		return {
+			entry,
+			warnings,
+			ingredientIcons: icons,
+			raw,
+			pokemonIcon,
+			...(iconPokemon && { iconPokemon }),
+			...(namePokemon && { namePokemon }),
+		};
 	}
-	return {
-		entry,
-		warnings,
-		ingredientIcons: icons,
-		raw,
-		pokemonIcon,
-		...(iconPokemon && { iconPokemon }),
-		...(namePokemon && { namePokemon }),
-	};
 }
