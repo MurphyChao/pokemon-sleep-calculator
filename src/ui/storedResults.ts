@@ -1,4 +1,4 @@
-import { type BoxEntry, isMinted } from "../core/box";
+import { type BoxEntry, hasVersatileSkill, isMinted, mythIngredientsOf, picksIngredients, versatileSkillOf } from "../core/box";
 
 /**
  * Results worked out for the box (Rarity, Rank) kept in the browser, by a key of everything they depend on,
@@ -26,6 +26,9 @@ export function entryResultKey(e: BoxEntry): unknown[] {
 		e.seededFrom,
 		// Only when minted, so keys of entries saved before mints existed stay the same.
 		...(isMinted(e) ? ["mint"] : []),
+		// Only for Mew and Darkrai, likewise.
+		...(picksIngredients(e.pokemonName) ? [mythIngredientsOf(e)] : []),
+		...(hasVersatileSkill(e.pokemonName) ? [versatileSkillOf(e)] : []),
 	];
 }
 

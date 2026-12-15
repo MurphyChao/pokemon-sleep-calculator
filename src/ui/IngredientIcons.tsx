@@ -1,4 +1,4 @@
-import type { BoxEntry } from "../core/box";
+import { type BoxEntry, toPokemonIv } from "../core/box";
 import pokemons, { type IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
 import { ingredientLabel } from "./i18n";
 
@@ -43,10 +43,18 @@ export interface SlotIngredient {
 	unlocked: boolean;
 }
 
-/** The ingredient in each of the entry's three slots (from its "ABC"-style combination). */
+/** The ingredient in each of the entry's three slots (from its "ABC"-style combination, or Mew's own picks). */
 export function slotIngredients(entry: BoxEntry): SlotIngredient[] {
 	const pokemon = byName.get(entry.pokemonName);
 	if (!pokemon) return [];
+	if (pokemon.mythIng) {
+		const iv = toPokemonIv(entry);
+		return [iv.ingredient1, iv.ingredient2, iv.ingredient3].map((ing, slot) => ({
+			name: ing.name,
+			count: ing.count,
+			unlocked: entry.level >= unlockLevels[slot],
+		}));
+	}
 	return [...entry.ingredient].flatMap((letter, slot) => {
 		const ing = letter === "A" ? pokemon.ing1 : letter === "B" ? pokemon.ing2 : pokemon.ing3;
 		if (!ing) return [];

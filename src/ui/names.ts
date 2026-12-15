@@ -1,5 +1,5 @@
-import { type BoxEntry, subSkillLevels } from "../core/box";
-import { getLang, natureLabel, pokemonLabel, subSkillLabel } from "./i18n";
+import { type BoxEntry, mythIngredientsOf, picksIngredients, subSkillLevels } from "../core/box";
+import { getLang, ingredientLabel, natureLabel, pokemonLabel, subSkillLabel } from "./i18n";
 
 export { ingredientLabel } from "./i18n";
 
@@ -9,7 +9,10 @@ function baseLabel(entry: BoxEntry, withIngredients = true): string {
 		? `${pokemonLabel(entry.evolvedFrom)}→${pokemonLabel(entry.pokemonName)}`
 		: pokemonLabel(entry.pokemonName);
 	const label = `${name} Lv${level}`;
-	return withIngredients ? `${label} ${entry.ingredient}` : label;
+	if (!withIngredients) return label;
+	// Mew and Darkrai pick each slot's ingredient: named, as letters would mean nothing.
+	if (picksIngredients(entry.pokemonName)) return `${label} ${mythIngredientsOf(entry).map(ingredientLabel).join("/")}`;
+	return `${label} ${entry.ingredient}`;
 }
 
 /**

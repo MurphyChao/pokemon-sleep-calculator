@@ -96,6 +96,46 @@ test("saves a Good-Night Ribbon, and can keep a Pokémon from evolving with both
 	expect(screen.getByText("kept in this form")).toBeTruthy();
 });
 
+test("adds a Mew with its own ingredient per slot and its learned skill, unrated", () => {
+	render(<App />);
+	fireEvent.click(screen.getByText("+ Add Pokémon"));
+	const dialog = within(screen.getByRole("dialog", { name: "Add Pokémon" }));
+	fireEvent.change(dialog.getByPlaceholderText("Type to search"), { target: { value: "Mew" } });
+	// A picker per slot instead of the A/B/C combination; Slowpoke Tail only at Lv60.
+	expect(dialog.queryByText(/^AAA —/)).toBeNull();
+	const lv60 = dialog.getByLabelText("Lv60 ingredient") as HTMLSelectElement;
+	expect([...lv60.options].map((o) => o.text)).toContain("Slowpoke Tail ×2");
+	expect([...(dialog.getByLabelText("Lv1 ingredient") as HTMLSelectElement).options].map((o) => o.text)).not.toContain(
+		"Slowpoke Tail ×2",
+	);
+	fireEvent.change(dialog.getByLabelText("Lv30 ingredient"), { target: { value: "soy" } });
+	fireEvent.change(lv60, { target: { value: "tail" } });
+	fireEvent.change(dialog.getByLabelText(/Learned skill/), { target: { value: "Tasty Chance S" } });
+	fireEvent.change(dialog.getByLabelText("Level"), { target: { value: "60" } });
+	fireEvent.click(dialog.getByText("Add to box"));
+	const [saved] = JSON.parse(localStorage.getItem("pscalc.box.v1") ?? "[]");
+	expect(saved).toMatchObject({ pokemonName: "Mew", versatileSkill: "Tasty Chance S" });
+	expect(saved.mythIngredients.slice(1)).toEqual(["soy", "tail"]);
+	const row = screen.getByText("Mew").closest("tr") as HTMLElement;
+	expect([...row.querySelectorAll(".ing-icons .ing-icon")].map((i) => i.getAttribute("alt")).slice(1)).toEqual([
+		"Greengrass Soybeans",
+		"Slowpoke Tail",
+	]);
+});
+
+test("Darkrai picks its ingredients too, and keeps its own skill", () => {
+	render(<App />);
+	fireEvent.click(screen.getByText("+ Add Pokémon"));
+	const dialog = within(screen.getByRole("dialog", { name: "Add Pokémon" }));
+	fireEvent.change(dialog.getByPlaceholderText("Type to search"), { target: { value: "Darkrai" } });
+	expect(dialog.getByLabelText("Lv1 ingredient")).toBeTruthy();
+	expect(dialog.queryByLabelText(/Learned skill/)).toBeNull();
+	fireEvent.click(dialog.getByText("Add to box"));
+	const [saved] = JSON.parse(localStorage.getItem("pscalc.box.v1") ?? "[]");
+	expect(saved.mythIngredients).toHaveLength(3);
+	expect(saved.versatileSkill).toBeUndefined();
+});
+
 test("doesn't offer to keep the form of a Pokémon that's better evolved, or can't evolve", () => {
 	render(<App />);
 	fireEvent.click(screen.getByText("+ Add Pokémon"));

@@ -74,7 +74,8 @@ const natureCandidates: Candidate<string>[] = Nature.allNatures.map((n) => ({
 /** "南瓜精 (小顆種)" → "南瓜精": the game shows forms without the part in brackets. */
 const withoutForm = (name: string) => name.replace(/\s*[(（].*?[)）]/g, "");
 
-// Mythical Pokémon aren't supported by the box yet.
+// Mythical Pokémon (Mew, Darkrai) pick their own ingredients, which the screenshot reader doesn't read yet:
+// they're added by hand.
 const pokemonCandidates: (Candidate<string> & { shown: string[] })[] = pokemons
 	.filter((p) => getPokemonRarity(p) !== "mythical")
 	.map((p) => {

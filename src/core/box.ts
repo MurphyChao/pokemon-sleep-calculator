@@ -1,4 +1,5 @@
-import { getMaxSkillLevel } from "../vendor/pokesleep-tool/util/MainSkill";
+import pokemons, { type IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
+import { getMaxSkillLevel, type MainSkillName, VersatileCandidates } from "../vendor/pokesleep-tool/util/MainSkill";
 import Nature from "../vendor/pokesleep-tool/util/Nature";
 import PokemonIv, { type IngredientType } from "../vendor/pokesleep-tool/util/PokemonIv";
 import SubSkill, { type SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
@@ -53,6 +54,13 @@ export interface BoxEntry {
 	 * {@link keepFormHelpsFaster}.
 	 */
 	keepForm?: boolean;
+	/**
+	 * Mythical Pokémon (Mew, Darkrai) pick their own ingredient for each slot (Lv1, Lv30, Lv60) instead of an
+	 * A/B/C combination; `ingredient` is then ignored. Missing or invalid slots: {@link mythIngredientsOf}.
+	 */
+	mythIngredients?: IngredientName[];
+	/** Mew's "Versatile": the main skill it has learned (one of {@link versatileSkills}). Missing: Metronome. */
+	versatileSkill?: MainSkillName;
 	/** Set only on the solvers' level-scaled copies (never saved): the entry's real level. */
 	scaledFrom?: number;
 	/** Set only on the solvers' evolved copies (never saved): the Pokémon before evolving. */
@@ -246,7 +254,44 @@ export function effectiveNature(entry: Pick<BoxEntry, "nature" | "mint">): strin
 	return isMinted(entry) ? "Serious" : entry.nature;
 }
 
+/** The skills Mew's "Versatile" can be (learned with a Eureka Seed). */
+export const versatileSkills: readonly MainSkillName[] = VersatileCandidates;
+/** What Mew has learned when nothing's chosen (as in pokesleep-tool). */
+export const defaultVersatileSkill: MainSkillName = "Metronome";
+
+const pokemonByName = new Map(pokemons.map((p) => [p.name, p]));
+
+/** Whether a Pokémon picks its own ingredient for each slot (Mew, Darkrai) instead of an A/B/C combination. */
+export function picksIngredients(pokemonName: string): boolean {
+	return pokemonByName.get(pokemonName)?.mythIng !== undefined;
+}
+
+/** Whether a Pokémon's main skill is "Versatile" (Mew), whose learned skill is chosen. */
+export function hasVersatileSkill(pokemonName: string): boolean {
+	return pokemonByName.get(pokemonName)?.skill === "Versatile";
+}
+
+/** For a mythical Pokémon: the ingredients each slot (Lv1, Lv30, Lv60) can be, with their amounts there. */
+export function mythIngredientChoices(pokemonName: string): { name: IngredientName; count: number }[][] {
+	const mythIng = pokemonByName.get(pokemonName)?.mythIng;
+	if (!mythIng) return [];
+	return (["c1", "c2", "c3"] as const).map((c) => mythIng.filter((m) => m[c] > 0).map((m) => ({ name: m.name, count: m[c] })));
+}
+
+/** A mythical Pokémon's ingredient in each slot: the saved one if it can be there, else the slot's first choice. */
+export function mythIngredientsOf(entry: Pick<BoxEntry, "pokemonName" | "mythIngredients">): IngredientName[] {
+	return mythIngredientChoices(entry.pokemonName).map(
+		(choices, i) => choices.find((c) => c.name === entry.mythIngredients?.[i])?.name ?? choices[0].name,
+	);
+}
+
+/** The learned skill of a Pokémon with "Versatile" (Mew): the saved one if it's a candidate, else Metronome. */
+export function versatileSkillOf(entry: Pick<BoxEntry, "versatileSkill">): MainSkillName {
+	return entry.versatileSkill && versatileSkills.includes(entry.versatileSkill) ? entry.versatileSkill : defaultVersatileSkill;
+}
+
 export function toPokemonIv(entry: BoxEntry): PokemonIv {
+	const [mythIng1, mythIng2, mythIng3] = mythIngredientsOf(entry);
 	const subSkills: Partial<Record<SubSkillLevel, SubSkill | null>> = {};
 	for (const lv of subSkillLevels) {
 		const name = entry.subSkills[lv];
@@ -260,5 +305,8 @@ export function toPokemonIv(entry: BoxEntry): PokemonIv {
 		nature: new Nature(entry.nature, isMinted(entry)),
 		subSkills: new SubSkillList(subSkills),
 		ribbon: ribbonOf(entry) ?? 0,
+		// pokesleep-tool values Mew's learned skill with that skill's own trigger rate (getMewSkillRate).
+		...(mythIng1 && { mythIng1, mythIng2, mythIng3 }),
+		...(hasVersatileSkill(entry.pokemonName) && { versatileSkill: versatileSkillOf(entry) }),
 	});
 }

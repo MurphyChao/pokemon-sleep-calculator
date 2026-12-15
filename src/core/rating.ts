@@ -4,7 +4,7 @@ import { type IngredientType, IngredientTypes } from "../vendor/pokesleep-tool/u
 import type { IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
 import type { SubSkillType } from "../vendor/pokesleep-tool/util/SubSkill";
 import SubSkill from "../vendor/pokesleep-tool/util/SubSkill";
-import { type BoxEntry, effectiveNature, maxSubSkillSeeds, type SubSkillLevel, subSkillLevels, toPokemonIv } from "./box";
+import { type BoxEntry, effectiveNature, maxSubSkillSeeds, picksIngredients, type SubSkillLevel, subSkillLevels, toPokemonIv } from "./box";
 // rank.ts imports this module too; these are only called when a Pokémon is valued, not on load.
 import { skillAsIngredient, supportSkillAs } from "./rank";
 import {
@@ -623,6 +623,9 @@ export function rateEntry(
 	options: YieldOptions = defaultYieldOptions,
 	strength: StrengthOptions = defaultStrengthOptions,
 ): Rating {
+	// Mythical Pokémon (Mew, Darkrai) choose their ingredients (and Mew its skill) rather than rolling A/B/C
+	// combinations, which Rarity compares against: they aren't rated (shown as "–").
+	if (picksIngredients(entry.pokemonName)) throw new Error(`Mythical Pokémon aren't rated: ${entry.pokemonName}`);
 	const problem = ratingProblem(entry, options, strength);
 	let species = speciesCache.get(problem.key);
 	if (!species) {

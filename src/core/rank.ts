@@ -246,6 +246,8 @@ export interface RankCategoryOf {
 
 /** The categories a Pokémon is ranked in, from its role (see the rating) and species. */
 export function rankCategories(problem: RatingProblem, pokemon: PokemonData): RankCategoryOf[] {
+	// Mythical Pokémon (Mew, Darkrai) have no rank: they choose their ingredients, and have no peers.
+	if (pokemon.mythIng !== undefined) return [];
 	const all = IngredientTypes.filter((c) => (pokemon.ing2 || !c.includes("B")) && (pokemon.ing3 || !c.includes("C")));
 	const slot = { A: pokemon.ing1?.name, B: pokemon.ing2?.name, C: pokemon.ing3?.name } as Record<string, string | undefined>;
 	const ingredients = () =>

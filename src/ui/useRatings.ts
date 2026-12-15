@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { BoxEntry } from "../core/box";
+import { type BoxEntry, picksIngredients } from "../core/box";
 import { judgedStrength, type Rating, ratingHelpersOf, ratingLevelOf, rateEntry } from "../core/rating";
 import { eventKey } from "../core/event";
 import type { StrengthOptions, YieldOptions } from "../core/yield";
@@ -71,6 +71,11 @@ export function useRatings(box: BoxEntry[], options: YieldOptions, strength: Str
 			for (const e of box) {
 				const key = keyOf(e);
 				if (cache.current.has(key) || inflight.current.has(key)) continue;
+				// Mew and Darkrai aren't rated (rateEntry): "–" at once, not after the rest of the box.
+				if (picksIngredients(e.pokemonName)) {
+					cache.current.set(key, null);
+					continue;
+				}
 				const job = pool.run(
 					{ kind: "rate", entry: e, options: settings.options, strength: settings.strength },
 					`${e.pokemonName}|${settingsKey}`,

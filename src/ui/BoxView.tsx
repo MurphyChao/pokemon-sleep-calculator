@@ -6,23 +6,28 @@ import {
 	evolutionChoices,
 	finalFormOf,
 	formSpeeds,
+	hasVersatileSkill,
 	isMinted,
 	keepFormHelpsFaster,
+	mythIngredientChoices,
+	mythIngredientsOf,
+	picksIngredients,
 	type Ribbon,
 	ribbonHours,
 	ribbonOf,
 	ribbons,
+	versatileSkillOf,
+	versatileSkills,
 } from "../core/box";
 import { type Rating, type RatingRole, ratingRole } from "../core/rating";
 import type { YieldDetail } from "../core/yield";
 import pokemons, {
-	getPokemonRarity,
 	type IngredientName,
 	IngredientNames,
 	type PokemonType,
 	PokemonTypes,
 } from "../vendor/pokesleep-tool/data/pokemons";
-import { getMaxSkillLevel } from "../vendor/pokesleep-tool/util/MainSkill";
+import { getMaxSkillLevel, type MainSkillName } from "../vendor/pokesleep-tool/util/MainSkill";
 import { type IngredientType, IngredientTypes } from "../vendor/pokesleep-tool/util/PokemonIv";
 import { getLang, type Key, natureLabel, pokemonFromLabel, pokemonLabel, skillLabel, t, typeLabel } from "./i18n";
 import { buildEntryLabels, entryTooltip, formatAmount, ingredientLabel } from "./names";
@@ -45,12 +50,11 @@ import { comboFromIcons } from "../ocr/combo";
 import type { ScreenshotReading } from "../ocr/read";
 import { learnIcon } from "./learnedIcons";
 
-// Mythical Pokémon choose their own ingredients, which is not supported yet.
 /** pokesleep-tool's Pokémon model accepts levels 1–100. */
 const maxPokemonLevel = 100;
 export const keyLevels = [30, 50, 60, 70, 80];
 
-const pokemonNames = pokemons.filter((p) => getPokemonRarity(p) !== "mythical").map((p) => p.name);
+const pokemonNames = pokemons.map((p) => p.name);
 
 /** pokesleep-tool's default skill level for a newly caught Pokémon. */
 const defaultSkillLevel = (name: string) => {
@@ -122,6 +126,35 @@ function sortBox(
 		.sort((a, b) => compare[sort.by](a.e, b.e) || a.i - b.i)
 		.map((x) => x.e);
 	return sort.reversed ? sorted.reverse() : sorted;
+}
+
+/** Mew and Darkrai's ingredient pickers: one per slot (Lv1, Lv30, Lv60), each with what can be there. */
+function MythIngredients(props: { draft: BoxEntry; setDraft: (d: BoxEntry) => void }) {
+	const { draft, setDraft } = props;
+	const picked = mythIngredientsOf(draft);
+	return (
+		<div className="field myth-ingredients">
+			<span className="field-text">{t("ingredientsCombo")}</span>
+			<div className="myth-ingredient-pickers">
+				{mythIngredientChoices(draft.pokemonName).map((choices, slot) => (
+					<select
+						key={slot}
+						aria-label={t("mythIngredientSlot", { level: [1, 30, 60][slot] })}
+						value={picked[slot]}
+						onChange={(e) =>
+							setDraft({ ...draft, mythIngredients: picked.map((p, i) => (i === slot ? (e.target.value as IngredientName) : p)) })
+						}
+					>
+						{choices.map((c) => (
+							<option key={c.name} value={c.name}>
+								{ingredientLabel(c.name)} ×{c.count}
+							</option>
+						))}
+					</select>
+				))}
+			</div>
+		</div>
+	);
 }
 
 function comboLabel(pokemonName: string, combo: IngredientType): string {
@@ -237,6 +270,9 @@ export default function BoxView(props: {
 			mint: isMinted(draft) || undefined,
 			ribbon: ribbonOf(draft),
 			keepForm: (draft.keepForm && keepFormHelpsFaster(draft)) || undefined,
+			// Mew and Darkrai's own ingredients, and Mew's learned skill; nothing for anyone else.
+			mythIngredients: picksIngredients(draft.pokemonName) ? mythIngredientsOf(draft) : undefined,
+			versatileSkill: hasVersatileSkill(draft.pokemonName) ? versatileSkillOf(draft) : undefined,
 		};
 		if (isEditing) {
 			setBox(box.map((e) => (e.id === draft.id ? saved : e)));
@@ -365,19 +401,24 @@ export default function BoxView(props: {
 										))}
 									</div>
 								</div>
-								<label>
-									{t("ingredientsCombo")}
-									<select
-										value={draft.ingredient}
-										onChange={(e) => setDraft({ ...draft, ingredient: e.target.value as IngredientType })}
-									>
-										{IngredientTypes.map((t) => (
-											<option key={t} value={t}>
-												{validName ? comboLabel(draft.pokemonName, t) : t}
-											</option>
-										))}
-									</select>
-								</label>
+								{/* Mew and Darkrai pick each slot's ingredient instead (in the same place, for the phone layout). */}
+								{picksIngredients(draft.pokemonName) ? (
+									<MythIngredients draft={draft} setDraft={setDraft} />
+								) : (
+									<label>
+										{t("ingredientsCombo")}
+										<select
+											value={draft.ingredient}
+											onChange={(e) => setDraft({ ...draft, ingredient: e.target.value as IngredientType })}
+										>
+											{IngredientTypes.map((t) => (
+												<option key={t} value={t}>
+													{validName ? comboLabel(draft.pokemonName, t) : t}
+												</option>
+											))}
+										</select>
+									</label>
+								)}
 								<label>
 									{/* Phones show just "Main skill level" (App.css); the skill is named in the box anyway. */}
 									<span className="label-long">
@@ -399,6 +440,22 @@ export default function BoxView(props: {
 										))}
 									</select>
 								</label>
+								{hasVersatileSkill(draft.pokemonName) && (
+									<label className="versatile-field">
+										<span className="field-text">{t("versatileSkill")}</span>
+										<select
+											value={versatileSkillOf(draft)}
+											onChange={(e) => setDraft({ ...draft, versatileSkill: e.target.value as MainSkillName })}
+										>
+											{versatileSkills.map((s) => (
+												<option key={s} value={s}>
+													{skillLabel(s)}
+												</option>
+											))}
+										</select>
+										<span className="muted small">{t("versatileSkillHint")}</span>
+									</label>
+								)}
 								{evolutionChoices(draft).length > 0 && (
 									<label className="evolve-field">
 										{/* Phones put this beside the Pokémon, labelled just "→" (App.css). */}
