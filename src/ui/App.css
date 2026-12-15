@@ -563,17 +563,57 @@ img.mint-icon {
 .keep-form .keep-form-speeds {
 	flex-basis: 100%;
 }
-/* Mew and Darkrai: a picker per ingredient slot, side by side on a row of their own. */
+/* Mew and Darkrai: a row of ingredient icons per slot, the form's whole width; the chosen one named after it. */
 .form-grid .field.myth-ingredients {
 	grid-column: 1 / -1;
 }
-.myth-ingredient-pickers {
+.myth-slot {
 	display: flex;
-	gap: 6px;
+	align-items: center;
+	gap: 8px;
 }
-.myth-ingredient-pickers > select {
-	flex: 1;
-	min-width: 0;
+.myth-slot-level {
+	flex: none;
+	width: 3.2em;
+	font-size: 0.8rem;
+}
+.myth-slot-options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.myth-option {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0;
+	min-width: 40px;
+	height: 46px;
+	padding: 2px 3px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--card);
+	color: var(--muted);
+	font-size: 0.7rem;
+	line-height: 1;
+	cursor: pointer;
+}
+.myth-option .ing-icon {
+	width: 26px;
+	height: 26px;
+}
+.myth-option[aria-checked="true"] {
+	border: 2px solid var(--accent);
+	background: color-mix(in srgb, var(--accent) 14%, var(--card));
+	color: var(--text);
+	font-weight: 600;
+}
+.myth-option .myth-none {
+	font-size: 1rem;
+}
+.myth-slot-chosen {
+	font-size: 0.85rem;
 }
 /* With "Best" chosen: the level a Rarity or Rank is from, when it isn't Lv60. */
 .level-note {
@@ -2123,10 +2163,31 @@ img.dish-icon {
 	.modal .form-grid > .versatile-field > .muted.small {
 		display: none;
 	}
-	/* Mew and Darkrai's ingredient pickers one under another: names and amounts don't fit side by side. */
-	.modal .myth-ingredient-pickers {
+	/* Mew and Darkrai's icons: smaller, the chosen one named only by its highlight (and tooltip). */
+	/* Each slot's level above its icons, so up to 9 icons fit a row. */
+	.modal .myth-slot {
 		flex-direction: column;
-		gap: 4px;
+		align-items: flex-start;
+		gap: 2px;
+	}
+	.modal .myth-slot-level {
+		width: auto;
+		font-size: 0.7rem;
+	}
+	.modal .myth-slot-options {
+		gap: 3px;
+	}
+	.modal .myth-option {
+		min-width: 32px;
+		height: 42px;
+		padding: 1px 2px;
+	}
+	.modal .myth-option .ing-icon {
+		width: 22px;
+		height: 22px;
+	}
+	.modal .myth-slot-chosen {
+		display: none;
 	}
 	.modal .form-grid input[type="checkbox"] {
 		width: auto;

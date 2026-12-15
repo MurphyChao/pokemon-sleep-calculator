@@ -176,7 +176,7 @@
 		"pokemonName": "Mew",
 		"level": 35,
 		"skillLevel": 1,
-		"nature": "Quirky",
+		"nature": "Serious",
 		"subSkills": {
 			"lv10": "Helping Speed S",
 			"lv25": "Ingredient Finder M",
@@ -188,7 +188,7 @@
 		"mythIngredients": [
 			"egg",
 			"herb",
-			"leek"
+			null
 		],
 		"versatileSkill": "Metronome",
 		"warnings": [
@@ -213,12 +213,9 @@
 		"mythIngredients": [
 			"egg",
 			"herb",
-			"leek"
+			null
 		],
-		"versatileSkill": "Metronome",
-		"warnings": [
-			"nature"
-		]
+		"versatileSkill": "Metronome"
 	},
 	{
 		"file": "IMG_9459.PNG",
@@ -237,11 +234,8 @@
 		"ingredient": "AAA",
 		"mythIngredients": [
 			"sausage",
-			"apple",
-			"apple"
-		],
-		"warnings": [
-			"nature"
+			null,
+			null
 		]
 	},
 	{
@@ -250,7 +244,7 @@
 		"pokemonName": "Darkrai",
 		"level": 27,
 		"skillLevel": 1,
-		"nature": "Bashful",
+		"nature": "Serious",
 		"subSkills": {
 			"lv10": "Helping Bonus",
 			"lv25": "Skill Trigger M",
@@ -261,8 +255,8 @@
 		"ingredient": "AAA",
 		"mythIngredients": [
 			"sausage",
-			"apple",
-			"apple"
+			null,
+			null
 		],
 		"warnings": [
 			"lv1Ingredient"

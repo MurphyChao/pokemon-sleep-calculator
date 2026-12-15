@@ -1,4 +1,4 @@
-import { mythIngredientChoices, mythIngredientsOf } from "../core/box";
+import { mythIngredientChoices, mythIngredientsOf, slotUnlockLevels } from "../core/box";
 import pokemons, { type IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
 import type { IngredientType } from "../vendor/pokesleep-tool/util/PokemonIv";
 
@@ -29,11 +29,11 @@ export function mythIngredientsFromIcons(
 	pokemonName: string,
 	level: number,
 	icons: { lv1?: IngredientName; lv30?: IngredientName; lv60?: IngredientName } | undefined,
-): IngredientName[] | undefined {
+): (IngredientName | null)[] | undefined {
 	const choices = mythIngredientChoices(pokemonName);
 	if (choices.length === 0) return undefined;
 	const seen = [icons?.lv1, icons?.lv30, icons?.lv60].map((icon, slot) =>
-		level >= [1, 30, 60][slot] && choices[slot].some((c) => c.name === icon) ? icon : undefined,
+		icon && level >= slotUnlockLevels[slot] && choices[slot].some((c) => c.name === icon) ? icon : null,
 	);
-	return mythIngredientsOf({ pokemonName, mythIngredients: seen as IngredientName[] });
+	return mythIngredientsOf({ pokemonName, level, mythIngredients: seen });
 }

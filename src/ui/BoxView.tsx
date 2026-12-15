@@ -9,9 +9,11 @@ import {
 	hasVersatileSkill,
 	isMinted,
 	keepFormHelpsFaster,
+	canLeaveSlotEmpty,
 	mythIngredientChoices,
 	mythIngredientsOf,
 	picksIngredients,
+	slotUnlockLevels,
 	type Ribbon,
 	ribbonHours,
 	ribbonOf,
@@ -128,31 +130,57 @@ function sortBox(
 	return sort.reversed ? sorted.reverse() : sorted;
 }
 
-/** Mew and Darkrai's ingredient pickers: one per slot (Lv1, Lv30, Lv60), each with what can be there. */
+/**
+ * Mew and Darkrai's ingredient pickers: a row of icons per slot (Lv1, Lv30, Lv60), each with its amount there,
+ * plus "—" (not chosen) for a slot the Pokémon hasn't reached yet. The chosen one is named after the row.
+ */
 function MythIngredients(props: { draft: BoxEntry; setDraft: (d: BoxEntry) => void }) {
 	const { draft, setDraft } = props;
 	const picked = mythIngredientsOf(draft);
+	const choose = (slot: number, name: IngredientName | null) =>
+		setDraft({ ...draft, mythIngredients: picked.map((p, i) => (i === slot ? name : p)) });
 	return (
 		<div className="field myth-ingredients">
-			<span className="field-text">{t("ingredientsCombo")}</span>
-			<div className="myth-ingredient-pickers">
-				{mythIngredientChoices(draft.pokemonName).map((choices, slot) => (
-					<select
-						key={slot}
-						aria-label={t("mythIngredientSlot", { level: [1, 30, 60][slot] })}
-						value={picked[slot]}
-						onChange={(e) =>
-							setDraft({ ...draft, mythIngredients: picked.map((p, i) => (i === slot ? (e.target.value as IngredientName) : p)) })
-						}
-					>
-						{choices.map((c) => (
-							<option key={c.name} value={c.name}>
-								{ingredientLabel(c.name)} ×{c.count}
-							</option>
-						))}
-					</select>
-				))}
-			</div>
+			<span className="field-text">{t("mythIngredients")}</span>
+			{mythIngredientChoices(draft.pokemonName).map((choices, slot) => {
+				const level = slotUnlockLevels[slot];
+				const options = [...(canLeaveSlotEmpty(draft, slot) ? [null] : []), ...choices];
+				const chosen = choices.find((c) => c.name === picked[slot]);
+				return (
+					<div key={slot} className="myth-slot" role="radiogroup" aria-label={t("mythIngredientSlot", { level })}>
+						<span className="myth-slot-level">Lv{level}</span>
+						<span className="myth-slot-options">
+							{options.map((c) => {
+								const label = c ? `${ingredientLabel(c.name)} ×${c.count}` : t("mythIngredientNone");
+								return (
+									<button
+										type="button"
+										key={c?.name ?? "none"}
+										role="radio"
+										aria-checked={picked[slot] === (c?.name ?? null)}
+										aria-label={label}
+										title={label}
+										className="myth-option"
+										onClick={() => choose(slot, c?.name ?? null)}
+									>
+										{c ? (
+											<>
+												<IngredientIcon name={c.name} decorative />
+												<span className="myth-count">×{c.count}</span>
+											</>
+										) : (
+											<span className="myth-none">—</span>
+										)}
+									</button>
+								);
+							})}
+						</span>
+						<span className="myth-slot-chosen muted">
+							{chosen ? `${ingredientLabel(chosen.name)} ×${chosen.count}` : t("mythIngredientNone")}
+						</span>
+					</div>
+				);
+			})}
 		</div>
 	);
 }
@@ -273,6 +301,8 @@ export default function BoxView(props: {
 			// Mew and Darkrai's own ingredients, and Mew's learned skill; nothing for anyone else.
 			mythIngredients: picksIngredients(draft.pokemonName) ? mythIngredientsOf(draft) : undefined,
 			versatileSkill: hasVersatileSkill(draft.pokemonName) ? versatileSkillOf(draft) : undefined,
+			// Their nature is always neutral.
+			...(picksIngredients(draft.pokemonName) && { nature: "Serious", mint: undefined }),
 		};
 		if (isEditing) {
 			setBox(box.map((e) => (e.id === draft.id ? saved : e)));
@@ -498,22 +528,29 @@ export default function BoxView(props: {
 								</label>
 								{validName && <KeepForm draft={draft} setDraft={setDraft} />}
 							</div>
-							<div className="subskill-field">
-								<span className="field-label">{t("natureField")}</span>
-								<NaturePicker value={draft.nature} onChange={(nature) => setDraft({ ...draft, nature })} />
-								{canMint(draft.nature) && (
-									<label className="check mint-check">
-										<input
-											type="checkbox"
-											checked={!!draft.mint}
-											onChange={(ev) => setDraft({ ...draft, mint: ev.target.checked })}
-										/>
-										<MintIcon />
-										{t("mintUsed")}
-										<span className="muted small">{t("mintUsedHint")}</span>
-									</label>
-								)}
-							</div>
+							{picksIngredients(draft.pokemonName) ? (
+								<div className="subskill-field">
+									<span className="field-label">{t("natureFieldPlain")}</span>
+									<span className="muted">{t("mythNature")}</span>
+								</div>
+							) : (
+								<div className="subskill-field">
+									<span className="field-label">{t("natureField")}</span>
+									<NaturePicker value={draft.nature} onChange={(nature) => setDraft({ ...draft, nature })} />
+									{canMint(draft.nature) && (
+										<label className="check mint-check">
+											<input
+												type="checkbox"
+												checked={!!draft.mint}
+												onChange={(ev) => setDraft({ ...draft, mint: ev.target.checked })}
+											/>
+											<MintIcon />
+											{t("mintUsed")}
+											<span className="muted small">{t("mintUsedHint")}</span>
+										</label>
+									)}
+								</div>
+							)}
 							<div className="subskill-field">
 								<span className="field-label">{t("subskillsField")}</span>
 								<SubSkillPicker value={draft.subSkills} onChange={(subSkills) => setDraft({ ...draft, subSkills })} />

@@ -101,39 +101,53 @@ test("adds a Mew with its own ingredient per slot and its learned skill, unrated
 	fireEvent.click(screen.getByText("+ Add Pokémon"));
 	const dialog = within(screen.getByRole("dialog", { name: "Add Pokémon" }));
 	fireEvent.change(dialog.getByPlaceholderText("Type to search"), { target: { value: "Mew" } });
-	// A picker per slot instead of the A/B/C combination; Slowpoke Tail only at Lv60.
+	// A row of ingredient icons per slot instead of the A/B/C combination; Slowpoke Tail only at Lv60.
 	expect(dialog.queryByText(/^AAA —/)).toBeNull();
-	const lv60 = dialog.getByLabelText("Lv60 ingredient") as HTMLSelectElement;
-	expect([...lv60.options].map((o) => o.text)).toContain("Slowpoke Tail ×2");
-	expect([...(dialog.getByLabelText("Lv1 ingredient") as HTMLSelectElement).options].map((o) => o.text)).not.toContain(
-		"Slowpoke Tail ×2",
-	);
-	fireEvent.change(dialog.getByLabelText("Lv30 ingredient"), { target: { value: "soy" } });
-	fireEvent.change(lv60, { target: { value: "tail" } });
+	const slot = (level: number) => within(dialog.getByRole("radiogroup", { name: `Lv${level} ingredient` }));
+	const options = (level: number) => slot(level).getAllByRole("radio").map((r) => r.getAttribute("aria-label"));
+	expect(options(60)).toContain("Slowpoke Tail ×2");
+	expect(options(1)).not.toContain("Slowpoke Tail ×2");
+	// At Lv30 (the form's default) the Lv60 slot isn't reached: not chosen yet, unless picked.
+	expect(options(30)).not.toContain("Not yet (slot not reached)");
+	expect(slot(60).getByRole("radio", { name: "Not yet (slot not reached)" }).getAttribute("aria-checked")).toBe("true");
+	expect(slot(1).getByRole("radio", { name: "Fancy Egg ×2" }).getAttribute("aria-checked")).toBe("true");
+	fireEvent.click(slot(30).getByRole("radio", { name: "Greengrass Soybeans ×5" }));
+	fireEvent.click(slot(60).getByRole("radio", { name: "Slowpoke Tail ×2" }));
 	fireEvent.change(dialog.getByLabelText(/Learned skill/), { target: { value: "Tasty Chance S" } });
-	fireEvent.change(dialog.getByLabelText("Level"), { target: { value: "60" } });
+	// Its nature is always neutral: nothing to pick.
+	expect(dialog.getByText("Always neutral for this Pokémon (no effects)")).toBeTruthy();
 	fireEvent.click(dialog.getByText("Add to box"));
 	const [saved] = JSON.parse(localStorage.getItem("pscalc.box.v1") ?? "[]");
-	expect(saved).toMatchObject({ pokemonName: "Mew", versatileSkill: "Tasty Chance S" });
-	expect(saved.mythIngredients.slice(1)).toEqual(["soy", "tail"]);
+	expect(saved).toMatchObject({
+		pokemonName: "Mew",
+		nature: "Serious",
+		versatileSkill: "Tasty Chance S",
+		mythIngredients: ["egg", "soy", "tail"],
+	});
 	const row = screen.getByText("Mew").closest("tr") as HTMLElement;
-	expect([...row.querySelectorAll(".ing-icons .ing-icon")].map((i) => i.getAttribute("alt")).slice(1)).toEqual([
+	expect([...row.querySelectorAll(".ing-icons .ing-icon")].map((i) => i.getAttribute("alt"))).toEqual([
+		"Fancy Egg",
 		"Greengrass Soybeans",
 		"Slowpoke Tail",
 	]);
 });
 
-test("Darkrai picks its ingredients too, and keeps its own skill", () => {
+test("Darkrai picks its ingredients too, keeps its own skill, and leaves slots it hasn't reached empty", () => {
 	render(<App />);
 	fireEvent.click(screen.getByText("+ Add Pokémon"));
 	const dialog = within(screen.getByRole("dialog", { name: "Add Pokémon" }));
 	fireEvent.change(dialog.getByPlaceholderText("Type to search"), { target: { value: "Darkrai" } });
-	expect(dialog.getByLabelText("Lv1 ingredient")).toBeTruthy();
+	fireEvent.change(dialog.getByLabelText("Level"), { target: { value: "27" } });
+	const slot = (level: number) => within(dialog.getByRole("radiogroup", { name: `Lv${level} ingredient` }));
+	expect(slot(30).getByRole("radio", { name: "Not yet (slot not reached)" }).getAttribute("aria-checked")).toBe("true");
+	expect(slot(1).queryByRole("radio", { name: "Not yet (slot not reached)" })).toBeNull();
 	expect(dialog.queryByLabelText(/Learned skill/)).toBeNull();
 	fireEvent.click(dialog.getByText("Add to box"));
 	const [saved] = JSON.parse(localStorage.getItem("pscalc.box.v1") ?? "[]");
-	expect(saved.mythIngredients).toHaveLength(3);
+	expect(saved.mythIngredients).toEqual(["sausage", null, null]);
 	expect(saved.versatileSkill).toBeUndefined();
+	const row = screen.getByText("Darkrai").closest("tr") as HTMLElement;
+	expect([...row.querySelectorAll(".ing-icons .ing-icon")].map((i) => i.getAttribute("alt"))).toEqual(["Bean Sausage"]);
 });
 
 test("doesn't offer to keep the form of a Pokémon that's better evolved, or can't evolve", () => {

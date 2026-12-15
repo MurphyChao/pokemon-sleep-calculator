@@ -30,7 +30,27 @@ describe("mythical Pokémon's own ingredients", () => {
 		const first = mythIngredientChoices("Mew").map((s) => s[0].name);
 		expect(mythIngredientsOf(mew())).toEqual(["egg", "herb", first[2]]);
 		expect(mythIngredientsOf(mew({ mythIngredients: ["tail", "soy", "tail"] }))).toEqual(["egg", "soy", "tail"]);
-		expect(mythIngredientsOf({ pokemonName: "Darkrai" })).toEqual(["sausage", ...mythIngredientChoices("Darkrai").slice(1).map((s) => s[0].name)]);
+		// A reached slot always has one, even if saved as not chosen.
+		expect(mythIngredientsOf(mew({ mythIngredients: [null, null, null] }))).toEqual(["egg", "herb", first[2]]);
+		expect(mythIngredientsOf({ pokemonName: "Darkrai", level: 60 })).toEqual([
+			"sausage",
+			...mythIngredientChoices("Darkrai").slice(1).map((s) => s[0].name),
+		]);
+	});
+
+	test("slots not reached yet stay empty unless chosen, also when the solvers scale the level past them", () => {
+		expect(mythIngredientsOf(mew({ level: 35 }))).toEqual(["egg", "herb", null]);
+		expect(mythIngredientsOf({ pokemonName: "Darkrai", level: 27 })).toEqual(["sausage", null, null]);
+		expect(mythIngredientsOf(mew({ level: 35, mythIngredients: ["egg", "herb", "soy"] }))).toEqual(["egg", "herb", "soy"]);
+		const scaled = mew({ level: 60, scaledFrom: 35, mythIngredients: ["egg", "soy", null] });
+		expect(mythIngredientsOf(scaled)).toEqual(["egg", "soy", null]);
+		// Scaled to Lv60, the empty Lv60 slot gathers nothing: egg and soy only.
+		expect(Object.keys(dailyIngredientYield(scaled)).sort()).toEqual(["egg", "soy"]);
+		expect(Object.keys(dailyIngredientYield({ ...scaled, mythIngredients: ["egg", "soy", "tail"] })).sort()).toEqual([
+			"egg",
+			"soy",
+			"tail",
+		]);
 	});
 
 	test("Mew gathers the ingredients picked, in each slot's amounts", () => {

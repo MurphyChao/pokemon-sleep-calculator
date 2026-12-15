@@ -1,4 +1,4 @@
-import { type BoxEntry, toPokemonIv } from "../core/box";
+import { type BoxEntry, mythIngredientChoices, mythIngredientsOf } from "../core/box";
 import pokemons, { type IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
 import { ingredientLabel } from "./i18n";
 
@@ -48,12 +48,12 @@ export function slotIngredients(entry: BoxEntry): SlotIngredient[] {
 	const pokemon = byName.get(entry.pokemonName);
 	if (!pokemon) return [];
 	if (pokemon.mythIng) {
-		const iv = toPokemonIv(entry);
-		return [iv.ingredient1, iv.ingredient2, iv.ingredient3].map((ing, slot) => ({
-			name: ing.name,
-			count: ing.count,
-			unlocked: entry.level >= unlockLevels[slot],
-		}));
+		// Mew and Darkrai: their own picks; a slot not chosen yet has no icon.
+		const choices = mythIngredientChoices(entry.pokemonName);
+		return mythIngredientsOf(entry).flatMap((name, slot) => {
+			const count = choices[slot].find((c) => c.name === name)?.count;
+			return name && count ? [{ name, count, unlocked: entry.level >= unlockLevels[slot] }] : [];
+		});
 	}
 	return [...entry.ingredient].flatMap((letter, slot) => {
 		const ing = letter === "A" ? pokemon.ing1 : letter === "B" ? pokemon.ing2 : pokemon.ing3;

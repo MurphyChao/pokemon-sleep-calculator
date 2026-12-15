@@ -7,6 +7,7 @@ import {
 	canMint,
 	mythIngredientChoices,
 	mythIngredientsOf,
+	slotUnlockLevels,
 	type SubSkillLevel,
 	subSkillLevels,
 	versatileSkills,
@@ -240,12 +241,16 @@ export async function readScreenshot(
 		if (s) seen.add(s);
 	}
 
-	raw.nature = await readText(layout.nature);
-	const nature = bestMatch(raw.nature, natureCandidates);
-	if (nature) entry.nature = nature.key;
-	else warnings.push("nature");
-	// A Neutralizing Mint shows as a mint leaf on the nature box's corner (only natures with effects can have one).
-	if (canMint(entry.nature) && leafShare(img, layout.mintLeaf) > minLeafShare) entry.mint = true;
+	// Mew and Darkrai's natures are always neutral (the name changes nothing): not read, so a screenshot scrolled
+	// up to show the Lv1 ingredient (which puts the nature under the bottom bar) still reads in full.
+	if (!mythical) {
+		raw.nature = await readText(layout.nature);
+		const nature = bestMatch(raw.nature, natureCandidates);
+		if (nature) entry.nature = nature.key;
+		else warnings.push("nature");
+		// A Neutralizing Mint shows as a mint leaf on the nature box's corner (only natures with effects can have one).
+		if (canMint(entry.nature) && leafShare(img, layout.mintLeaf) > minLeafShare) entry.mint = true;
+	}
 
 	// Ingredients: Lv1 is always slot A (and is usually hidden behind the name card).
 	// Lv30 is A or B, Lv60 is A, B or C.
@@ -262,10 +267,10 @@ export async function readScreenshot(
 		// A slot not seen keeps the species' usual one.
 		const areas = [layout.ingredients.lv1, layout.ingredients.lv30, layout.ingredients.lv60];
 		const seen = mythIngredientChoices(species.name).map((choices, slot) => {
-			if (entry.level < [1, 30, 60][slot] || (slot === 0 && !layout.lv1Visible)) return undefined;
-			return best(areas[slot], choices.map((c) => c.name))?.ingredient;
+			if (entry.level < slotUnlockLevels[slot] || (slot === 0 && !layout.lv1Visible)) return null;
+			return best(areas[slot], choices.map((c) => c.name))?.ingredient ?? null;
 		});
-		entry.mythIngredients = mythIngredientsOf({ pokemonName: species.name, mythIngredients: seen as IngredientName[] });
+		entry.mythIngredients = mythIngredientsOf({ pokemonName: species.name, level: entry.level, mythIngredients: seen });
 		if (!layout.lv1Visible) warnings.push("lv1Ingredient");
 		if (species.skill === "Versatile") {
 			raw.skillName = await readText(layout.skillName);

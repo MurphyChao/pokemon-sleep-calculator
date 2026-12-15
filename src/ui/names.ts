@@ -11,7 +11,11 @@ function baseLabel(entry: BoxEntry, withIngredients = true): string {
 	const label = `${name} Lv${level}`;
 	if (!withIngredients) return label;
 	// Mew and Darkrai pick each slot's ingredient: named, as letters would mean nothing.
-	if (picksIngredients(entry.pokemonName)) return `${label} ${mythIngredientsOf(entry).map(ingredientLabel).join("/")}`;
+	if (picksIngredients(entry.pokemonName)) {
+		return `${label} ${mythIngredientsOf(entry)
+			.map((ing) => (ing ? ingredientLabel(ing) : "—"))
+			.join("/")}`;
+	}
 	return `${label} ${entry.ingredient}`;
 }
 
