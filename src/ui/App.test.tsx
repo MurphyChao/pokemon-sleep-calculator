@@ -96,6 +96,27 @@ test("saves a Good-Night Ribbon, and can keep a Pokémon from evolving with both
 	expect(screen.getByText("kept in this form")).toBeTruthy();
 });
 
+test("picks an A/B/C ingredient combination slot by slot, by icon", () => {
+	render(<App />);
+	fireEvent.click(screen.getByText("+ Add Pokémon"));
+	const dialog = within(screen.getByRole("dialog", { name: "Add Pokémon" }));
+	expect(dialog.getByText("Pick a Pokémon first")).toBeTruthy();
+	// Charizard: Bean Sausage / Warming Ginger / Fiery Herb.
+	fireEvent.change(dialog.getByPlaceholderText("Type to search"), { target: { value: "Charizard" } });
+	const slot = (level: number) => within(dialog.getByRole("radiogroup", { name: `Lv${level} ingredient` }));
+	const options = (level: number) => slot(level).getAllByRole("radio").map((r) => r.getAttribute("aria-label"));
+	expect(options(1)).toEqual(["Bean Sausage ×2"]);
+	expect(options(30)).toEqual([expect.stringMatching(/^Bean Sausage ×\d$/), expect.stringMatching(/^Warming Ginger ×\d$/)]);
+	expect(options(60)).toHaveLength(3);
+	expect(options(60)[2]).toMatch(/^Fiery Herb ×\d$/);
+	fireEvent.click(slot(30).getAllByRole("radio")[1]);
+	fireEvent.click(slot(60).getAllByRole("radio")[2]);
+	expect(slot(60).getAllByRole("radio")[2].getAttribute("aria-checked")).toBe("true");
+	fireEvent.click(dialog.getByText("Add to box"));
+	const [saved] = JSON.parse(localStorage.getItem("pscalc.box.v1") ?? "[]");
+	expect(saved).toMatchObject({ pokemonName: "Charizard", ingredient: "ABC" });
+});
+
 test("adds a Mew with its own ingredient per slot and its learned skill, unrated", () => {
 	render(<App />);
 	fireEvent.click(screen.getByText("+ Add Pokémon"));

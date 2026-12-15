@@ -563,26 +563,26 @@ img.mint-icon {
 .keep-form .keep-form-speeds {
 	flex-basis: 100%;
 }
-/* Mew and Darkrai: a row of ingredient icons per slot, the form's whole width; the chosen one named after it. */
-.form-grid .field.myth-ingredients {
+/* The ingredient pickers: a row of icons per slot, the form's whole width; the chosen one named after it. */
+.form-grid .field.ing-slots {
 	grid-column: 1 / -1;
 }
-.myth-slot {
+.ing-slot {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 }
-.myth-slot-level {
+.ing-slot-level {
 	flex: none;
 	width: 3.2em;
 	font-size: 0.8rem;
 }
-.myth-slot-options {
+.ing-slot-options {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
 }
-.myth-option {
+.ing-option {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -599,20 +599,20 @@ img.mint-icon {
 	line-height: 1;
 	cursor: pointer;
 }
-.myth-option .ing-icon {
+.ing-option .ing-icon {
 	width: 26px;
 	height: 26px;
 }
-.myth-option[aria-checked="true"] {
+.ing-option[aria-checked="true"] {
 	border: 2px solid var(--accent);
 	background: color-mix(in srgb, var(--accent) 14%, var(--card));
 	color: var(--text);
 	font-weight: 600;
 }
-.myth-option .myth-none {
+.ing-option .ing-option-none {
 	font-size: 1rem;
 }
-.myth-slot-chosen {
+.ing-slot-chosen {
 	font-size: 0.85rem;
 }
 /* With "Best" chosen: the level a Rarity or Rank is from, when it isn't Lv60. */
@@ -2163,30 +2163,45 @@ img.dish-icon {
 	.modal .form-grid > .versatile-field > .muted.small {
 		display: none;
 	}
-	/* Mew and Darkrai's icons: smaller, the chosen one named only by its highlight (and tooltip). */
-	/* Each slot's level above its icons, so up to 9 icons fit a row. */
-	.modal .myth-slot {
+	/* The ingredient icons: smaller, the chosen one named only by its highlight (and tooltip). */
+	/* A few choices a slot (A/B/C combinations): the three slots side by side, under the field's label. */
+	.modal .ing-slots.few {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 12px;
+	}
+	.modal .ing-slots.few > .field-text {
+		flex-basis: 100%;
+	}
+	.modal .ing-slots.few > .ing-slot {
+		flex-direction: row;
+		align-items: center;
+		gap: 4px;
+	}
+	/* Otherwise (Mew and Darkrai) each slot's level above its icons, so up to 9 icons fit a row. */
+	.modal .ing-slot {
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 2px;
 	}
-	.modal .myth-slot-level {
+	.modal .ing-slot-level {
 		width: auto;
 		font-size: 0.7rem;
 	}
-	.modal .myth-slot-options {
+	.modal .ing-slot-options {
 		gap: 3px;
 	}
-	.modal .myth-option {
+	.modal .ing-option {
 		min-width: 32px;
 		height: 42px;
 		padding: 1px 2px;
 	}
-	.modal .myth-option .ing-icon {
+	.modal .ing-option .ing-icon {
 		width: 22px;
 		height: 22px;
 	}
-	.modal .myth-slot-chosen {
+	.modal .ing-slot-chosen {
 		display: none;
 	}
 	.modal .form-grid input[type="checkbox"] {

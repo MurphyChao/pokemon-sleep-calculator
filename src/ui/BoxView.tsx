@@ -30,7 +30,7 @@ import pokemons, {
 	PokemonTypes,
 } from "../vendor/pokesleep-tool/data/pokemons";
 import { getMaxSkillLevel, type MainSkillName } from "../vendor/pokesleep-tool/util/MainSkill";
-import { type IngredientType, IngredientTypes } from "../vendor/pokesleep-tool/util/PokemonIv";
+import type { IngredientType } from "../vendor/pokesleep-tool/util/PokemonIv";
 import { getLang, type Key, natureLabel, pokemonFromLabel, pokemonLabel, skillLabel, t, typeLabel } from "./i18n";
 import { buildEntryLabels, entryTooltip, formatAmount, ingredientLabel } from "./names";
 import NaturePicker from "./NaturePicker";
@@ -72,12 +72,6 @@ const emptyDraft = (): BoxEntry => ({
 	nature: "Serious",
 	subSkills: {},
 });
-
-/** Ingredient names for slots A/B/C of a Pokémon, for labelling ingredient combinations. */
-function slotIngredients(pokemonName: string): Record<"A" | "B" | "C", IngredientName | undefined> {
-	const p = pokemons.find((x) => x.name === pokemonName);
-	return { A: p?.ing1?.name, B: p?.ing2?.name, C: p?.ing3?.name };
-}
 
 type SortBy = "added" | "dex" | "level" | "name" | "rating" | "rank";
 interface BoxSort {
@@ -130,54 +124,53 @@ function sortBox(
 	return sort.reversed ? sorted.reverse() : sorted;
 }
 
+/** One choice in an ingredient slot: an ingredient with its amount in that slot, or none (not chosen yet). */
+interface SlotChoice<V> {
+	value: V;
+	ingredient?: { name: IngredientName; count: number };
+}
+
 /**
- * Mew and Darkrai's ingredient pickers: a row of icons per slot (Lv1, Lv30, Lv60), each with its amount there,
- * plus "—" (not chosen) for a slot the Pokémon hasn't reached yet. The chosen one is named after the row.
+ * The ingredient pickers: a row of icons per slot (Lv1, Lv30, Lv60), each with its amount there. The chosen one
+ * is named after the row (not on phones, where the level goes above the icons).
  */
-function MythIngredients(props: { draft: BoxEntry; setDraft: (d: BoxEntry) => void }) {
-	const { draft, setDraft } = props;
-	const picked = mythIngredientsOf(draft);
-	const choose = (slot: number, name: IngredientName | null) =>
-		setDraft({ ...draft, mythIngredients: picked.map((p, i) => (i === slot ? name : p)) });
+function IngredientSlots<V>(props: { slots: { choices: SlotChoice<V>[]; selected: V }[]; onChoose: (slot: number, value: V) => void }) {
+	const labelOf = (c: SlotChoice<V> | undefined) =>
+		c?.ingredient ? `${ingredientLabel(c.ingredient.name)} ×${c.ingredient.count}` : t("ingredientNotYet");
+	// A/B/C combinations have at most 3 choices a slot: phones fit all three slots on one line.
+	const few = props.slots.every((s) => s.choices.length <= 4);
 	return (
-		<div className="field myth-ingredients">
-			<span className="field-text">{t("mythIngredients")}</span>
-			{mythIngredientChoices(draft.pokemonName).map((choices, slot) => {
+		<div className={few ? "field ing-slots few" : "field ing-slots"}>
+			<span className="field-text">{t("ingredientsCombo")}</span>
+			{props.slots.map(({ choices, selected }, slot) => {
 				const level = slotUnlockLevels[slot];
-				const options = [...(canLeaveSlotEmpty(draft, slot) ? [null] : []), ...choices];
-				const chosen = choices.find((c) => c.name === picked[slot]);
 				return (
-					<div key={slot} className="myth-slot" role="radiogroup" aria-label={t("mythIngredientSlot", { level })}>
-						<span className="myth-slot-level">Lv{level}</span>
-						<span className="myth-slot-options">
-							{options.map((c) => {
-								const label = c ? `${ingredientLabel(c.name)} ×${c.count}` : t("mythIngredientNone");
-								return (
-									<button
-										type="button"
-										key={c?.name ?? "none"}
-										role="radio"
-										aria-checked={picked[slot] === (c?.name ?? null)}
-										aria-label={label}
-										title={label}
-										className="myth-option"
-										onClick={() => choose(slot, c?.name ?? null)}
-									>
-										{c ? (
-											<>
-												<IngredientIcon name={c.name} decorative />
-												<span className="myth-count">×{c.count}</span>
-											</>
-										) : (
-											<span className="myth-none">—</span>
-										)}
-									</button>
-								);
-							})}
+					<div key={slot} className="ing-slot" role="radiogroup" aria-label={t("ingredientSlot", { level })}>
+						<span className="ing-slot-level">Lv{level}</span>
+						<span className="ing-slot-options">
+							{choices.map((c) => (
+								<button
+									type="button"
+									key={String(c.value)}
+									role="radio"
+									aria-checked={c.value === selected}
+									aria-label={labelOf(c)}
+									title={labelOf(c)}
+									className="ing-option"
+									onClick={() => props.onChoose(slot, c.value)}
+								>
+									{c.ingredient ? (
+										<>
+											<IngredientIcon name={c.ingredient.name} decorative />
+											<span className="ing-option-count">×{c.ingredient.count}</span>
+										</>
+									) : (
+										<span className="ing-option-none">—</span>
+									)}
+								</button>
+							))}
 						</span>
-						<span className="myth-slot-chosen muted">
-							{chosen ? `${ingredientLabel(chosen.name)} ×${chosen.count}` : t("mythIngredientNone")}
-						</span>
+						<span className="ing-slot-chosen muted">{labelOf(choices.find((c) => c.value === selected))}</span>
 					</div>
 				);
 			})}
@@ -185,13 +178,62 @@ function MythIngredients(props: { draft: BoxEntry; setDraft: (d: BoxEntry) => vo
 	);
 }
 
-function comboLabel(pokemonName: string, combo: IngredientType): string {
-	const slots = slotIngredients(pokemonName);
-	const names = [...combo].map((c) => {
-		const ing = slots[c as "A" | "B" | "C"];
-		return ing ? ingredientLabel(ing) : "?";
+/** Letters of the ingredients each slot (Lv1, Lv30, Lv60) can be, in an A/B/C combination. */
+const comboLetters = [["A"], ["A", "B"], ["A", "B", "C"]] as const;
+
+/**
+ * Everyone but Mew and Darkrai: their A/B/C combination, picked slot by slot. Lv1 is always the first
+ * ingredient; a letter the Pokémon doesn't have (C for one with two ingredients) shows as A, as the numbers take it.
+ */
+function ComboIngredients(props: { draft: BoxEntry; setDraft: (d: BoxEntry) => void }) {
+	const { draft, setDraft } = props;
+	const p = pokemons.find((x) => x.name === draft.pokemonName);
+	if (!p) {
+		return (
+			<div className="field ing-slots">
+				<span className="field-text">{t("ingredientsCombo")}</span>
+				<span className="muted">{t("ingredientsPickPokemon")}</span>
+			</div>
+		);
+	}
+	const ingredients: Record<string, { name: IngredientName } | undefined> = { A: p.ing1, B: p.ing2, C: p.ing3 };
+	const slots = comboLetters.map((letters, slot) => {
+		const choices: SlotChoice<string>[] = letters.flatMap((letter) => {
+			const ing = ingredients[letter];
+			if (!ing || ing.name.startsWith("unknown")) return [];
+			const count = (ing as unknown as Record<string, number | undefined>)[`c${slot + 1}`] ?? 0;
+			return [{ value: letter, ingredient: { name: ing.name, count } }];
+		});
+		const letter = draft.ingredient[slot];
+		return { choices, selected: choices.some((c) => c.value === letter) ? letter : "A" };
 	});
-	return `${combo} — ${names.join(" / ")}`;
+	return (
+		<IngredientSlots
+			slots={slots}
+			onChoose={(slot, letter) =>
+				setDraft({ ...draft, ingredient: slots.map((s, i) => (i === slot ? letter : s.selected)).join("") as IngredientType })
+			}
+		/>
+	);
+}
+
+/** Mew and Darkrai: each slot's own ingredient, plus "—" (not chosen) for a slot that can be empty yet. */
+function MythIngredients(props: { draft: BoxEntry; setDraft: (d: BoxEntry) => void }) {
+	const { draft, setDraft } = props;
+	const picked = mythIngredientsOf(draft);
+	const slots = mythIngredientChoices(draft.pokemonName).map((choices, slot) => ({
+		selected: picked[slot],
+		choices: [
+			...(canLeaveSlotEmpty(draft, slot) ? [{ value: null }] : []),
+			...choices.map((c) => ({ value: c.name, ingredient: c })),
+		] as SlotChoice<IngredientName | null>[],
+	}));
+	return (
+		<IngredientSlots
+			slots={slots}
+			onChoose={(slot, name) => setDraft({ ...draft, mythIngredients: picked.map((p, i) => (i === slot ? name : p)) })}
+		/>
+	);
 }
 
 export default function BoxView(props: {
@@ -434,23 +476,11 @@ export default function BoxView(props: {
 										))}
 									</div>
 								</div>
-								{/* Mew and Darkrai pick each slot's ingredient instead (in the same place, for the phone layout). */}
+								{/* Where the A/B/C combination was (the phone layout places the form's fields by position). */}
 								{picksIngredients(draft.pokemonName) ? (
 									<MythIngredients draft={draft} setDraft={setDraft} />
 								) : (
-									<label>
-										{t("ingredientsCombo")}
-										<select
-											value={draft.ingredient}
-											onChange={(e) => setDraft({ ...draft, ingredient: e.target.value as IngredientType })}
-										>
-											{IngredientTypes.map((t) => (
-												<option key={t} value={t}>
-													{validName ? comboLabel(draft.pokemonName, t) : t}
-												</option>
-											))}
-										</select>
-									</label>
+									<ComboIngredients draft={draft} setDraft={setDraft} />
 								)}
 								<label>
 									{/* Phones show just "Main skill level" (App.css); the skill is named in the box anyway. */}
