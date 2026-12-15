@@ -41,6 +41,10 @@ describe("mythical Pokémon's own ingredients", () => {
 	test("slots not reached yet stay empty unless chosen, also when the solvers scale the level past them", () => {
 		expect(mythIngredientsOf(mew({ level: 35 }))).toEqual(["egg", "herb", null]);
 		expect(mythIngredientsOf({ pokemonName: "Darkrai", level: 27 })).toEqual(["sausage", null, null]);
+		// Mew's Lv30 slot always has an ingredient, also before Lv30 (as in the game); Darkrai's doesn't.
+		expect(mythIngredientsOf(mew({ level: 25 }))).toEqual(["egg", "herb", null]);
+		expect(mythIngredientsOf(mew({ level: 25, mythIngredients: ["egg", null, null] }))).toEqual(["egg", "herb", null]);
+		expect(mythIngredientsOf(mew({ level: 25, mythIngredients: ["egg", "soy", null] }))).toEqual(["egg", "soy", null]);
 		expect(mythIngredientsOf(mew({ level: 35, mythIngredients: ["egg", "herb", "soy"] }))).toEqual(["egg", "herb", "soy"]);
 		const scaled = mew({ level: 60, scaledFrom: 35, mythIngredients: ["egg", "soy", null] });
 		expect(mythIngredientsOf(scaled)).toEqual(["egg", "soy", null]);

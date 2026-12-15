@@ -1,4 +1,4 @@
-import { mythIngredientChoices, mythIngredientsOf, slotUnlockLevels } from "../core/box";
+import { canLeaveSlotEmpty, mythIngredientChoices, mythIngredientsOf } from "../core/box";
 import pokemons, { type IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
 import type { IngredientType } from "../vendor/pokesleep-tool/util/PokemonIv";
 
@@ -22,7 +22,8 @@ export function comboFromIcons(
 
 /**
  * For a mythical Pokémon (Mew, Darkrai): its ingredient in each slot from the recognized icons, where the slot
- * is reached at `level` and the icon is one it can have there (the rest as {@link mythIngredientsOf} has them).
+ * has one at `level` (see canLeaveSlotEmpty) and the icon is one it can have there (the rest as
+ * {@link mythIngredientsOf} has them).
  * Undefined for other Pokémon.
  */
 export function mythIngredientsFromIcons(
@@ -33,7 +34,7 @@ export function mythIngredientsFromIcons(
 	const choices = mythIngredientChoices(pokemonName);
 	if (choices.length === 0) return undefined;
 	const seen = [icons?.lv1, icons?.lv30, icons?.lv60].map((icon, slot) =>
-		icon && level >= slotUnlockLevels[slot] && choices[slot].some((c) => c.name === icon) ? icon : null,
+		icon && !canLeaveSlotEmpty({ pokemonName, level }, slot) && choices[slot].some((c) => c.name === icon) ? icon : null,
 	);
 	return mythIngredientsOf({ pokemonName, level, mythIngredients: seen });
 }

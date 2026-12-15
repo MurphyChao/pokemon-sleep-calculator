@@ -6,8 +6,8 @@ import {
 	type BoxEntry,
 	canMint,
 	mythIngredientChoices,
+	canLeaveSlotEmpty,
 	mythIngredientsOf,
-	slotUnlockLevels,
 	type SubSkillLevel,
 	subSkillLevels,
 	versatileSkills,
@@ -263,11 +263,14 @@ export async function readScreenshot(
 		lv60: best(layout.ingredients.lv60, all)?.ingredient,
 	};
 	if (mythical && species) {
-		// Each slot the Pokémon has reached shows its ingredient (the others a "—"): the best of what can be there.
-		// A slot not seen keeps the species' usual one.
+		// Each slot shows its ingredient (faded if not reached yet), except one not decided yet ("—", see
+		// canLeaveSlotEmpty): the best of what can be there. The Lv1 slot behind the name card keeps the usual one.
 		const areas = [layout.ingredients.lv1, layout.ingredients.lv30, layout.ingredients.lv60];
-		const seen = mythIngredientChoices(species.name).map((choices, slot) => {
-			if (entry.level < slotUnlockLevels[slot] || (slot === 0 && !layout.lv1Visible)) return null;
+		const pokemonName = species.name;
+		const seen = mythIngredientChoices(pokemonName).map((choices, slot) => {
+			if (canLeaveSlotEmpty({ pokemonName, level: entry.level }, slot) || (slot === 0 && !layout.lv1Visible)) {
+				return null;
+			}
 			return best(areas[slot], choices.map((c) => c.name))?.ingredient ?? null;
 		});
 		entry.mythIngredients = mythIngredientsOf({ pokemonName: species.name, level: entry.level, mythIngredients: seen });

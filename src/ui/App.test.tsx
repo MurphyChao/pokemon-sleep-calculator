@@ -111,6 +111,11 @@ test("adds a Mew with its own ingredient per slot and its learned skill, unrated
 	expect(options(30)).not.toContain("Not yet (slot not reached)");
 	expect(slot(60).getByRole("radio", { name: "Not yet (slot not reached)" }).getAttribute("aria-checked")).toBe("true");
 	expect(slot(1).getByRole("radio", { name: "Fancy Egg ×2" }).getAttribute("aria-checked")).toBe("true");
+	// Mew's Lv30 slot always has one, even below Lv30.
+	fireEvent.change(dialog.getByLabelText("Level"), { target: { value: "25" } });
+	expect(options(30)).not.toContain("Not yet (slot not reached)");
+	expect(slot(30).getByRole("radio", { name: "Fiery Herb ×4" }).getAttribute("aria-checked")).toBe("true");
+	fireEvent.change(dialog.getByLabelText("Level"), { target: { value: "30" } });
 	fireEvent.click(slot(30).getByRole("radio", { name: "Greengrass Soybeans ×5" }));
 	fireEvent.click(slot(60).getByRole("radio", { name: "Slowpoke Tail ×2" }));
 	fireEvent.change(dialog.getByLabelText(/Learned skill/), { target: { value: "Tasty Chance S" } });

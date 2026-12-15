@@ -285,26 +285,35 @@ export const slotUnlockLevels = [1, 30, 60];
 /** The level a Pokémon really is (not the solvers' level-scaled one): which ingredient slots it has reached. */
 const realLevel = (entry: Pick<BoxEntry, "level" | "scaledFrom">) => entry.scaledFrom ?? entry.level;
 
-/** Whether a mythical Pokémon's slot can be left without an ingredient: one it hasn't reached yet. */
-export function canLeaveSlotEmpty(entry: Pick<BoxEntry, "level" | "scaledFrom">, slot: number): boolean {
-	return realLevel(entry) < slotUnlockLevels[slot];
+/** The species' usual ingredient in a slot, if it has one there (Mew: Fancy Egg, Fiery Herb; Darkrai: Bean Sausage). */
+function usualIngredient(pokemonName: string, slot: number): IngredientName | undefined {
+	const p = pokemonByName.get(pokemonName);
+	const name = [p?.ing1?.name, p?.ing2?.name, p?.ing3?.name][slot];
+	return mythIngredientChoices(pokemonName)[slot]?.some((c) => c.name === name) ? name : undefined;
 }
 
 /**
- * A mythical Pokémon's ingredient in each slot: the saved one if it can be there; else, in a slot it hasn't
- * reached, none (null); else the species' usual one (Mew: Fancy Egg, Fiery Herb; Darkrai: Bean Sausage, as
- * pokesleep-tool has them), else the slot's first choice.
+ * Whether a mythical Pokémon's slot can be without an ingredient: one it hasn't reached yet and that has no
+ * usual one. Mew's Lv1 and Lv30 slots always have one (as in the game); its Lv60 slot and Darkrai's Lv30 and
+ * Lv60 slots get theirs only once reached.
+ */
+export function canLeaveSlotEmpty(entry: Pick<BoxEntry, "pokemonName" | "level" | "scaledFrom">, slot: number): boolean {
+	return realLevel(entry) < slotUnlockLevels[slot] && !usualIngredient(entry.pokemonName, slot);
+}
+
+/**
+ * A mythical Pokémon's ingredient in each slot: the saved one if it can be there; else none (null) where the
+ * slot can be empty ({@link canLeaveSlotEmpty}); else the species' usual one (as pokesleep-tool has them), else
+ * the slot's first choice.
  */
 export function mythIngredientsOf(
 	entry: Pick<BoxEntry, "pokemonName" | "mythIngredients" | "level" | "scaledFrom">,
 ): (IngredientName | null)[] {
-	const p = pokemonByName.get(entry.pokemonName);
-	const usual = [p?.ing1?.name, p?.ing2?.name, p?.ing3?.name];
 	return mythIngredientChoices(entry.pokemonName).map((choices, i) => {
 		const saved = choices.find((c) => c.name === entry.mythIngredients?.[i]);
 		if (saved) return saved.name;
 		if (canLeaveSlotEmpty(entry, i)) return null;
-		return (choices.find((c) => c.name === usual[i]) ?? choices[0]).name;
+		return usualIngredient(entry.pokemonName, i) ?? choices[0].name;
 	});
 }
 
@@ -329,8 +338,7 @@ export function toPokemonIv(entry: BoxEntry): PokemonIv {
 		subSkills: new SubSkillList(subSkills),
 		ribbon: ribbonOf(entry) ?? 0,
 		// pokesleep-tool values Mew's learned skill with that skill's own trigger rate (getMewSkillRate). A slot not
-		// chosen gathers nothing once the solvers scale the level past it, except Mew's Lv30 slot: pokesleep-tool
-		// fills that with Mew's usual Fiery Herb.
+		// chosen yet gathers nothing once the solvers scale the level past it.
 		...(mythIng1 && { mythIng1, mythIng2: mythIng2 ?? "unknown", mythIng3: mythIng3 ?? "unknown" }),
 		...(hasVersatileSkill(entry.pokemonName) && { versatileSkill: versatileSkillOf(entry) }),
 	});
