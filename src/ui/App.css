@@ -1009,6 +1009,7 @@ img.dish-icon {
 	top: 100%;
 	right: 0;
 	z-index: 10;
+	box-sizing: border-box;
 	width: 22em;
 	margin-top: 6px;
 	padding: 10px 12px;
@@ -1442,6 +1443,22 @@ img.dish-icon {
 	.sync button.link {
 		padding: 0;
 		font-size: 0.72rem;
+	}
+	/*
+	 * The "which copy / which version" questions: anchored to the sync buttons they'd run off the screen's left
+	 * edge, so they take the screen's width instead, scrolling if taller than it.
+	 */
+	.sync-conflict,
+	.sync-conflict:has(.sync-choice) {
+		position: fixed;
+		top: 10px;
+		left: 10px;
+		right: 10px;
+		width: auto;
+		margin-top: 0;
+		max-height: calc(100dvh - 20px);
+		overflow-y: auto;
+		z-index: 50;
 	}
 
 	/* Tabs and "+ Add Pokémon" on one row, smaller. */
