@@ -51,3 +51,13 @@ test("the job filter: by what a Pokémon is kept for, hybrids counting as both i
 	expect(matchesFilter(any, any, only("skill"), undefined)).toBe(false);
 	expect(matchesFilter(any, any, noFilter, undefined)).toBe(true);
 });
+
+test("the job filter lets Mew and Darkrai through (not rated: they can do any job); other filters still apply", () => {
+	const only = (...selected: ("strength" | "ingredients" | "skill")[]) => ({ ...noFilter, jobs: selected });
+	for (const name of ["Mew", "Darkrai"]) {
+		const myth = e(name, 60, "AAA");
+		expect(matchesFilter(myth, myth, only("strength"), undefined)).toBe(true);
+		expect(matchesFilter(myth, myth, only("skill"), undefined)).toBe(true);
+		expect(matchesFilter(myth, myth, { ...only("skill"), types: ["fire"] }, undefined)).toBe(false);
+	}
+});

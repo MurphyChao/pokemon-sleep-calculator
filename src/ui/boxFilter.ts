@@ -1,4 +1,4 @@
-import { type BoxEntry, isMinted } from "../core/box";
+import { type BoxEntry, isMinted, picksIngredients } from "../core/box";
 import type { RatingRole } from "../core/rating";
 import pokemons, { type IngredientName, type PokemonType } from "../vendor/pokesleep-tool/data/pokemons";
 import { slotIngredients } from "./IngredientIcons";
@@ -68,7 +68,7 @@ export function unlockedIngredients(entry: BoxEntry): IngredientName[] {
 /**
  * Whether a Pokémon passes the filters: one of the selected types (if any), one of the selected
  * ingredients unlocked (if any), and one of the selected jobs (if any) for its rating role as its final
- * form, and one of the selected mint choices (if any). `adjusted` is the Pokémon as the numbers see it (level
+ * form (Mew and Darkrai aren't rated, so they pass it: they can do any job), and one of the selected mint choices (if any). `adjusted` is the Pokémon as the numbers see it (level
  * scaling and final evolution can unlock more ingredient slots); `mintCandidate`: a mint would raise it to S.
  */
 export function matchesFilter(
@@ -78,7 +78,9 @@ export function matchesFilter(
 	role?: RatingRole,
 	mintCandidate = false,
 ): boolean {
-	if (filter.jobs.length > 0 && !jobsOf(role).some((j) => filter.jobs.includes(j))) return false;
+	if (filter.jobs.length > 0 && !picksIngredients(entry.pokemonName) && !jobsOf(role).some((j) => filter.jobs.includes(j))) {
+		return false;
+	}
 	const mint = filter.mint ?? [];
 	if (mint.length > 0 && !((mint.includes("candidate") && mintCandidate) || (mint.includes("minted") && isMinted(entry)))) {
 		return false;
