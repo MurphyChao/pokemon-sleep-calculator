@@ -96,6 +96,53 @@ test("saves a Good-Night Ribbon, and can keep a Pokémon from evolving with both
 	expect(screen.getByText("kept in this form")).toBeTruthy();
 });
 
+test("imports an iqdooh.top box file: shows what's new, then adds only that", async () => {
+	const mine: BoxEntry = {
+		id: "mine",
+		pokemonName: "Charmander",
+		level: 25,
+		ingredient: "AAA",
+		nature: "Brave",
+		subSkills: { lv10: "Helping Speed M", lv25: "Ingredient Finder S" },
+	};
+	localStorage.setItem("pscalc.box.v1", JSON.stringify([mine]));
+	render(<App />);
+	fireEvent.click(screen.getByText("+ Add Pokémon"));
+	const dialog = within(screen.getByRole("dialog", { name: "Add Pokémon" }));
+	const raw = (dex: string, selected: string[], incAttr: string | null, decAttr: string | null) => ({
+		dex,
+		name: "x",
+		nickname: "x",
+		level: 60,
+		levelReal: 60,
+		selected,
+		incAttr,
+		decAttr,
+		ingChoice2: "a",
+		ingChoice3: "a",
+	});
+	const json = JSON.stringify({
+		version: 1,
+		entries: [
+			// Mine, evolved, before a seed raised its Helping Speed.
+			raw("#006", ["speedS", "ingS"], "H", "E"),
+			raw("#009", ["skillS", "invS"], "S", "V"),
+		],
+	});
+	const input = dialog.getByLabelText("Choose box file", { selector: "input" });
+	fireEvent.change(input, { target: { files: [new File([json], "export.json", { type: "application/json" })] } });
+	await waitFor(() => expect(dialog.getByText("2 Pokémon in the file: 1 new, 1 already in your box.")).toBeTruthy());
+	fireEvent.click(dialog.getByText("Add 1 Pokémon"));
+	expect(dialog.getByText("Added 1 Pokémon to your box.")).toBeTruthy();
+	const saved: BoxEntry[] = JSON.parse(localStorage.getItem("pscalc.box.v1") ?? "[]");
+	expect(saved[0]).toEqual(mine);
+	expect(saved.slice(1)).toMatchObject([{ pokemonName: "Blastoise", level: 60, nature: "Gentle" }]);
+	expect(saved[1].id).toMatch(/./);
+
+	fireEvent.change(input, { target: { files: [new File(["{}"], "other.json")] } });
+	await waitFor(() => expect(dialog.getByText("This file isn't an iqdooh.top box export.")).toBeTruthy());
+});
+
 test("picks an A/B/C ingredient combination slot by slot, by icon", () => {
 	render(<App />);
 	fireEvent.click(screen.getByText("+ Add Pokémon"));

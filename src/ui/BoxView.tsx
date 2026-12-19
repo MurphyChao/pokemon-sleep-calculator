@@ -34,6 +34,7 @@ import type { IngredientType } from "../vendor/pokesleep-tool/util/PokemonIv";
 import { getLang, type Key, natureLabel, pokemonFromLabel, pokemonLabel, skillLabel, t, typeLabel } from "./i18n";
 import { buildEntryLabels, entryTooltip, formatAmount, ingredientLabel } from "./names";
 import NaturePicker from "./NaturePicker";
+import BoxFileImport from "./BoxFileImport";
 import ScreenshotImport, { type ImportItem, warningText } from "./ScreenshotImport";
 import { useStoredState } from "./storage";
 import SubSkillPicker from "./SubSkillPicker";
@@ -594,6 +595,8 @@ export default function BoxView(props: {
 								</button>
 							</div>
 						</section>
+						{/* Many at once, from another site's box export. */}
+						{!isEditing && <BoxFileImport box={box} setBox={setBox} />}
 					</div>
 				</div>
 			)}

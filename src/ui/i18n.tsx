@@ -266,6 +266,20 @@ const en = {
 	syncApply: "Apply",
 
 	// Screenshot import
+	boxFileTitle: "Import a box file",
+	boxFileHelp:
+		"Adds the Pokémon from a box exported from iqdooh.top (its .json file) that your box doesn't have yet; the ones it has are left as they are. A Pokémon counts as already in your box when its evolution line, nature and subskills match, even if it has evolved or a Sub Skill Seed has raised a subskill since. The file has no main skill levels, and its level is the one iqdooh.top judges a Pokémon at: check both after importing. The file is read on your device.",
+	chooseBoxFile: "Choose box file",
+	boxFileFrom: "iqdooh.top box export (.json)",
+	boxFileNotRecognized: "This file isn't an iqdooh.top box export.",
+	boxFileSummary: "{total} Pokémon in the file: {added} new, {inBox} already in your box.",
+	boxFileUnknown: "Not in this calculator, skipped: {names}",
+	boxFileFormGuessed: "Form assumed, check it: {names}",
+	boxFileUnknownSubSkills: "Unknown subskills, left empty: {names}",
+	boxFileAdd: "Add {n} Pokémon",
+	boxFileNothingNew: "Nothing new to add.",
+	boxFileAdded: "Added {n} Pokémon to your box.",
+
 	importTitle: "Import from screenshots",
 	importHowItWorks: "How it works",
 	importHelp:
@@ -754,6 +768,20 @@ const zh: Record<Key, string> = {
 	syncDeleted: "已刪除",
 	syncApply: "套用",
 
+	boxFileTitle: "匯入盒子檔案",
+	boxFileHelp:
+		"從 iqdooh.top 匯出的盒子（.json 檔）中，加入你的盒子裡還沒有的寶可夢；已有的保持不變。進化系、性格與副技能都相同的寶可夢視為已在盒子裡，即使之後進化了或用副技能種子提升過副技能。檔案中沒有主技能等級，而等級是 iqdooh.top 評估時用的等級：匯入後請檢查這兩項。檔案只在你的裝置上讀取。",
+	chooseBoxFile: "選擇盒子檔案",
+	boxFileFrom: "iqdooh.top 匯出的盒子（.json）",
+	boxFileNotRecognized: "這個檔案不是 iqdooh.top 匯出的盒子。",
+	boxFileSummary: "檔案中有 {total} 隻寶可夢：{added} 隻是新的，{inBox} 隻已在你的盒子裡。",
+	boxFileUnknown: "此計算器沒有，已略過：{names}",
+	boxFileFormGuessed: "形態為推測，請檢查：{names}",
+	boxFileUnknownSubSkills: "無法辨識的副技能，已留空：{names}",
+	boxFileAdd: "加入 {n} 隻寶可夢",
+	boxFileNothingNew: "沒有新的寶可夢可加入。",
+	boxFileAdded: "已將 {n} 隻寶可夢加入盒子。",
+
 	importTitle: "從截圖匯入",
 	importHowItWorks: "使用說明",
 	importHelp:
@@ -1235,6 +1263,20 @@ const ja: Record<Key, string> = {
 	syncApply: "適用",
 
 	// Screenshot import
+	boxFileTitle: "ボックスファイルを読み込む",
+	boxFileHelp:
+		"iqdooh.top から書き出したボックス（.json ファイル）のうち、まだボックスにないポケモンを追加します。すでにいるポケモンはそのままです。進化系統・せいかく・サブスキルが同じなら、その後進化したりサブスキルのタネでサブスキルが上がっていても同じポケモンとみなします。ファイルにはメインスキルのレベルがなく、レベルは iqdooh.top が評価に使うレベルです。読み込んだ後に確認してください。ファイルはお使いの端末上で読み込まれます。",
+	chooseBoxFile: "ボックスファイルを選ぶ",
+	boxFileFrom: "iqdooh.top のボックス書き出し（.json）",
+	boxFileNotRecognized: "このファイルは iqdooh.top のボックス書き出しではありません。",
+	boxFileSummary: "ファイルにポケモン {total} 匹：新しいポケモン {added} 匹、ボックスにいるポケモン {inBox} 匹。",
+	boxFileUnknown: "この計算機にないためスキップ：{names}",
+	boxFileFormGuessed: "すがたは推定です。確認してください：{names}",
+	boxFileUnknownSubSkills: "不明なサブスキルは空欄にしました：{names}",
+	boxFileAdd: "{n} 匹を追加",
+	boxFileNothingNew: "追加する新しいポケモンはいません。",
+	boxFileAdded: "{n} 匹をボックスに追加しました。",
+
 	importTitle: "スクリーンショットから読み込む",
 	importHowItWorks: "使い方",
 	importHelp:
