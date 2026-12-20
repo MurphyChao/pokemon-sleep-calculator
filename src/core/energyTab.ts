@@ -151,6 +151,42 @@ export interface EnergyAnalysis {
 	bench: string[];
 }
 
+/** One best-team search: these pins and exclusions. */
+export interface TeamJob {
+	pinned: string[];
+	excluded: string[];
+}
+
+/** A search for the analysis: the best team without a team member, or with a bench Pokémon. */
+export interface AlternativeJob extends TeamJob {
+	id: string;
+	kind: "without" | "withIt";
+}
+
+/** The searches the analysis needs once the best team is known; they don't depend on each other. */
+export function alternativeJobs(ids: string[], best: BestTeam, pinned: string[], excluded: string[]): AlternativeJob[] {
+	return [
+		...best.ids.map((id) => ({
+			id,
+			kind: "without" as const,
+			pinned: pinned.filter((x) => x !== id),
+			excluded: [...excluded, id],
+		})),
+		...ids
+			.filter((id) => !best.ids.includes(id))
+			.map((id) => ({ id, kind: "withIt" as const, pinned: [...pinned, id], excluded: excluded.filter((x) => x !== id) })),
+	];
+}
+
+/** The analysis from the best team and the alternatives' teams (`teams[i]` for `jobs[i]`). */
+export function assembleAnalysis(best: BestTeam, jobs: AlternativeJob[], teams: BestTeam[]): EnergyAnalysis {
+	const without = new Map<string, BestTeam>();
+	const withIt = new Map<string, BestTeam>();
+	jobs.forEach((job, i) => (job.kind === "without" ? without : withIt).set(job.id, teams[i]));
+	const bench = [...withIt.keys()].sort((a, b) => (withIt.get(b)?.energy.total ?? 0) - (withIt.get(a)?.energy.total ?? 0));
+	return { best, without, withIt, bench };
+}
+
 /** The best team, the best team without each member, and with each bench Pokémon. */
 export function analyzeEnergy(
 	members: EnergyMember[],
@@ -159,33 +195,17 @@ export function analyzeEnergy(
 	excluded: string[],
 ): EnergyAnalysis {
 	const best = bestEnergyTeam(members, problem, pinned, excluded);
-	const others = members.filter((m) => !best.ids.includes(m.id)).map((m) => m.id);
-	const without = new Map<string, BestTeam>();
-	for (const id of best.ids) {
-		without.set(
-			id,
-			bestEnergyTeam(
-				members,
-				problem,
-				pinned.filter((x) => x !== id),
-				[...excluded, id],
-			),
-		);
-	}
-	const withIt = new Map<string, BestTeam>();
-	for (const id of others) {
-		withIt.set(
-			id,
-			bestEnergyTeam(
-				members,
-				problem,
-				[...pinned, id],
-				excluded.filter((x) => x !== id),
-			),
-		);
-	}
-	const bench = [...others].sort((a, b) => (withIt.get(b)?.energy.total ?? 0) - (withIt.get(a)?.energy.total ?? 0));
-	return { best, without, withIt, bench };
+	const jobs = alternativeJobs(
+		members.map((m) => m.id),
+		best,
+		pinned,
+		excluded,
+	);
+	return assembleAnalysis(
+		best,
+		jobs,
+		jobs.map((job) => bestEnergyTeam(members, problem, job.pinned, job.excluded)),
+	);
 }
 
 /** Extra Tasty Pokémon that can be swapped in (not excluded). */
@@ -297,17 +317,38 @@ export interface EnergyTabResult {
 
 /** Everything the energy tab shows by default, worked out from scratch (as the web workers do). */
 export function computeEnergyTab(input: EnergyTabInput): EnergyTabResult {
-	const members = energyMembers(input.box, energyYields(input.box, input.options, input.strength));
-	const problem = energyProblem(input.recipe, input.recipeLevel, input.strength.fieldBonus, input.dishMultiplier);
+	const { members, problem } = energySetup(input);
 	const analysis = analyzeEnergy(members, problem, input.pinned, input.excluded);
 	return { analysis, swap: swapResult(members, problem, analysis, input.pinned, input.excluded, null, null) };
+}
+
+function energySetup(input: EnergyTabInput) {
+	return {
+		members: energyMembers(input.box, energyYields(input.box, input.options, input.strength)),
+		problem: energyProblem(input.recipe, input.recipeLevel, input.strength.fieldBonus, input.dishMultiplier),
+	};
+}
+
+/**
+ * The best team for each of `jobs` (as a web worker runs a share of them): {@link computeEnergyTab} split into
+ * parts that run at the same time, put together with {@link assembleAnalysis} and {@link computeEnergySwap}.
+ */
+export function computeEnergyTeams(input: EnergyTabInput, jobs: TeamJob[]): BestTeam[] {
+	const { members, problem } = energySetup(input);
+	return jobs.map((job) => bestEnergyTeam(members, problem, job.pinned, job.excluded));
+}
+
+/** The swap card's default pair and rule for an analysis worked out in parts. */
+export function computeEnergySwap(input: EnergyTabInput, analysis: EnergyAnalysis): SwapResult {
+	const { members, problem } = energySetup(input);
+	return swapResult(members, problem, analysis, input.pinned, input.excluded, null, null);
 }
 
 /**
  * A copy without functions (members' `at` and `withHelpers`), so it can be sent from a web worker; the page
  * only reads the data.
  */
-export function plainEnergyTabResult(result: EnergyTabResult): EnergyTabResult {
+export function plainEnergyTabResult<T = EnergyTabResult>(result: T): T {
 	const strip = (value: unknown): unknown => {
 		if (typeof value === "function") return undefined;
 		if (value instanceof Map) return new Map([...value].map(([k, v]) => [k, strip(v)]));
@@ -321,5 +362,5 @@ export function plainEnergyTabResult(result: EnergyTabResult): EnergyTabResult {
 		}
 		return value;
 	};
-	return strip(result) as EnergyTabResult;
+	return strip(result) as T;
 }

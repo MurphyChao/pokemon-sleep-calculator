@@ -29,6 +29,8 @@ export interface Job<T> {
 
 export interface ComputePool {
 	run<T extends ComputeTask>(task: T, affinity?: string): Job<ComputeResult<T>>;
+	/** Workers running tasks at the same time (1 if not given). */
+	size?: number;
 }
 
 /** Workers to start: one per spare core, at most 4 (more rarely helps and costs memory). */
@@ -78,6 +80,7 @@ function createPool(): ComputePool {
 	});
 	const load = (slot: Slot) => slot.queue.length + (slot.running ? 1 : 0);
 	return {
+		size: slots.length,
 		run<T extends ComputeTask>(task: T, affinity?: string): Job<ComputeResult<T>> {
 			let request!: Request;
 			const promise = new Promise<ComputeResult<T>>((resolve, reject) => {

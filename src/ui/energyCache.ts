@@ -1,5 +1,6 @@
 import type { EnergyAnalysis, EnergyTabInput, SwapResult } from "../core/energyTab";
 import { computePool, type Job } from "./computePool";
+import { runEnergyTab } from "./energySplit";
 import { loadSavedEnergy, saveEnergy } from "./energyStore";
 
 /**
@@ -76,7 +77,7 @@ export function requestEnergy(key: string, input: EnergyTabInput): EnergyRequest
 			const saved = await loadSavedEnergy(key);
 			if (saved) return saved;
 			if (r.cancelled) return new Promise<never>(() => {});
-			const job = pool.run({ kind: "energyTab", input });
+			const job = runEnergyTab(pool, input);
 			r.job = job;
 			const result = await job.promise;
 			void saveEnergy(key, result);
