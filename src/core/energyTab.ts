@@ -101,6 +101,23 @@ export function energyYields(box: BoxEntry[], options: YieldOptions, strength: S
 /** The solver's members for `box`: each Pokémon's output on its own, able to work out its output on a team. */
 export function energyMembers(box: BoxEntry[], yields: EnergyYields): EnergyMember[] {
 	const { details, helpedDetail, healedDetail } = yields;
+	/**
+	 * The member with this healing and Helping Bonus, made once: the solver asks for the same ones for many
+	 * of the combinations it tries.
+	 */
+	const made = new Map<string, EnergyMember>();
+	const memberAt = (id: string, heal: Heal | undefined | "solo", helpers: number): EnergyMember => {
+		// Healing is told apart as finely as healedDetail caches it.
+		const healKey = heal === "solo" ? "s" : heal ? `${heal.count}|${heal.energy.toFixed(3)}` : "-";
+		const key = `${id}|${healKey}|${helpers}`;
+		let m = made.get(key);
+		if (!m) {
+			const d = heal === "solo" || !healedDetail ? helpedDetail(id, helpers) : healedDetail(id, heal, helpers);
+			m = toMember(id, d, heal);
+			made.set(key, m);
+		}
+		return m;
+	};
 	/** `heal`: healing received on the team, or "solo" for the Pokémon on its own (as in `details`). */
 	const toMember = (id: string, d: YieldDetail | undefined, heal: Heal | undefined | "solo"): EnergyMember => {
 		const m: EnergyMember = {
@@ -112,9 +129,8 @@ export function energyMembers(box: BoxEntry[], yields: EnergyYields): EnergyMemb
 			...(d?.heal && { heal: d.heal }),
 			...(d?.helpingBonus && { helpingBonus: true }),
 		};
-		if (healedDetail) m.at = (h) => toMember(id, healedDetail(id, h), h);
-		m.withHelpers = (helpers) =>
-			toMember(id, heal === "solo" || !healedDetail ? helpedDetail(id, helpers) : healedDetail(id, heal, helpers), heal);
+		if (healedDetail) m.at = (h) => memberAt(id, h, 0);
+		m.withHelpers = (helpers) => memberAt(id, heal, helpers);
 		return m;
 	};
 	return box.map((e) => toMember(e.id, details.get(e.id), "solo"));

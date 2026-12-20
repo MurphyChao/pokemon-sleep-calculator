@@ -238,7 +238,7 @@ function levelCombos(count: number, levels: number[], budget: number, maxOn = co
  * total H of helperLevels is tried: every member's output is counted with H's worth of Helping Bonus
  * (members with it count the others only), the Helping Bonus members must fill at least H slots between
  * them, and the strongest result over all H wins. Using more Helping Bonus than H only helps, so every
- * result is achievable.
+ * result is achievable. An H whose upper bound (strengthBound) can't beat the best team so far is skipped.
  */
 export function bestEnergyTeam(
 	members: EnergyMember[],
@@ -255,12 +255,51 @@ export function bestEnergyTeam(
 	const first = bestEnergyTeamWith(members, problem, pinned, excluded, slots, 0) as BestTeamWithCombo;
 	let best = first;
 	for (const helpers of helperLevels(withBonus).slice(1)) {
+		const bound = strengthBound(members, problem, pinned, excluded, slots, helpers);
+		if (bound <= best.energy.total + 1e-6) continue;
 		const starts = best === first ? [first.combo] : [first.combo, best.combo];
 		const team = bestEnergyTeamWith(members, problem, pinned, excluded, slots, helpers, starts);
 		if (team && team.energy.total > best.energy.total + 1e-6) best = team;
 	}
 	const { combo: _, ...team } = best;
 	return team;
+}
+
+/**
+ * A strength no team counting on `helpers` slots of Helping Bonus can beat: every member's share is free
+ * (0–1, no minimum), and the dish gets the Extra Tasty multiplier of as many copies of the strongest Extra
+ * Tasty Pokémon (most per trigger, most triggers) as there are slots. Infinite when healers change the
+ * others' output, since more healing isn't known to always help.
+ */
+function strengthBound(
+	members: EnergyMember[],
+	problem: EnergyProblem,
+	pinned: string[],
+	excluded: string[],
+	slots: number,
+	helpers: number,
+): number {
+	const candidates = members.filter((m) => pinned.includes(m.id) || !excluded.includes(m.id));
+	if (candidates.some(healsTeam)) return Number.POSITIVE_INFINITY;
+	const ings = Object.entries(problem.recipe.ingredients) as [IngredientName, number][];
+	const helped = candidates.map((m) => helpedMember(m, helpers));
+	const pinnedIds = helped.filter((m) => pinned.includes(m.id)).slice(0, slots).map((m) => m.id);
+	const fixed = helped.filter((m) => pinnedIds.includes(m.id)).map((member) => ({ member, share: 1 }));
+	const pool = helped.filter((m) => !pinnedIds.includes(m.id));
+	const free = slots - fixed.length;
+	const tasty = pool.flatMap((m) => (m.tasty ? [m.tasty] : []));
+	const strongest: TastySource = {
+		perTrigger: Math.max(0, ...tasty.map((t) => t.perTrigger)),
+		triggersPerDay: Math.max(0, ...tasty.map((t) => t.triggersPerDay)),
+	};
+	const multiplier = weekMultiplier([
+		...fixed.flatMap(({ member }) => (member.tasty ? [member.tasty] : [])),
+		...Array.from({ length: Math.min(Math.floor(free + eps), tasty.length) }, () => strongest),
+	]);
+	const bonusNeed = helpers - fixed.filter((e) => e.member.helpingBonus).length;
+	const lp = solveShares(fixed, pool, free, mealsPerDay * problem.dishStrength * multiplier, ings, bonusNeed);
+	if (!lp) return Number.NEGATIVE_INFINITY;
+	return lp.value + fixed.reduce((a, { member }) => a + member.berry + member.skill, 0);
 }
 
 type BestTeamWithCombo = BestTeam & { combo: number[] };
@@ -308,6 +347,24 @@ function bestEnergyTeamWith(
 		if (evaluateWith(combo, false).energy.total <= bar + 1e-6) return undefined;
 		return evaluateWith(combo, true);
 	};
+	/**
+	 * The regular members as they perform with these healers and this Helping Bonus, without those that can
+	 * always give way (see prune); the same for every combination with the same healing, so made once.
+	 */
+	const pools = new Map<string, EnergyMember[]>();
+	const regularPool = (heals: HealSource[], free: number): EnergyMember[] => {
+		const key = `${free.toFixed(6)}|${heals.map((h) => `${h.team},${h.self},${h.triggersPerDay}`).join(";")}`;
+		let pool = pools.get(key);
+		if (!pool) {
+			pool = prune(
+				resolveMembers(regular, heals).map((m) => helpedMember(m, helpers)),
+				ings,
+				free,
+			);
+			pools.set(key, pool);
+		}
+		return pool;
+	};
 	const evaluateCombo = (combo: number[], strict: boolean): Candidate => {
 		const fixedRaw: { member: EnergyMember; share: number }[] = [
 			...pinnedMembers.map((member) => ({ member, share: 1 })),
@@ -318,11 +375,7 @@ function bestEnergyTeamWith(
 			.map((e) => scaled(helpedMember(e.member, helpers).heal as HealSource, e.share));
 		const fixed = fixedRaw.map((e) => ({ member: helpedMember(resolveMembers([e.member], heals)[0], helpers), share: e.share }));
 		const free = budget - combo.reduce((a, b) => a + b, 0);
-		const pool = prune(
-			resolveMembers(regular, heals).map((m) => helpedMember(m, helpers)),
-			ings,
-			free,
-		);
+		const pool = regularPool(heals, free);
 		const bonusNeed = helpers - fixed.reduce((a, e) => a + (e.member.helpingBonus ? e.share : 0), 0);
 		const tastyMultiplier = weekMultiplier(
 			fixed.flatMap(({ member, share }) => (member.tasty ? [scaled(member.tasty, share)] : [])),
