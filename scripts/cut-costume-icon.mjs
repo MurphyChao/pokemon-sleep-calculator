@@ -43,12 +43,19 @@ const size = Math.round(Math.min(rect.width, rect.height)) - 2 * inset;
 const at = (x, y) => ((y0 + y) * png.width + (x0 + x)) * 4;
 const rgb = (x, y) => [png.data[at(x, y)], png.data[at(x, y) + 1], png.data[at(x, y) + 2]];
 
-// Background: pale and unsaturated (the circle's cream, the card's white, the shadow's light grey).
+// Background: the circle's cream (254, 254, 238) and the shadow's grey (184, 182, 170), pale or grey and warm
+// (less blue than red), unlike a costume's pure white (a Santa hat's pom-pom, 252, 252, 252) or a Pokémon's cool
+// greys (Riolu's 101, 111, 117). Everything outside the circle (the card's white) goes too.
 const saturation = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b);
 const lightness = ([r, g, b]) => (r + g + b) / 3;
-const isBackground = (c) => (lightness(c) > 200 && saturation(c) < 40) || (lightness(c) > 110 && saturation(c) < 22);
+const warmth = ([r, , b]) => r - b;
+const radius = size / 2;
+const outsideCircle = (x, y) => Math.hypot(x + 0.5 - radius, y + 0.5 - radius) > radius * 0.97;
+const isBackground = (c) =>
+	warmth(c) >= 9 && ((lightness(c) > 200 && saturation(c) < 40) || (lightness(c) > 110 && saturation(c) < 22));
 // How much of a pixel is background: 1 well inside it, fading to 0 for colours clearly the Pokémon's.
-const backgroundShare = (c) => Math.max(0, Math.min(1, Math.min((lightness(c) - 170) / 30, (60 - saturation(c)) / 20)));
+const backgroundShare = (c) =>
+	Math.max(0, Math.min(1, (lightness(c) - 170) / 30, (60 - saturation(c)) / 20, (warmth(c) - 3) / 6));
 
 const background = new Uint8Array(size * size);
 const queue = [];
@@ -56,10 +63,27 @@ for (let i = 0; i < size; i++) queue.push([i, 0], [i, size - 1], [0, i], [size -
 while (queue.length) {
 	const [x, y] = queue.pop();
 	if (x < 0 || y < 0 || x >= size || y >= size || background[y * size + x]) continue;
-	if (!isBackground(rgb(x, y))) continue;
+	if (!outsideCircle(x, y) && !isBackground(rgb(x, y))) continue;
 	background[y * size + x] = 1;
 	queue.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
 }
+// Some costumes are shaded in the background's own cream (the lower half of Holiday Pikachu's hat brim) where they
+// touch the background. Cream boxed in by the Pokémon in all 8 directions is the Pokémon's; gaps open on a side (between
+// the legs) aren't boxed in.
+const reach = Math.round(size * 0.15);
+const directions = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const boxedIn = (x, y) =>
+	directions.filter(([dx, dy]) => {
+		for (let i = 1; i <= reach; i++) {
+			const [px, py] = [x + dx * i, y + dy * i];
+			if (px < 0 || py < 0 || px >= size || py >= size) return false;
+			if (!background[py * size + px]) return true;
+		}
+		return false;
+	}).length >= 8;
+const enclosed = [];
+for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (background[y * size + x] && !outsideCircle(x, y) && boxedIn(x, y)) enclosed.push(y * size + x);
+for (const i of enclosed) background[i] = 0;
 
 const out = new PNG({ width: size, height: size });
 let [bx0, by0, bx1, by1] = [size, size, -1, -1];

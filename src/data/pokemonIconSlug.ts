@@ -21,6 +21,7 @@ const forms: Record<string, string> = {
 	"Gourgeist (Jumbo)": "gourgeist-super",
 	"Eevee (Holiday)": "eevee-holiday",
 	"Pikachu (Holiday)": "pikachu-holiday",
+	"Riolu (Holiday)": "riolu-holiday",
 };
 
 export function pokemonIconSlug(name: string): string {
