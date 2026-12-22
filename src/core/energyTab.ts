@@ -149,6 +149,13 @@ export interface EnergyAnalysis {
 	withIt: Map<string, BestTeam>;
 	/** Bench Pokémon, best (by the team with it) first. */
 	bench: string[];
+	/** Only the best team so far: `without`, `withIt` and `bench` are still being worked out (empty). */
+	partial?: boolean;
+}
+
+/** The analysis while only the best team is known (shown until the rest is worked out). */
+export function bestOnlyAnalysis(best: BestTeam): EnergyAnalysis {
+	return { best, without: new Map(), withIt: new Map(), bench: [], partial: true };
 }
 
 /** One best-team search: these pins and exclusions. */

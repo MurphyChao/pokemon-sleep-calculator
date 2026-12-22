@@ -1,4 +1,4 @@
-import type { EnergyAnalysis, EnergyTabInput, SwapResult } from "../core/energyTab";
+import { bestOnlyAnalysis, type EnergyAnalysis, type EnergyTabInput, type SwapResult } from "../core/energyTab";
 import { computePool, type Job } from "./computePool";
 import { runEnergyTab } from "./energySplit";
 import { loadSavedEnergy, saveEnergy } from "./energyStore";
@@ -51,6 +51,10 @@ interface Inflight {
 	users: number;
 	job?: Job<unknown>;
 	cancelled: boolean;
+	/** The best team, once known and before the rest is. */
+	bestOnly?: EnergyAnalysis;
+	/** Callers waiting for it. */
+	onBest: Set<(analysis: EnergyAnalysis) => void>;
 }
 const inflight = new Map<string, Inflight>();
 
@@ -63,21 +67,35 @@ export interface EnergyRequest {
 /**
  * The result for `key`: from memory, else saved in the browser, else worked out by a web worker (then kept in
  * memory and saved). Undefined where there are no web workers (the page works it out itself). The promise
- * never settles if everyone lets go first.
+ * never settles if everyone lets go first. While it's worked out, `onBest` gets the best team alone
+ * ({@link bestOnlyAnalysis}) as soon as it's known (at once if it is already).
  */
-export function requestEnergy(key: string, input: EnergyTabInput): EnergyRequest | undefined {
+export function requestEnergy(
+	key: string,
+	input: EnergyTabInput,
+	onBest?: (analysis: EnergyAnalysis) => void,
+): EnergyRequest | undefined {
 	const pool = computePool();
 	if (!pool) return undefined;
 	const hit = cachedEnergy(key);
 	if (hit) return { promise: Promise.resolve(hit), release: () => {} };
 	let req = inflight.get(key);
 	if (!req) {
-		const r: Inflight = { promise: undefined as unknown as Promise<Entry>, users: 0, cancelled: false };
+		const r: Inflight = {
+			promise: undefined as unknown as Promise<Entry>,
+			users: 0,
+			cancelled: false,
+			onBest: new Set(),
+		};
 		r.promise = (async () => {
 			const saved = await loadSavedEnergy(key);
 			if (saved) return saved;
 			if (r.cancelled) return new Promise<never>(() => {});
-			const job = runEnergyTab(pool, input);
+			const job = runEnergyTab(pool, input, (best) => {
+				const analysis = bestOnlyAnalysis(best);
+				r.bestOnly = analysis;
+				for (const f of r.onBest) f(analysis);
+			});
 			r.job = job;
 			const result = await job.promise;
 			void saveEnergy(key, result);
@@ -96,6 +114,10 @@ export function requestEnergy(key: string, input: EnergyTabInput): EnergyRequest
 	}
 	const r = req;
 	r.users++;
+	if (onBest) {
+		r.onBest.add(onBest);
+		if (r.bestOnly) onBest(r.bestOnly);
+	}
 	let released = false;
 	return {
 		promise: r.promise,
@@ -103,6 +125,7 @@ export function requestEnergy(key: string, input: EnergyTabInput): EnergyRequest
 			if (released) return;
 			released = true;
 			r.users--;
+			if (onBest) r.onBest.delete(onBest);
 			// Later, so a hand-over in the same render (the warm-up letting go as the tab opens) keeps the work.
 			setTimeout(() => {
 				if (r.users > 0 || inflight.get(key) !== r) return;

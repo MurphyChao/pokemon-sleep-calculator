@@ -100,9 +100,12 @@ export default function EnergyView(props: {
 			setShown({ key: energyKey, analysis: hit.analysis });
 			return;
 		}
-		const req = requestEnergy(energyKey, energyInput);
-		if (!req) return;
 		let live = true;
+		// The best team as soon as it's known; the bench and swap card follow with the rest.
+		const req = requestEnergy(energyKey, energyInput, (analysis) => {
+			if (live) setShown((s) => (s?.key === energyKey && !s.analysis.partial ? s : { key: energyKey, analysis }));
+		});
+		if (!req) return;
 		req.promise.then(
 			(entry) => live && setShown({ key: energyKey, analysis: entry.analysis }),
 			() => live && setFailedKey(energyKey),
@@ -149,6 +152,8 @@ export default function EnergyView(props: {
 	/** The key of the results shown: this one's, or the last team's while the new one is worked out. */
 	const shownKey = ready ? energyKey : (stale?.key as string);
 	const { best, without, withIt, bench } = analysis;
+	/** Only the best team is known yet: the bench, swap card and "Without it" follow. */
+	const partial = !!analysis.partial;
 	const e = best.energy;
 
 	const togglePin = (id: string) => setPinned(pinned.includes(id) ? pinned.filter((x) => x !== id) : [...pinned, id]);
@@ -264,7 +269,17 @@ export default function EnergyView(props: {
 											<td>{formatStrength(m.berry)}</td>
 											<td>{m.skill > 0 ? formatStrength(m.skill) : "–"}</td>
 											<td>{(best.usage.get(id) ?? 0).toFixed(2)}</td>
-											<td>{w && <Diff value={w.energy.total - e.total} />}</td>
+											<td>
+												{w ? (
+													<Diff value={w.energy.total - e.total} />
+												) : (
+													partial && (
+														<span className="muted" title={t("energyRestWorking")}>
+															…
+														</span>
+													)
+												)}
+											</td>
 											<td className="row-actions">
 												<label className="check small">
 													<input type="checkbox" checked={pinned.includes(id)} onChange={() => togglePin(id)} />
@@ -314,24 +329,37 @@ export default function EnergyView(props: {
 						</TableHelp>
 					</section>
 
-					<SwapCard
-						members={members}
-						problem={problem}
-						analysis={analysis}
-						energyKey={shownKey}
-						pinned={pinned}
-						excluded={excluded}
-						labels={labels}
-						entries={byId}
-						shortLabels={shortLabels}
-					/>
+					{partial ? (
+						<section className="card swap-card">
+							<h2>{t("swapPartner")}</h2>
+							<p className="muted" role="status">
+								{t("energyRestWorking")}
+							</p>
+						</section>
+					) : (
+						<SwapCard
+							members={members}
+							problem={problem}
+							analysis={analysis}
+							energyKey={shownKey}
+							pinned={pinned}
+							excluded={excluded}
+							labels={labels}
+							entries={byId}
+							shortLabels={shortLabels}
+						/>
+					)}
 
 					<section className="card bench-card">
 						<h2>{t("bench")}</h2>
 						<TableHelp>
 							<Rich text={t("energyBenchHelp")} />
 						</TableHelp>
-						{bench.length === 0 ? (
+						{partial ? (
+							<p className="muted" role="status">
+								{t("energyRestWorking")}
+							</p>
+						) : bench.length === 0 ? (
 							<p className="muted">{t("allOnTeam")}</p>
 						) : (
 							<table className="stack">

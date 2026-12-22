@@ -74,7 +74,7 @@ test("shared out across the workers, the energy tab's results are the same as wo
 	}
 });
 
-test("with one worker, the energy tab is one task", async () => {
+test("the best team is given as soon as it's known; with one worker, the rest is one more task", async () => {
 	const input: EnergyTabInput = {
 		box,
 		options: defaultYieldOptions,
@@ -86,6 +86,27 @@ test("with one worker, the energy tab is one task", async () => {
 		excluded: [],
 	};
 	const { pool, tasks } = fakePool(1);
+	const early: string[][] = [];
+	const job = runEnergyTab(pool, input, (best) => early.push([...best.ids, `tasks so far: ${tasks.length}`]));
+	const result = await job.promise;
+	expect(early).toEqual([[...result.analysis.best.ids, "tasks so far: 1"]]);
+	expect(tasks.map((t) => t.kind)).toEqual(["energyTeams", "energyTeams", "energySwap"]);
+	expect(structuredClone(result)).toEqual(structuredClone(plainEnergyTabResult(computeEnergyTab(input))));
+});
+
+test("a pool that doesn't say its size gets the energy tab as one task", async () => {
+	const input: EnergyTabInput = {
+		box,
+		options: defaultYieldOptions,
+		strength: defaultStrengthOptions,
+		recipe: recipes[3],
+		recipeLevel: 30,
+		dishMultiplier: 1,
+		pinned: [],
+		excluded: [],
+	};
+	const { pool, tasks } = fakePool(1);
+	delete pool.size;
 	await runEnergyTab(pool, input).promise;
 	expect(tasks.map((t) => t.kind)).toEqual(["energyTab"]);
 });

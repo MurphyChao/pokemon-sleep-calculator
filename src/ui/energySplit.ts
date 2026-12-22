@@ -6,12 +6,17 @@ import type { ComputeTask } from "./computeTasks";
 /**
  * The energy tab's results worked out by the pool's web workers at the same time: the best team first, then the
  * best team without each member and with each bench Pokémon (most of the work) shared out across the workers,
- * then the swap card. The same result as one "energyTab" task, which a pool with one worker still runs.
- * Cancelling drops what hasn't started; the promise then never settles.
+ * then the swap card. The same result as one "energyTab" task (which a pool that doesn't say its size still
+ * runs). `onBest` gets the best team as soon as it's known, so the page can show it while the rest is worked
+ * out. Cancelling drops what hasn't started; the promise then never settles.
  */
-export function runEnergyTab(pool: ComputePool, input: EnergyTabInput): Job<EnergyTabResult> {
-	const workers = pool.size ?? 1;
-	if (workers < 2) return pool.run({ kind: "energyTab", input });
+export function runEnergyTab(
+	pool: ComputePool,
+	input: EnergyTabInput,
+	onBest?: (best: BestTeam) => void,
+): Job<EnergyTabResult> {
+	if (pool.size === undefined) return pool.run({ kind: "energyTab", input });
+	const workers = Math.max(1, pool.size);
 	const jobs: Job<unknown>[] = [];
 	let cancelled = false;
 	const run = <T>(task: ComputeTask): Promise<T> => {
@@ -22,6 +27,7 @@ export function runEnergyTab(pool: ComputePool, input: EnergyTabInput): Job<Ener
 	};
 	const promise = (async (): Promise<EnergyTabResult> => {
 		const [best] = await run<BestTeam[]>({ kind: "energyTeams", input, jobs: [{ pinned: input.pinned, excluded: input.excluded }] });
+		if (!cancelled) onBest?.(best);
 		const alternatives = alternativeJobs(
 			input.box.map((e) => e.id),
 			best,
