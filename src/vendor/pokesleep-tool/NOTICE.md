@@ -1,5 +1,5 @@
 Files in this directory are copied unmodified from https://github.com/nitoyon/pokesleep-tool
-(commit 38bf4840564a7e3c244c9130907020d7e8f6d26a), licensed under the MIT License. Copyright (c) nitoyon.
+(commit b5ef00fdb1a04dfc30dc9a810b9673d915e0008b), licensed under the MIT License. Copyright (c) nitoyon.
 
 Do not edit by hand; re-run `node scripts/sync-upstream.mjs`.
 
@@ -12,8 +12,10 @@ Files:
 - src/data/pokemon.json
 - src/data/pokemons.ts
 - src/i18n/en/data.json
+- src/i18n/ja/common.json
 - src/i18n/ja/data.json
 - src/i18n/ja/pokemons.json
+- src/i18n/ja/skills.json
 - src/i18n/zh-TW/common.json
 - src/i18n/zh-TW/data.json
 - src/i18n/zh-TW/pokemons.json

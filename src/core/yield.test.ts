@@ -191,3 +191,17 @@ describe("Good-Night Ribbon", () => {
 	});
 });
 
+describe("Pokémon added in December 2026", () => {
+	test("Riolu (Holiday)'s Skillful Help S gives extra helps, counted as skill strength; Frosmoth heals the whole team", () => {
+		const riolu = dailyIngredientYieldDetail({ ...entry("Riolu (Holiday)", 60, "ABB"), skillLevel: 3 });
+		expect(riolu.skillStrength).toBeGreaterThan(0);
+		expect(riolu.heal).toBeUndefined();
+		expect(riolu.total.nuts).toBeGreaterThan(0);
+		const frosmoth = dailyIngredientYieldDetail({ ...entry("Frosmoth", 60, "ABB"), skillLevel: 3 });
+		expect(frosmoth.skillStrength).toBe(0);
+		expect(frosmoth.heal?.team).toBeGreaterThan(0);
+		expect(frosmoth.total.coffee).toBeGreaterThan(0);
+		expect(frosmoth.total.nuts).toBeGreaterThan(0);
+	});
+});
+
