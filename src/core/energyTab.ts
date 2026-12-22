@@ -84,10 +84,8 @@ export function energyYields(box: BoxEntry[], options: YieldOptions, strength: S
 		if (d === undefined) {
 			const e = byId.get(id);
 			try {
-				// The heal it gives others is the one worked out on its own (with its own healing).
-				d = e
-					? { ...dailyIngredientYieldDetail(e, options, strength, heal, helpers), heal: helpedDetail(id, helpers).heal }
-					: emptyYieldDetail;
+				// A healer's heal is its triggers with this healing (the team settles it, see settledHeals).
+				d = e ? dailyIngredientYieldDetail(e, options, strength, heal, helpers) : emptyYieldDetail;
 			} catch {
 				d = emptyYieldDetail;
 			}
@@ -269,11 +267,10 @@ export function swapResult(
 		);
 		const others = rest.entries;
 		const slotSize = Math.min(1, teamSlots - rest.slots);
-		// Healers among the others heal for the share of the time they're on the team; a healer sharing the
-		// slot heals for its time in the slot (approximated by the slot size).
-		const othersHeal = weightedHealSources(
-			others.map((o) => ({ member: byId.get(o.member.id) as EnergyMember, share: o.share })),
-		);
+		// Healers among the others heal for the share of the time they're on the team, as they perform there
+		// (their triggers settled with the team's healing); a healer sharing the slot heals for its time in the
+		// slot (approximated by the slot size).
+		const othersHeal = weightedHealSources(others);
 		// Likewise the others' extra helps (Extra Helpful S, Skillful Help S), and the pair's own for the slot.
 		const othersExtra = weightedExtraHelps(others);
 		const resolve = (id: string) => {

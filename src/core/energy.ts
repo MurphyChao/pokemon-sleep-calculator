@@ -23,7 +23,9 @@ import {
 	type HealSource,
 	type HelpOutput,
 	healFor,
+	healSettled,
 	type IngredientYield,
+	maxHealRounds,
 	maxHelpers,
 } from "./yield";
 
@@ -127,6 +129,27 @@ export function weightedHealSources(team: { member: EnergyMember; share: number 
 	return team
 		.filter((e) => healsTeam(e.member) && e.share > 0)
 		.map((e) => ({ ...(e.member.heal as HealSource), triggersPerDay: (e.member.heal as HealSource).triggersPerDay * e.share }));
+}
+
+/**
+ * Team-wide heal sources of a team whose members are on it for the given shares of the time, each healer's
+ * triggers counted as it performs when the team's healing (its own included) reaches it: healing makes it
+ * help faster, so it heals more. Recounted until the trigger counts stop changing (2–5 rounds).
+ */
+export function settledHeals(team: { member: EnergyMember; share: number }[], helpers = 0): HealSource[] {
+	const healers = team.filter((e) => healsTeam(e.member) && e.share > 0);
+	const heal = (m: EnergyMember, share: number) => scaled(helpedMember(m, helpers).heal as HealSource, share);
+	let heals = healers.map((e) => heal(e.member, e.share));
+	for (let round = 0; round < maxHealRounds && heals.length > 0; round++) {
+		const next = healers.map((e, i) => {
+			const healed = (e.member.at as NonNullable<EnergyMember["at"]>)(healFor(heals, e.member.heal));
+			return healsTeam(healed) ? heal(healed, e.share) : heals[i];
+		});
+		const settled = next.every((h, i) => Math.abs(h.triggersPerDay - heals[i].triggersPerDay) < healSettled);
+		heals = next;
+		if (settled) break;
+	}
+	return heals;
 }
 
 /** A team's members as they perform together, healed by the team's own healers. */
@@ -444,9 +467,7 @@ function bestEnergyTeamWith(
 			...pinnedMembers.map((member) => ({ member, share: 1 })),
 			...special.map((member, i) => ({ member, share: combo[i] })).filter((e) => e.share > 0),
 		];
-		const heals = fixedRaw
-			.filter((e) => healsTeam(e.member))
-			.map((e) => scaled(helpedMember(e.member, helpers).heal as HealSource, e.share));
+		const heals = settledHeals(fixedRaw, helpers);
 		const helped = fixedRaw.map((e) => ({ member: helpedMember(resolveMembers([e.member], heals)[0], helpers), share: e.share }));
 		const extra = weightedExtraHelps(helped);
 		const fixed = helped.map((e) => ({ member: withExtraHelps(e.member, extra), share: e.share }));

@@ -318,9 +318,31 @@ export function dailyIngredientYieldDetail(
 	};
 }
 
+/** Most rounds of recounting a healer's triggers with the healing they give (see {@link settleHeal}). */
+export const maxHealRounds = 12;
+/** Trigger counts closer than this (per day) are taken as settled. */
+export const healSettled = 0.005;
+
 /**
- * Yields of a Pokémon on its own: with simulated energy, healed only by its own skill.
- * Healers' trigger counts are taken without healing, which slightly undercounts them.
+ * A healer's output when its own triggers heal it, and `others` heal it too: healing makes it help faster,
+ * so it triggers more and heals more. Recounted until its trigger count stops changing (2–5 rounds).
+ * `at` gives its output when it receives a heal; `start` is its output to start from.
+ */
+export function settleHeal(at: (heal: Heal | undefined) => YieldDetail, start: YieldDetail, others: HealSource[] = []): YieldDetail {
+	let d = start;
+	for (let round = 0; round < maxHealRounds && d.heal; round++) {
+		const own = d.heal;
+		const next = at(healFor([...others, own], own));
+		if (!next.heal) return next;
+		d = next;
+		if (Math.abs(next.heal.triggersPerDay - own.triggersPerDay) < healSettled) break;
+	}
+	return d;
+}
+
+/**
+ * Yields of a Pokémon on its own: with simulated energy, healed only by its own skill, its triggers counted
+ * with that healing (see {@link settleHeal}).
  */
 export function soloYieldDetail(
 	entry: BoxEntry,
@@ -330,8 +352,7 @@ export function soloYieldDetail(
 ): YieldDetail {
 	const d = dailyIngredientYieldDetail(entry, options, strength, undefined, helpers);
 	if (options.energy !== "simulated" || !d.heal) return d;
-	const heal = healFor([d.heal], d.heal);
-	return heal ? { ...dailyIngredientYieldDetail(entry, options, strength, heal, helpers), heal: d.heal } : d;
+	return settleHeal((heal) => dailyIngredientYieldDetail(entry, options, strength, heal, helpers), d);
 }
 
 /** Most teammates with Helping Bonus a Pokémon can have. */

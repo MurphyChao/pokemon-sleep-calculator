@@ -1,5 +1,5 @@
 import { type BoxEntry } from "./box";
-import { bestEnergyTeam, dishStrength, type EnergyMember, minTeamShare, type EnergyProblem, resolveMembers, resolveTeam, swapAnalysis, teamEnergy, weightedEnergy, weightedHealSources, withExtraHelps } from "./energy";
+import { bestEnergyTeam, dishStrength, type EnergyMember, minTeamShare, type EnergyProblem, resolveMembers, resolveTeam, settledHeals, swapAnalysis, teamEnergy, weightedEnergy, weightedHealSources, withExtraHelps } from "./energy";
 import { type Recipe, recipes } from "./recipes";
 import { dailyIngredientYieldDetail, helpingBonusRate } from "./yield";
 
@@ -245,6 +245,31 @@ describe("healers (simulated energy)", () => {
 		};
 		return { ...base, at };
 	};
+
+	test("healers' triggers are counted with the team's healing, settled (two healers heal each other)", () => {
+		/** A healer that helps, and so triggers, faster the more healing it gets. */
+		const healer = (id: string, triggers: number): EnergyMember => {
+			const at = (h: { count: number; energy: number } | undefined): EnergyMember => {
+				const f = 1 + (h ? (h.count * h.energy) / 400 : 0);
+				return { id, yield: {}, berry: 1000 * f, skill: 0, heal: { team: 18, self: 0, triggersPerDay: triggers * f }, at };
+			};
+			return { ...at(undefined), at };
+		};
+		const a = healer("a", 3);
+		const b = healer("b", 2);
+		const heals = settledHeals([
+			{ member: a, share: 1 },
+			{ member: b, share: 0.5 },
+		]);
+		expect(heals[0].triggersPerDay).toBeGreaterThan(3);
+		expect(heals[1].triggersPerDay).toBeGreaterThan(1);
+		// Settled: healed by these heals, each triggers as counted (b for half the time).
+		const again = resolveMembers([a, b], heals).map((m) => m.heal!.triggersPerDay);
+		expect(again[0]).toBeCloseTo(heals[0].triggersPerDay, 2);
+		expect(again[1] * 0.5).toBeCloseTo(heals[1].triggersPerDay, 2);
+		// Without healers, nothing to settle.
+		expect(settledHeals([{ member: member("x", 1, {}), share: 1 }])).toEqual([]);
+	});
 
 	test("a weak healer makes the team when its healing is worth more than a stronger member", () => {
 		const others = [0, 1, 2, 3].map((i) => member(`o${i}`, 6000, { pumpkin: 10, potato: 15, corn: 9, mushroom: 14 }));

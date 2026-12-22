@@ -1,5 +1,5 @@
 import type { BoxEntry } from "./box";
-import { dailyIngredientYield, dailyIngredientYieldDetail, healFor, withHelpers } from "./yield";
+import { dailyIngredientYield, dailyIngredientYieldDetail, healFor, soloYieldDetail, withHelpers } from "./yield";
 
 const entry = (pokemonName: string, level: number, ingredient: BoxEntry["ingredient"]): BoxEntry => ({
 	id: pokemonName,
@@ -136,6 +136,23 @@ describe("energy", () => {
 		expect(healFor([])).toBeUndefined();
 		expect(healFor([{ team: 18, self: 0, triggersPerDay: 2.6 }])).toEqual({ count: 3, energy: (18 * 2.6) / 3 });
 		expect(healFor([], { team: 0, self: 30, triggersPerDay: 1.2 })).toEqual({ count: 1, energy: 36 });
+	});
+
+	test("a healer on its own triggers as often as its own healing lets it (settled, more than unhealed)", () => {
+		const frosmoth = { ...entry("Frosmoth", 70, "ABA"), skillLevel: 6 };
+		for (const sleepScore of [0, 100]) {
+			const options = { ...simulated, sleepScore };
+			const unhealed = dailyIngredientYieldDetail(frosmoth, options).heal?.triggersPerDay ?? 0;
+			const solo = soloYieldDetail(frosmoth, options);
+			const settled = solo.heal?.triggersPerDay ?? 0;
+			expect(settled).toBeGreaterThan(unhealed * 1.1);
+			// Healed with its settled triggers, it triggers the same again.
+			const again = dailyIngredientYieldDetail(frosmoth, options, undefined, healFor([solo.heal!])).heal?.triggersPerDay;
+			expect(again).toBeCloseTo(settled, 1);
+		}
+		// Not a healer, or energy always full: unchanged.
+		expect(soloYieldDetail(raichu, simulated)).toEqual(dailyIngredientYieldDetail(raichu, simulated));
+		expect(soloYieldDetail(frosmoth)).toEqual(dailyIngredientYieldDetail(frosmoth));
 	});
 });
 
