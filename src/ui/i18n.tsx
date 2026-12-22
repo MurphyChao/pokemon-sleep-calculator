@@ -417,6 +417,7 @@ const en = {
 	tagExtraTasty: "Extra Tasty",
 	tagHealer: "Healer",
 	tagHelpingBonus: "Helping Bonus",
+	tagExtraHelps: "Extra helps",
 	helpingBonusLine:
 		"Counts Helping Bonus: its Pokémon fill {n} slots, so everyone else helps up to {pct} faster (at most 35% with speed subskills).",
 	tagExcluded: "excluded",
@@ -424,7 +425,7 @@ const en = {
 	forceIn: "Force in",
 	allow: "Allow",
 	energyTeamHelp:
-		"**Slot used**: the share of the time a Pokémon is on the team, as in the slot solver. Shares add up to at most {n} slots, so more than {n} Pokémon can take part by swapping, e.g. two gatherers at 0.50 each when the dish only needs half of each one's ingredients. A share is 0 or at least 0.20 (a fifth of the time): smaller ones aren't a swap worth following. Berries, skill and ingredients columns are per full day on the team; totals are weighted by slot used. Extra Tasty Pokémon and healers are tried at 0, ½ or a full slot. **Helping Bonus** makes everyone else help 5% faster for each slot its Pokémon fill, and is counted in the columns and totals. The team is re-optimised whenever something changes: **Pin** gives a Pokémon a full slot, **Exclude** keeps it off. **Without it**: strength per day of the best team without this Pokémon, minus this team's.",
+		"**Slot used**: the share of the time a Pokémon is on the team, as in the slot solver. Shares add up to at most {n} slots, so more than {n} Pokémon can take part by swapping, e.g. two gatherers at 0.50 each when the dish only needs half of each one's ingredients. A share is 0 or at least 0.20 (a fifth of the time): smaller ones aren't a swap worth following. Berries, skill and ingredients columns are per full day on the team; totals are weighted by slot used. Extra Tasty Pokémon and healers are tried at 0, ½ or a full slot. **Helping Bonus** makes everyone else help 5% faster for each slot its Pokémon fill, and is counted in the columns and totals. **Extra helps** (Extra Helpful S, Skillful Help S) go to a random member, so each member gets a fifth of them, bringing its own berries and ingredients; with Skillful Help S the member may also trigger its own skill once. They're counted in the members that get them, not in the Skill column of the Pokémon that gives them. The team is re-optimised whenever something changes: **Pin** gives a Pokémon a full slot, **Exclude** keeps it off. **Without it**: strength per day of the best team without this Pokémon, minus this team's.",
 	energyBenchHelp:
 		"**Best team with it**: strength per day of the best team that gives this Pokémon a full slot, minus the best team's. Sorted by this.",
 	swapPartner: "Swap partner",
@@ -915,13 +916,14 @@ const zh: Record<Key, string> = {
 	tagExtraTasty: "大成功",
 	tagHealer: "回復",
 	tagHelpingBonus: "幫手獎勵",
+	tagExtraHelps: "額外幫忙",
 	helpingBonusLine: "已計入幫手獎勵：擁有它的寶可夢佔 {n} 個名額，其他隊友幫忙最多快 {pct}（與速度副技能合計最多 35%）。",
 	tagExcluded: "已排除",
 	exclude: "排除",
 	forceIn: "強制加入",
 	allow: "允許",
 	energyTeamHelp:
-		"**使用名額**：寶可夢在隊伍中的時間比例，與名額最佳化相同。所有比例加起來最多 {n} 個名額，所以透過輪替可以有超過 {n} 隻寶可夢參與，例如料理只需要兩隻收集者各一半的食材時，兩隻各 0.50。比例不是 0 就是至少 0.20（五分之一的時間）：更小的比例不值得輪替。樹果、技能與食材欄位是整天都在隊伍中的數值；合計依使用名額加權。大成功寶可夢與回復寶可夢會嘗試 0、½ 或一整個名額。**幫手獎勵**：擁有它的寶可夢每佔一個名額，其他隊友幫忙就快 5%，已計入各欄位與合計。有任何變更時會重新最佳化：**固定**讓寶可夢佔一整個名額，**排除**讓牠不上場。**沒有牠**：沒有這隻寶可夢的最佳隊伍每日能量，減去這個隊伍的。",
+		"**使用名額**：寶可夢在隊伍中的時間比例，與名額最佳化相同。所有比例加起來最多 {n} 個名額，所以透過輪替可以有超過 {n} 隻寶可夢參與，例如料理只需要兩隻收集者各一半的食材時，兩隻各 0.50。比例不是 0 就是至少 0.20（五分之一的時間）：更小的比例不值得輪替。樹果、技能與食材欄位是整天都在隊伍中的數值；合計依使用名額加權。大成功寶可夢與回復寶可夢會嘗試 0、½ 或一整個名額。**幫手獎勵**：擁有它的寶可夢每佔一個名額，其他隊友幫忙就快 5%，已計入各欄位與合計。**額外幫忙**（幫手支援S、幫手照應S）會給隨機一位隊友，所以每位平均得到五分之一，並帶來牠自己的樹果與食材；幫手照應S還可能讓那位隊友多發動一次主技能。這些都算在得到幫忙的寶可夢身上，而不是給出幫忙那隻的技能欄。有任何變更時會重新最佳化：**固定**讓寶可夢佔一整個名額，**排除**讓牠不上場。**沒有牠**：沒有這隻寶可夢的最佳隊伍每日能量，減去這個隊伍的。",
 	energyBenchHelp: "**有牠的最佳隊伍**：讓這隻寶可夢佔一整個名額的最佳隊伍每日能量，減去最佳隊伍的。清單依此排序。",
 	swapPartner: "輪替搭檔",
 	swapNoTasty: "寶可夢盒中沒有能提高大成功機率的寶可夢（料理成功S、健美、魔法火焰），所以無法依大成功加成輪替。",
@@ -1415,13 +1417,14 @@ const ja: Record<Key, string> = {
 	tagExtraTasty: "大成功",
 	tagHealer: "回復役",
 	tagHelpingBonus: "おてつだいボーナス",
+	tagExtraHelps: "追加おてつだい",
 	helpingBonusLine: "おてつだいボーナスを考慮：そのポケモンが {n} 枠を埋めるので、他の全員が最大 {pct} 速くなります（スピード系サブスキルと合わせて最大35%）。",
 	tagExcluded: "除外",
 	exclude: "除外",
 	forceIn: "必ず入れる",
 	allow: "許可",
 	energyTeamHelp:
-		"**使用枠**：枠数計算と同じく、そのポケモンがチームにいる時間の割合。合計は最大{n}枠なので、入れ替えで{n}匹より多くのポケモンが参加できます（例：料理に各食材の半分しか要らないときは、食材集め2匹をそれぞれ0.50）。割合は0か0.20（5分の1の時間）以上です：それより小さい入れ替えはする価値がありません。きのみ・スキル・食材の列は、1日中チームにいた場合の値で、合計は使用枠で重み付けします。大成功のポケモンと回復役は0、½、1枠で試します。**おてつだいボーナス**は、そのポケモンが埋める枠1つにつき他の全員を5%速くし、列と合計に反映されます。何か変わるたびにチームを最適化し直します：**固定**は1枠を与え、**除外**はチームに入れません。**いない場合**：このポケモンなしの最適チームの1日のエナジーと、このチームとの差。",
+		"**使用枠**：枠数計算と同じく、そのポケモンがチームにいる時間の割合。合計は最大{n}枠なので、入れ替えで{n}匹より多くのポケモンが参加できます（例：料理に各食材の半分しか要らないときは、食材集め2匹をそれぞれ0.50）。割合は0か0.20（5分の1の時間）以上です：それより小さい入れ替えはする価値がありません。きのみ・スキル・食材の列は、1日中チームにいた場合の値で、合計は使用枠で重み付けします。大成功のポケモンと回復役は0、½、1枠で試します。**おてつだいボーナス**は、そのポケモンが埋める枠1つにつき他の全員を5%速くし、列と合計に反映されます。**追加おてつだい**（おてつだいサポートS、おてつだいカバーS）はランダムな1匹に入るので、各メンバーは平均5分の1を受け取り、そのメンバー自身のきのみと食材をもたらします。おてつだいカバーSでは、そのメンバーのメインスキルがもう1回発動することもあります。これらは受け取ったポケモンの方に計上され、与えたポケモンのスキル列には入りません。何か変わるたびにチームを最適化し直します：**固定**は1枠を与え、**除外**はチームに入れません。**いない場合**：このポケモンなしの最適チームの1日のエナジーと、このチームとの差。",
 	energyBenchHelp: "**入れた場合の最適チーム**：このポケモンに1枠を与えた最適チームの1日のエナジーと、最適チームとの差。この順に並びます。",
 	swapPartner: "入れ替えパートナー",
 	swapNoTasty: "ボックスに大成功確率を上げるポケモン（料理チャンスS、ビルドアップ、マジカルフレイム）がいないので、大成功ボーナスによる入れ替えはありません。",

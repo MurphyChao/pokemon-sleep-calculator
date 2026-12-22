@@ -1,5 +1,5 @@
 import { type BoxEntry } from "./box";
-import { bestEnergyTeam, dishStrength, type EnergyMember, minTeamShare, type EnergyProblem, resolveMembers, resolveTeam, swapAnalysis, teamEnergy, weightedEnergy, weightedHealSources } from "./energy";
+import { bestEnergyTeam, dishStrength, type EnergyMember, minTeamShare, type EnergyProblem, resolveMembers, resolveTeam, swapAnalysis, teamEnergy, weightedEnergy, weightedHealSources, withExtraHelps } from "./energy";
 import { type Recipe, recipes } from "./recipes";
 import { dailyIngredientYieldDetail, helpingBonusRate } from "./yield";
 
@@ -126,6 +126,55 @@ test("a share is 0 or at least a fifth of the time: a gatherer needed 5% of the 
 	// Not worth a fifth of the time: left out rather than given a sliver.
 	const cheap = bestEnergyTeam(members, { ...problem, dishStrength: 10 });
 	expect(cheap.ids).not.toContain("pumpkin");
+});
+
+describe("extra helps (Extra Helpful S, Skillful Help S)", () => {
+	const giver = (id: string, bonusRolls: number): EnergyMember => ({
+		id,
+		yield: {},
+		berry: 100,
+		skill: 0,
+		extraHelps: { helpsPerDay: 50, triggersPerDay: 10, bonusRolls },
+	});
+	const berries = (id: string): EnergyMember => ({
+		id,
+		yield: { pumpkin: 10 },
+		berry: 1000,
+		skill: 2000,
+		perHelp: { berry: 20, yield: { pumpkin: 0.5 } },
+		perTrigger: { skill: 400, yield: {} },
+		skillRate: 0.1,
+	});
+
+	test("each member gets a fifth of the extra helps, each bringing its own help's output; Skillful Help S can trigger its skill", () => {
+		const helped = withExtraHelps(berries("a"), [giver("g", 0).extraHelps!]);
+		// 50 helps a day, a fifth to each of the 5 members: 10 helps × (20 berry strength, 0.5 pumpkin).
+		expect(helped.berry).toBeCloseTo(1000 + 10 * 20);
+		expect(helped.yield.pumpkin).toBeCloseTo(10 + 10 * 0.5);
+		expect(helped.skill).toBe(2000);
+		// Skillful Help S: 10 triggers a day, picked 2 of them, each a 1 − 0.9² chance of one more skill trigger.
+		const lucky = withExtraHelps(berries("a"), [giver("g", 2).extraHelps!]);
+		expect(lucky.skill).toBeCloseTo(2000 + 2 * (1 - 0.9 ** 2) * 400);
+		// Half the time on the team: half of it.
+		const half = withExtraHelps(berries("a"), [{ helpsPerDay: 25, triggersPerDay: 5, bonusRolls: 0 }]);
+		expect(half.berry).toBeCloseTo(1000 + 5 * 20);
+	});
+
+	test("the solver counts the extra helps in the teammates that get them", () => {
+		const problem = { recipe: { ...salad, ingredients: { pumpkin: 1 } }, dishStrength: 0 };
+		const generous: EnergyMember = { ...giver("g", 0), extraHelps: { helpsPerDay: 500, triggersPerDay: 10, bonusRolls: 0 } };
+		const members = [generous, ...[0, 1, 2, 3, 4].map((i) => berries(`b${i}`))];
+		const best = bestEnergyTeam(members, problem);
+		// The giver's own 100 berries are worth far less than a berry member's 3,000, but its 500 extra helps a day
+		// give each of the 4 others 100 helps (2,000 strength): 4 × 5,000 + 100 beats 5 × 3,000.
+		expect(best.ids).toContain("g");
+		const others = best.entries.filter((e) => e.member.id !== "g");
+		expect(others).toHaveLength(4);
+		expect(others.every((e) => Math.abs(e.member.berry - 3000) < 1e-6)).toBe(true);
+		expect(best.energy.total).toBeCloseTo(4 * 5000 + 100);
+		// Without it, the same as five berry members.
+		expect(bestEnergyTeam(members, problem, [], ["g"]).energy.total).toBeCloseTo(5 * 3000);
+	});
 });
 
 test("excluded members are never picked; small boxes use everyone", () => {

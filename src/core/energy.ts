@@ -17,7 +17,15 @@ import { recipeLevelBonus } from "../vendor/pokesleep-tool/util/PokemonStrength"
 import { mealsPerDay, type Recipe } from "./recipes";
 import { helperLevels, simplexMax, simplexMaxGeneral } from "./slots";
 import { candidateThresholds, extraTasty, type SwapPolicyResult, swapPolicy, type TastySource } from "./tasty";
-import { type Heal, type HealSource, healFor, type IngredientYield, maxHelpers } from "./yield";
+import {
+	type ExtraHelpSource,
+	type Heal,
+	type HealSource,
+	type HelpOutput,
+	healFor,
+	type IngredientYield,
+	maxHelpers,
+} from "./yield";
 
 export const maxRecipeLevel = Math.max(...Object.keys(recipeLevelBonus).map(Number));
 
@@ -41,6 +49,58 @@ export interface EnergyMember {
 	helpingBonus?: boolean;
 	/** This member's output with this many teammates' worth of Helping Bonus (0–4, can be fractional). */
 	withHelpers?: (helpers: number) => EnergyMember;
+	/** What one extra help from a teammate brings it. */
+	perHelp?: HelpOutput;
+	/** What one more main skill trigger brings it (strength and ingredients; not its healing or Extra Tasty). */
+	perTrigger?: { skill: number; yield: IngredientYield };
+	/** Chance (0–1) that one of its helps triggers its main skill. */
+	skillRate?: number;
+	/**
+	 * Set if its main skill gives a random team member extra helps (Extra Helpful S, Skillful Help S). Their
+	 * value is in the members who get them ({@link withExtraHelps}), not in this member's `skill`.
+	 */
+	extraHelps?: ExtraHelpSource;
+}
+
+/** Team members a skill that picks a random member chooses from (the team always has 5 slots). */
+const teamSize = 5;
+
+/**
+ * A member as it performs with the extra helps of these sources (shares of the time already applied to their
+ * triggers): a fifth of each source's extra helps on average, each one bringing berries and ingredients as
+ * its own help does, and for Skillful Help S, a chance of one more trigger of its own main skill each time it's
+ * picked. Effects of that trigger on the team (more healing, more extra helps) aren't counted again.
+ */
+export function withExtraHelps(m: EnergyMember, sources: ExtraHelpSource[]): EnergyMember {
+	let helps = 0;
+	let triggers = 0;
+	for (const s of sources) {
+		helps += s.helpsPerDay / teamSize;
+		if (s.bonusRolls > 0 && m.skillRate) triggers += (s.triggersPerDay / teamSize) * (1 - (1 - m.skillRate) ** s.bonusRolls);
+	}
+	if (helps <= 0 && triggers <= 0) return m;
+	const yieldOut: IngredientYield = { ...m.yield };
+	const add = (y: IngredientYield | undefined, n: number) => {
+		for (const [ing, v] of Object.entries(y ?? {}) as [IngredientName, number][]) yieldOut[ing] = (yieldOut[ing] ?? 0) + v * n;
+	};
+	add(m.perHelp?.yield, helps);
+	add(m.perTrigger?.yield, triggers);
+	return {
+		...m,
+		yield: yieldOut,
+		berry: m.berry + helps * (m.perHelp?.berry ?? 0),
+		skill: m.skill + triggers * (m.perTrigger?.skill ?? 0),
+		...(m.tasty && triggers > 0 && { tasty: { ...m.tasty, triggersPerDay: m.tasty.triggersPerDay + triggers } }),
+	};
+}
+
+/** The extra help sources among team members on the team for these shares of the time. */
+export function weightedExtraHelps(team: { member: EnergyMember; share: number }[]): ExtraHelpSource[] {
+	return team.flatMap(({ member, share }) =>
+		member.extraHelps && share > 0
+			? [{ ...member.extraHelps, helpsPerDay: member.extraHelps.helpsPerDay * share, triggersPerDay: member.extraHelps.triggersPerDay * share }]
+			: [],
+	);
 }
 
 /** A member's output when the team's Helping Bonus Pokémon fill `helpers` slots (its own doesn't count). */
@@ -50,6 +110,7 @@ export function helpedMember(m: EnergyMember, helpers: number): EnergyMember {
 }
 
 const healsTeam = (m: EnergyMember) => !!m.at && !!m.heal && m.heal.team > 0;
+const givesExtraHelps = (m: EnergyMember) => !!m.extraHelps && m.extraHelps.helpsPerDay > 0;
 
 /** Members as they perform on a team whose team-wide healers are `healers` (plus their own self-healing). */
 export function resolveMembers(members: EnergyMember[], healers: HealSource[]): EnergyMember[] {
@@ -268,7 +329,8 @@ export function bestEnergyTeam(
 /**
  * A strength no team counting on `helpers` slots of Helping Bonus can beat: every member's share is free
  * (0–1, no minimum), and the dish gets the Extra Tasty multiplier of as many copies of the strongest Extra
- * Tasty Pokémon (most per trigger, most triggers) as there are slots. Infinite when healers change the
+ * Tasty Pokémon (most per trigger, most triggers) as there are slots, and every member the extra helps of as
+ * many copies of the strongest Extra Helpful / Skillful Help Pokémon. Infinite when healers change the
  * others' output, since more healing isn't known to always help.
  */
 function strengthBound(
@@ -282,7 +344,15 @@ function strengthBound(
 	const candidates = members.filter((m) => pinned.includes(m.id) || !excluded.includes(m.id));
 	if (candidates.some(healsTeam)) return Number.POSITIVE_INFINITY;
 	const ings = Object.entries(problem.recipe.ingredients) as [IngredientName, number][];
-	const helped = candidates.map((m) => helpedMember(m, helpers));
+	// Every member gets the most extra helps any team could give: a full team of the strongest giver.
+	const givers = candidates.filter(givesExtraHelps).map((m) => helpedMember(m, helpers).extraHelps as ExtraHelpSource);
+	const strongestGiver: ExtraHelpSource = {
+		helpsPerDay: Math.max(0, ...givers.map((s) => s.helpsPerDay)),
+		triggersPerDay: Math.max(0, ...givers.map((s) => s.triggersPerDay)),
+		bonusRolls: Math.max(0, ...givers.map((s) => s.bonusRolls)),
+	};
+	const extra = Array.from({ length: Math.min(slots, givers.length) }, () => strongestGiver);
+	const helped = candidates.map((m) => withExtraHelps(helpedMember(m, helpers), extra));
 	const pinnedIds = helped.filter((m) => pinned.includes(m.id)).slice(0, slots).map((m) => m.id);
 	const fixed = helped.filter((m) => pinnedIds.includes(m.id)).map((member) => ({ member, share: 1 }));
 	const pool = helped.filter((m) => !pinnedIds.includes(m.id));
@@ -320,7 +390,7 @@ function bestEnergyTeamWith(
 ): BestTeamWithCombo | undefined {
 	const ings = Object.entries(problem.recipe.ingredients) as [IngredientName, number][];
 	const candidates = members.filter((m) => pinned.includes(m.id) || !excluded.includes(m.id));
-	const isSpecial = (m: EnergyMember) => !!m.tasty || healsTeam(m);
+	const isSpecial = (m: EnergyMember) => !!m.tasty || healsTeam(m) || givesExtraHelps(m);
 	const pinnedMembers = candidates.filter((m) => pinned.includes(m.id)).slice(0, slots);
 	const pinnedIds = pinnedMembers.map((m) => m.id);
 	const special = candidates.filter((m) => isSpecial(m) && !pinnedIds.includes(m.id));
@@ -352,12 +422,16 @@ function bestEnergyTeamWith(
 	 * always give way (see prune); the same for every combination with the same healing, so made once.
 	 */
 	const pools = new Map<string, EnergyMember[]>();
-	const regularPool = (heals: HealSource[], free: number): EnergyMember[] => {
-		const key = `${free.toFixed(6)}|${heals.map((h) => `${h.team},${h.self},${h.triggersPerDay}`).join(";")}`;
+	const regularPool = (heals: HealSource[], free: number, extra: ExtraHelpSource[]): EnergyMember[] => {
+		const key = [
+			free.toFixed(6),
+			heals.map((h) => `${h.team},${h.self},${h.triggersPerDay}`).join(";"),
+			extra.map((s) => `${s.helpsPerDay},${s.triggersPerDay},${s.bonusRolls}`).join(";"),
+		].join("|");
 		let pool = pools.get(key);
 		if (!pool) {
 			pool = prune(
-				resolveMembers(regular, heals).map((m) => helpedMember(m, helpers)),
+				resolveMembers(regular, heals).map((m) => withExtraHelps(helpedMember(m, helpers), extra)),
 				ings,
 				free,
 			);
@@ -373,9 +447,11 @@ function bestEnergyTeamWith(
 		const heals = fixedRaw
 			.filter((e) => healsTeam(e.member))
 			.map((e) => scaled(helpedMember(e.member, helpers).heal as HealSource, e.share));
-		const fixed = fixedRaw.map((e) => ({ member: helpedMember(resolveMembers([e.member], heals)[0], helpers), share: e.share }));
+		const helped = fixedRaw.map((e) => ({ member: helpedMember(resolveMembers([e.member], heals)[0], helpers), share: e.share }));
+		const extra = weightedExtraHelps(helped);
+		const fixed = helped.map((e) => ({ member: withExtraHelps(e.member, extra), share: e.share }));
 		const free = budget - combo.reduce((a, b) => a + b, 0);
-		const pool = regularPool(heals, free);
+		const pool = regularPool(heals, free, extra);
 		const bonusNeed = helpers - fixed.reduce((a, e) => a + (e.member.helpingBonus ? e.share : 0), 0);
 		const tastyMultiplier = weekMultiplier(
 			fixed.flatMap(({ member, share }) => (member.tasty ? [scaled(member.tasty, share)] : [])),

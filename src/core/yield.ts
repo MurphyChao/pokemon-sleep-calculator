@@ -1,6 +1,6 @@
 import { type IngredientName, IngredientNames } from "../vendor/pokesleep-tool/data/pokemons";
 import { type EventOptions, eventParameter } from "./event";
-import { getIngredientDrawIngredients } from "../vendor/pokesleep-tool/util/MainSkill";
+import { getIngredientDrawIngredients, getMaxSkillLevel, getSkillSubValue } from "../vendor/pokesleep-tool/util/MainSkill";
 import type PokemonIv from "../vendor/pokesleep-tool/util/PokemonIv";
 import PokemonStrength, { type StrengthResult } from "../vendor/pokesleep-tool/util/PokemonStrength";
 import { AlwaysTap } from "../vendor/pokesleep-tool/util/Energy";
@@ -132,9 +132,59 @@ export interface YieldDetail {
 	skillValue: number;
 	/** Set if the Pokémon has an unlocked Helping Bonus subskill (teammates help 5% faster). */
 	helpingBonus?: boolean;
+	/** What one extra help (from a teammate's Extra Helpful S or Skillful Help S) brings this Pokémon. */
+	perHelp?: HelpOutput;
+	/** Chance (0–1) that one of its helps triggers its main skill. */
+	skillRate?: number;
+	/** Set if the main skill gives extra helps to a random team member (Extra Helpful S, Skillful Help S). */
+	extraHelps?: ExtraHelpSource;
+}
+
+/** The output of one help: berry strength and ingredients. */
+export interface HelpOutput {
+	berry: number;
+	yield: IngredientYield;
+}
+
+/**
+ * A main skill that gives a random team member (itself included) extra helps: Extra Helpful S, and Skillful
+ * Help S, whose target may also trigger its own main skill once (a roll of its skill chance, `bonusRolls` times).
+ */
+export interface ExtraHelpSource {
+	/** Extra helps given per day, to all targets together. */
+	helpsPerDay: number;
+	triggersPerDay: number;
+	/** Rolls of the target's skill chance for a bonus skill trigger (0 for Extra Helpful S). */
+	bonusRolls: number;
 }
 
 export const emptyYieldDetail: YieldDetail = { help: {}, skill: {}, total: {}, berryStrength: 0, skillStrength: 0, skillsPerDay: 0, skillValue: 0 };
+
+/**
+ * One extra help: a regular help without the bag's limit, so a berry help's berries or an ingredient help's
+ * ingredients, at this Pokémon's chances (as pokesleep-tool's team simulation draws it).
+ */
+function helpOutput(result: StrengthResult): HelpOutput {
+	const out: HelpOutput = { berry: result.berryRate * result.berryCountPerNormalHelp * result.berry1Strength, yield: {} };
+	if (result.ingHelpCount > 0) {
+		for (const ing of result.ingredients) {
+			if (ing.count > 0) out.yield[ing.name] = (out.yield[ing.name] ?? 0) + (ing.count / result.ingHelpCount) * result.ingRate;
+		}
+	}
+	return out;
+}
+
+/** Extra helps the main skill gives the team. */
+function extraHelpSource(iv: PokemonIv, result: StrengthResult): ExtraHelpSource | undefined {
+	const skill = iv.versatileSkill;
+	if (skill !== "Extra Helpful S" && skill !== "Skillful Help S") return undefined;
+	const level = Math.min(iv.skillLevel, getMaxSkillLevel(skill));
+	return {
+		helpsPerDay: result.skillValue,
+		triggersPerDay: result.skillCount,
+		bonusRolls: skill === "Skillful Help S" ? getSkillSubValue(skill, level) : 0,
+	};
+}
 
 /** Skills whose strength comes from ingredients or the pot; their value is counted through the dish instead. */
 function isCookingSkill(skill: string): boolean {
@@ -246,6 +296,7 @@ export function dailyIngredientYieldDetail(
 		}
 	}
 	const skill = skillIngredients(iv, result);
+	const extraHelps = extraHelpSource(iv, result);
 	const total: IngredientYield = { ...help };
 	for (const [name, n] of Object.entries(skill) as [IngredientName, number][]) {
 		total[name] = (total[name] ?? 0) + n;
@@ -261,6 +312,9 @@ export function dailyIngredientYieldDetail(
 		skillsPerDay: result.skillCount,
 		skillValue: result.skillValue,
 		...(iv.hasHelpingBonusInActiveSubSkills && { helpingBonus: true }),
+		perHelp: helpOutput(result),
+		skillRate: result.skillRate,
+		...(extraHelps && { extraHelps }),
 	};
 }
 
@@ -322,6 +376,15 @@ export function withHelpers(at: (helpers: number) => YieldDetail, helpers: numbe
 		skillValue: mix(a.skillValue, b.skillValue),
 		...(a.tasty && { tasty: lerpTriggers(a.tasty, b.tasty, t) }),
 		...(a.heal && { heal: lerpTriggers(a.heal, b.heal, t) }),
+		...(a.perHelp && b.perHelp && { perHelp: { berry: mix(a.perHelp.berry, b.perHelp.berry), yield: lerpYield(a.perHelp.yield, b.perHelp.yield, t) } }),
+		...(a.extraHelps &&
+			b.extraHelps && {
+				extraHelps: {
+					...a.extraHelps,
+					helpsPerDay: mix(a.extraHelps.helpsPerDay, b.extraHelps.helpsPerDay),
+					triggersPerDay: mix(a.extraHelps.triggersPerDay, b.extraHelps.triggersPerDay),
+				},
+			}),
 	};
 }
 

@@ -13,7 +13,9 @@ import {
 	type EnergyProblem,
 	resolveMembers,
 	swapAnalysis,
+	weightedExtraHelps,
 	weightedHealSources,
+	withExtraHelps,
 } from "./energy";
 import { eventKey } from "./event";
 import type { Recipe } from "./recipes";
@@ -120,14 +122,27 @@ export function energyMembers(box: BoxEntry[], yields: EnergyYields): EnergyMemb
 	};
 	/** `heal`: healing received on the team, or "solo" for the Pokémon on its own (as in `details`). */
 	const toMember = (id: string, d: YieldDetail | undefined, heal: Heal | undefined | "solo"): EnergyMember => {
+		// Extra Helpful S and Skillful Help S: the extra helps are counted in the members that get them, with
+		// their own output, instead of pokesleep-tool's stand-in teammate.
+		const skill = d?.extraHelps ? 0 : (d?.skillStrength ?? 0);
+		const triggers = d?.skillsPerDay ?? 0;
 		const m: EnergyMember = {
 			id,
 			yield: d?.total ?? {},
 			berry: d?.berryStrength ?? 0,
-			skill: d?.skillStrength ?? 0,
+			skill,
 			...(d?.tasty && { tasty: d.tasty }),
 			...(d?.heal && { heal: d.heal }),
 			...(d?.helpingBonus && { helpingBonus: true }),
+			...(d?.perHelp && { perHelp: d.perHelp }),
+			...(d?.skillRate !== undefined && { skillRate: d.skillRate }),
+			...(triggers > 0 && {
+				perTrigger: {
+					skill: skill / triggers,
+					yield: Object.fromEntries(Object.entries(d?.skill ?? {}).map(([ing, n]) => [ing, (n as number) / triggers])),
+				},
+			}),
+			...(d?.extraHelps && { extraHelps: d.extraHelps }),
 		};
 		if (healedDetail) m.at = (h) => memberAt(id, h, 0);
 		m.withHelpers = (helpers) => memberAt(id, heal, helpers);
@@ -259,9 +274,12 @@ export function swapResult(
 		const othersHeal = weightedHealSources(
 			others.map((o) => ({ member: byId.get(o.member.id) as EnergyMember, share: o.share })),
 		);
+		// Likewise the others' extra helps (Extra Helpful S, Skillful Help S), and the pair's own for the slot.
+		const othersExtra = weightedExtraHelps(others);
 		const resolve = (id: string) => {
 			const m = byId.get(id) as EnergyMember;
-			return resolveMembers([m], [...othersHeal, ...weightedHealSources([{ member: m, share: slotSize }])])[0];
+			const healed = resolveMembers([m], [...othersHeal, ...weightedHealSources([{ member: m, share: slotSize }])])[0];
+			return withExtraHelps(healed, [...othersExtra, ...weightedExtraHelps([{ member: m, share: slotSize }])]);
 		};
 		const result = swapAnalysis(others, resolve(inId), resolve(partnerId), problem, slotSize);
 		return result && { ...result, slotSize, rest };

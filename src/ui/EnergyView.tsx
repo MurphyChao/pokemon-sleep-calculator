@@ -259,6 +259,7 @@ export default function EnergyView(props: {
 												{m.tasty && <span className="tag">{t("tagExtraTasty")}</span>}
 {m.heal && <span className="tag">{t("tagHealer")}</span>}
 													{m.helpingBonus && <span className="tag">{t("tagHelpingBonus")}</span>}
+													{m.extraHelps && <span className="tag">{t("tagExtraHelps")}</span>}
 												<div>
 													<IngredientIcons entry={byId.get(id) as BoxEntry} />
 												</div>
@@ -393,6 +394,7 @@ export default function EnergyView(props: {
 													{m.tasty && <span className="tag">{t("tagExtraTasty")}</span>}
 {m.heal && <span className="tag">{t("tagHealer")}</span>}
 													{m.helpingBonus && <span className="tag">{t("tagHelpingBonus")}</span>}
+													{m.extraHelps && <span className="tag">{t("tagExtraHelps")}</span>}
 													{isExcluded && <span className="tag">{t("tagExcluded")}</span>}
 													<div>
 														<IngredientIcons entry={byId.get(id) as BoxEntry} />
