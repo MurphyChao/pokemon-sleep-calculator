@@ -117,6 +117,13 @@ const versatileCandidates: Candidate<MainSkillName>[] = versatileSkills.map((ski
 	],
 }));
 
+/** A main skill (without any bracketed part) by its names in each language, with and without that part. */
+const mainSkillCandidate = (skill: string): Candidate<string> => {
+	const full = Object.keys(zhSkills.skills).filter((en) => withoutForm(en) === skill);
+	const shown = [skill, ...([zhSkills, jaSkills] as unknown as SkillNames[]).flatMap((lang) => full.map((en) => skillName(en, lang)))];
+	return { key: skill, names: [...new Set(shown.flatMap((n) => (n ? [n, withoutForm(n)] : [])))] };
+};
+
 /**
  * A subskill box with nothing in it ("-"), as mythical Pokémon have until they learn one: the faint dash reads
  * as nothing or a single stray character ("~", "旬"), where every subskill's name has at least three.
@@ -295,17 +302,38 @@ export async function readScreenshot(
 		return [{ name, ingredient, distance: lv30.distance + lv60.distance, slots: slots.join() }];
 	});
 	if (readings.length > 0) {
-		const top = readings.reduce((a, b) => (b.distance < a.distance ? b : a));
+		let top = readings.reduce((a, b) => (b.distance < a.distance ? b : a));
+		// Forms with the same ingredients can't be told apart by the icons, but their main skill may differ
+		// (Pikachu and Eevee (Holiday) have Dream Shard Magnet S): read its name.
+		const tied = readings.filter((r) => r.slots === top.slots);
+		if (tied.length > 1) {
+			const bySkill = await formBySkill(tied.map((r) => r.name));
+			const chosen = bySkill && tied.find((r) => r.name === bySkill);
+			if (chosen) top = chosen;
+			else warnings.push("form");
+		}
 		entry.pokemonName = top.name;
 		entry.ingredient = top.ingredient;
 		species = pokemons.find((p) => p.name === top.name);
-		// Forms with the same ingredients can't be told apart by the icons.
-		if (readings.filter((r) => r.slots === top.slots).length > 1) warnings.push("form");
 	} else {
 		warnings.push("ingredients");
 		if (forms.length > 1) warnings.push("form");
 	}
 	return finish();
+
+	/**
+	 * The one of `forms` whose main skill the screenshot shows, if only one has it. Skills differing only in a
+	 * bracketed part ("Charge Strength S (Random)") count as the same, as the game may not show it.
+	 */
+	async function formBySkill(forms: string[]): Promise<string | undefined> {
+		const skillOf = (name: string) => withoutForm(pokemons.find((p) => p.name === name)?.skill ?? "");
+		const skills = [...new Set(forms.map(skillOf))];
+		if (skills.length < 2) return undefined;
+		raw.skillName = await readText(layout.skillName);
+		const match = bestMatch(raw.skillName, skills.map(mainSkillCandidate));
+		const withSkill = match ? forms.filter((f) => skillOf(f) === match.key) : [];
+		return withSkill.length === 1 ? withSkill[0] : undefined;
+	}
 
 	function finish(): ScreenshotReading {
 		if (entry.skillLevel && species && entry.skillLevel > getMaxSkillLevel(species.skill)) {

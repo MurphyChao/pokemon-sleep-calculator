@@ -64,8 +64,11 @@ export interface IconMatch {
  * stays within about 0.016; different Pokémon in the reference screenshots are 0.08 or more apart)…
  */
 export const maxMatchDistance = 0.04;
-/** …and this much closer than the best reference of any other Pokémon. */
-export const minMatchMargin = 0.03;
+/**
+ * …and this much closer than the best reference of any other Pokémon. Small pale Pokémon are close: Mew's
+ * icon is 0.012 from its reference and 0.034 from Snom's. In 133 screenshots the margin is at least 0.022.
+ */
+export const minMatchMargin = 0.02;
 
 /**
  * The Pokémon whose reference icon matches `icon`, or undefined when no reference is close enough or two

@@ -261,5 +261,69 @@
 		"warnings": [
 			"lv1Ingredient"
 		]
+	},
+	{
+		"file": "IMG_9582.PNG",
+		"lang": "zh-TW",
+		"pokemonName": "Snom",
+		"level": 14,
+		"skillLevel": 1,
+		"nature": "Sassy",
+		"subSkills": {
+			"lv10": "Skill Trigger M",
+			"lv25": "Skill Trigger S",
+			"lv50": "Helping Speed M",
+			"lv70": "Dream Shard Bonus",
+			"lv80": "Helping Speed S"
+		},
+		"ingredient": "ABA"
+	},
+	{
+		"file": "IMG_9583.PNG",
+		"lang": "zh-TW",
+		"pokemonName": "Riolu (Holiday)",
+		"level": 16,
+		"skillLevel": 2,
+		"nature": "Jolly",
+		"subSkills": {
+			"lv10": "Skill Level Up S",
+			"lv25": "Helping Speed S",
+			"lv50": "Skill Level Up M",
+			"lv70": "Skill Trigger S",
+			"lv80": "Inventory Up S"
+		},
+		"ingredient": "AAC"
+	},
+	{
+		"file": "IMG_9584.PNG",
+		"lang": "zh-TW",
+		"pokemonName": "Eevee (Holiday)",
+		"level": 15,
+		"skillLevel": 1,
+		"nature": "Serious",
+		"subSkills": {
+			"lv10": "Skill Trigger M",
+			"lv25": "Skill Trigger S",
+			"lv50": "Inventory Up L",
+			"lv70": "Inventory Up M",
+			"lv80": "Helping Bonus"
+		},
+		"ingredient": "ABB"
+	},
+	{
+		"file": "IMG_9585.PNG",
+		"lang": "zh-TW",
+		"pokemonName": "Pikachu (Holiday)",
+		"level": 18,
+		"skillLevel": 2,
+		"nature": "Relaxed",
+		"subSkills": {
+			"lv10": "Skill Level Up S",
+			"lv25": "Dream Shard Bonus",
+			"lv50": "Ingredient Finder S",
+			"lv70": "Helping Speed M",
+			"lv80": "Inventory Up L"
+		},
+		"ingredient": "ABA"
 	}
 ]
