@@ -11,6 +11,9 @@ describe("pokemonIconSlug", () => {
 		expect(pokemonIconSlug("Pumpkaboo (Jumbo)")).toBe("pumpkaboo-super");
 		expect(pokemonIconSlug("Pikachu (Halloween)")).toBe("pikachu");
 		expect(pokemonIconSlug("Pikachu (Low Key)")).toBe("pikachu");
+		// Costumes cut from screenshots.
+		expect(pokemonIconSlug("Pikachu (Holiday)")).toBe("pikachu-holiday");
+		expect(pokemonIconSlug("Eevee (Holiday)")).toBe("eevee-holiday");
 	});
 
 	it("has an icon for every Pokémon in the data (run npm run fetch-pokemon-icons after syncing upstream)", () => {

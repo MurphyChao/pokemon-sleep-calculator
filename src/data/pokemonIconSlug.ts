@@ -2,8 +2,8 @@
  * File name (pokemondb.net slug) of a Pokémon's box icon in src/data/pokemon-icons/, from its
  * pokesleep-tool name. Shared by the UI and scripts/fetch-pokemon-icons.ts, so it imports nothing.
  *
- * Real forms have their own icon; Pokémon Sleep's event costumes (Halloween Pikachu, Holiday Eevee…)
- * don't exist in the main games, so they use the plain species' icon.
+ * Real forms have their own icon; Pokémon Sleep's event costumes (Halloween Pikachu…) don't exist in the main
+ * games, so they use the plain species' icon, unless one was cut from a screenshot (scripts/cut-costume-icon.mjs).
  */
 const forms: Record<string, string> = {
 	"Vulpix (Alola)": "vulpix-alolan",
@@ -19,6 +19,8 @@ const forms: Record<string, string> = {
 	"Gourgeist (Medium)": "gourgeist-average",
 	"Gourgeist (Large)": "gourgeist-large",
 	"Gourgeist (Jumbo)": "gourgeist-super",
+	"Eevee (Holiday)": "eevee-holiday",
+	"Pikachu (Holiday)": "pikachu-holiday",
 };
 
 export function pokemonIconSlug(name: string): string {
