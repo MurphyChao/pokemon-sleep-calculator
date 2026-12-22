@@ -78,7 +78,7 @@ test("fractional search beats or matches every 5-member team, within 5 slots, an
 		for (const id of pinned) expect(got.usage.get(id)).toBe(1);
 		expect(got.energy.total).toBeCloseTo(weightedEnergy(got.entries, problem).total, 6);
 		if (!withTasty && pinned.length === 0) {
-			// The search is optimal: random ways of sharing 5 slots (each share 0 or at least a day a week)
+			// The search is optimal: random ways of sharing 5 slots (each share 0 or at least a fifth of the time)
 			// never do better.
 			for (let k = 0; k < 200; k++) {
 				const raw = members.map(() => (r() < 0.5 ? 0 : r()));
@@ -113,7 +113,7 @@ test("uses half slots when two gatherers are each only half needed: 6 Pokémon i
 	expect(best.energy.berry).toBeCloseTo(4000);
 });
 
-test("a share is 0 or at least one day a week: a gatherer needed 5% of the time gets 1/7", () => {
+test("a share is 0 or at least a fifth of the time: a gatherer needed 5% of the time gets 0.2", () => {
 	const problem = { recipe: { ...salad, ingredients: { pumpkin: 10 } }, dishStrength: 100000 };
 	const m = (id: string, berry: number, y: EnergyMember["yield"]): EnergyMember => ({ id, yield: y, berry, skill: 0 });
 	// 30 pumpkins a day are needed: 5% of this gatherer's 600.
@@ -123,7 +123,7 @@ test("a share is 0 or at least one day a week: a gatherer needed 5% of the time 
 	expect(best.energy.coverage).toBeCloseTo(1);
 	expect(best.energy.berry).toBeCloseTo(1000 * (5 - minTeamShare));
 	expect(best.slots).toBeCloseTo(5);
-	// Not worth a day a week: left out rather than given a sliver.
+	// Not worth a fifth of the time: left out rather than given a sliver.
 	const cheap = bestEnergyTeam(members, { ...problem, dishStrength: 10 });
 	expect(cheap.ids).not.toContain("pumpkin");
 });

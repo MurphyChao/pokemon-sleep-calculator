@@ -2,7 +2,7 @@
  * Energy (strength) solver: the team that earns the most strength per day while cooking one target
  * dish at every meal, within 5 team slots. As in the slot solver, a Pokémon can use part of a slot:
  * it is on the team that share of the time (swapped with others), so more than 5 Pokémon can take part.
- * Every share is 0 or at least one day a week ({@link minTeamShare}): smaller ones can't be followed.
+ * Every share is 0 or at least a fifth of the time ({@link minTeamShare}): smaller ones aren't worth following.
  *
  * Daily strength = berries + strength skills + dishes, where
  * - dishes = 3 meals × coverage × dish strength × the average Extra Tasty multiplier,
@@ -178,8 +178,8 @@ const maxSpecialCombos = 243;
 const eps = 1e-7;
 /** Shares below this are dropped (rounding noise of the LP: real shares are 0 or at least minTeamShare). */
 const minShare = 0.005;
-/** The smallest share a member can have: one day a week. Anything less isn't a swap anyone can follow. */
-export const minTeamShare = 1 / 7;
+/** The smallest share a member can have: a fifth of the time. Anything less isn't a swap worth following. */
+export const minTeamShare = 0.2;
 /** LPs solved per combination before the best solution found so far is taken. */
 const maxBranchNodes = 200;
 
