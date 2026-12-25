@@ -2,6 +2,7 @@
 import { sleepIconSlug, slugOfIconFile } from "../data/sleepIconSlug";
 import pokemons, { type IngredientName } from "../vendor/pokesleep-tool/data/pokemons";
 import type { RgbaImage } from "./image";
+import type { DishReference } from "./dishPicture";
 import type { IconReference } from "./pokemonIcon";
 import { createOcrEngine, type OcrEngine, type ScreenshotLang } from "./tesseract";
 
@@ -85,4 +86,23 @@ export function loadPokemonIcons(): Promise<IconReference[]> {
 		}),
 	);
 	return pokemonIcons;
+}
+
+const dishArtUrls = import.meta.glob("../data/dish-art/*.png", {
+	eager: true,
+	query: "?url",
+	import: "default",
+}) as Record<string, string>;
+
+let dishPictures: Promise<DishReference[]> | undefined;
+
+/** The dishes' pictures (src/data/dish-art), to recognize the dish on a cooking result screenshot; loaded once. */
+export function loadDishPictures(): Promise<DishReference[]> {
+	dishPictures ??= Promise.all(
+		Object.entries(dishArtUrls).map(async ([path, url]): Promise<DishReference> => {
+			const blob = await (await fetch(url)).blob();
+			return { recipeId: path.replace(/^.*\/|\.png$/g, ""), picture: await decodeImage(blob) };
+		}),
+	);
+	return dishPictures;
 }

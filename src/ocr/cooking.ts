@@ -2,8 +2,8 @@
  * Reads the two Pokémon Sleep cooking screenshots the cooking log takes:
  *
  * - The **result screen** after cooking ("料理的最終能量" / "Final dish strength"): the dish's final energy
- *   (big number), the dish name (in the yellow banner) and whether it was Extra Tasty (a pink "漂亮成功！"
- *   tag above the banner, and the number turns pink instead of orange).
+ *   (big number), the dish (by its picture, see dishPicture.ts, and the name in the yellow banner) and whether
+ *   it was Extra Tasty (a pink "漂亮成功！" tag above the banner, and the number turns pink instead of orange).
  * - The **pot screen** ("做料理" / "Cook"): the "!" button's label is the Extra Tasty bonus built up so far,
  *   e.g. "+20%".
  *
@@ -16,6 +16,7 @@ import { recipes } from "../core/recipes";
 import { bonusCap, sundayShownBonus } from "../core/tasty";
 import jaRecipes from "../data/recipes.ja.json";
 import zhRecipes from "../data/recipes.zh-TW.json";
+import { type DishReference, dishCandidates, rankDishPictures } from "./dishPicture";
 import { binarizeText, crop, pixel, type Rect, type RgbaImage, resize } from "./image";
 import { bestMatch, type Candidate } from "./match";
 import type { TextReader } from "./read";
@@ -32,7 +33,7 @@ export type CookingWarning =
 export type CookingReading =
 	| {
 			kind: "result";
-			/** Recipe id (src/data/recipes.json), if the name matched. */
+			/** Recipe id (src/data/recipes.json), if the dish was recognized (by its picture or name). */
 			recipeId?: string;
 			energy?: number;
 			extraTasty: boolean;
@@ -178,9 +179,17 @@ const recipeCandidates: Candidate<string>[] = recipes.map((r) => ({
 	names: [r.name, (zhRecipes as Record<string, string>)[r.id], (jaRecipes as Record<string, string>)[r.id]].filter(Boolean),
 }));
 
-/** The recipe whose name (in any language) is closest to OCR text from the banner. */
-export function matchRecipe(text: string): string | undefined {
-	return bestMatch(text, recipeCandidates)?.key;
+/**
+ * The recipe whose name (in any language) is closest to OCR text from the banner. `among`: only these
+ * recipes (look-alike pictures), where a looser match is enough since the choice is between a few.
+ */
+export function matchRecipe(text: string, among?: string[]): string | undefined {
+	if (!among) return bestMatch(text, recipeCandidates)?.key;
+	return bestMatch(
+		text,
+		recipeCandidates.filter((c) => among.includes(c.key)),
+		{ maxScore: 0.6 },
+	)?.key;
 }
 
 /** "211,909" (commas sometimes read as dots or dropped) → 211909; undefined if implausible. */
@@ -250,22 +259,50 @@ function findBanner(img: RgbaImage): Band | undefined {
 /** Heights (px) the energy number is read at. */
 const energyTextHeights = [18, 20, 22, 26, 30];
 
+/**
+ * The dish: by its picture when one dish's picture is clearly closest; when a few look alike (the curries),
+ * the name read from the banner picks one of them; when no picture is close (or there are no references),
+ * the name alone.
+ */
+async function readDish(
+	img: RgbaImage,
+	banner: Band,
+	reader: TextReader,
+	dishes: DishReference[],
+	raw: Record<string, string>,
+): Promise<{ recipeId?: string; sure: boolean }> {
+	const ranked = dishes.length ? rankDishPictures(img, banner.top, dishes) : [];
+	if (ranked.length) raw.picture = ranked.slice(0, 3).map((m) => `${m.recipeId} ${m.distance.toFixed(3)}`).join(", ");
+	const candidates = dishCandidates(ranked);
+	if (candidates.length === 1) return { recipeId: candidates[0], sure: true };
+
+	// Dish name: dark text in the middle of the banner (its ends are arrow-shaped).
+	const W = img.width;
+	const bannerHeight = banner.bottom - banner.top;
+	const nameRect = { x: W * 0.17, y: banner.top + bannerHeight * 0.12, width: W * 0.66, height: bannerHeight * 0.76 };
+	raw.recipe = await reader.read(binarizeText(crop(img, nameRect)));
+	if (candidates.length === 0) {
+		const recipeId = matchRecipe(raw.recipe);
+		return { recipeId, sure: !!recipeId };
+	}
+	const named = matchRecipe(raw.recipe, candidates);
+	// Look-alikes and an unreadable name: the closest picture, to be checked.
+	return named ? { recipeId: named, sure: true } : { recipeId: candidates[0], sure: false };
+}
+
 async function readResult(
 	img: RgbaImage,
 	banner: Band,
 	reader: TextReader,
 	digitReader: () => Promise<TextReader>,
+	dishes: DishReference[],
 ): Promise<CookingReading> {
 	const W = img.width;
 	const warnings: CookingWarning[] = [];
 	const raw: Record<string, string> = {};
 
-	// Dish name: dark text in the middle of the banner (its ends are arrow-shaped).
-	const bannerHeight = banner.bottom - banner.top;
-	const nameRect = { x: W * 0.17, y: banner.top + bannerHeight * 0.12, width: W * 0.66, height: bannerHeight * 0.76 };
-	raw.recipe = await reader.read(binarizeText(crop(img, nameRect)));
-	const recipeId = matchRecipe(raw.recipe);
-	if (!recipeId) warnings.push("recipe");
+	const { recipeId, sure } = await readDish(img, banner, reader, dishes, raw);
+	if (!sure) warnings.push("recipe");
 
 	// Extra Tasty tag: over the banner's left end.
 	const tag = fraction(img, { x: W * 0.1, y: banner.top - W * 0.07, width: W * 0.3, height: W * 0.07 }, isTag) > 0.05;
@@ -474,15 +511,17 @@ function boundingBox(img: RgbaImage, rect: Rect, test: ColorTest): Rect | undefi
  * Reads a cooking result screenshot or a pot screenshot (told apart by the result's dish name banner and the
  * pot screen's two big buttons). `digitReader`: a reader for numbers, the result's energy and the pot screen's
  * bonus (Tesseract's English model reads digits far better than the Chinese or Japanese one); asked for only
- * when needed. Defaults to `reader`.
+ * when needed. Defaults to `reader`. `dishes`: the dishes' pictures (src/data/dish-art) to recognize the dish
+ * by; without them the dish is read by name only.
  */
 export async function readCookingScreenshot(
 	img: RgbaImage,
 	reader: TextReader,
 	digitReader: () => Promise<TextReader> = async () => reader,
+	dishes: DishReference[] = [],
 ): Promise<CookingReading> {
 	const banner = findBanner(img);
-	if (banner) return readResult(img, banner, reader, digitReader);
+	if (banner) return readResult(img, banner, reader, digitReader, dishes);
 	if (isPotScreen(img)) return readPot(img, reader, digitReader, {});
 	return { kind: "unknown", warnings: ["layout"], raw: {} };
 }

@@ -198,9 +198,15 @@ function CookingImport(props: { log: CookingLog; save: (records: CookingRecord[]
 			queue.current = queue.current.then(async () => {
 				try {
 					update(id, { status: "reading" });
-					const [{ decodeImage }, { readCookingScreenshot }] = await Promise.all([import("../ocr/browser"), import("../ocr/cooking")]);
-					const [ocr, img, when, print] = await Promise.all([getEngine(), decodeImage(file), takenAt(file), fingerprint(file)]);
-					const reading = await readCookingScreenshot(img, ocr, lang === "en" ? undefined : digits.getEngine);
+					const [{ decodeImage, loadDishPictures }, { readCookingScreenshot }] = await Promise.all([import("../ocr/browser"), import("../ocr/cooking")]);
+					const [ocr, img, when, print, dishes] = await Promise.all([
+						getEngine(),
+						decodeImage(file),
+						takenAt(file),
+						fingerprint(file),
+						loadDishPictures(),
+					]);
+					const reading = await readCookingScreenshot(img, ocr, lang === "en" ? undefined : digits.getEngine, dishes);
 					const slot = mealSlot(when.time);
 					const draft: CookingRecord =
 						reading.kind === "result"
