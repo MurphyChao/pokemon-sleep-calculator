@@ -5,8 +5,8 @@
  * few sizes and heights, shrunk to the reference size, and compared with each reference where the reference
  * is opaque (its transparent corners show the screen's background).
  *
- * Measured on 17 result screenshots (1206 and 588 px wide) of 5 dishes: the right picture is 0.04–0.07
- * from the screenshot and every other dish 0.18 or more. Some dishes look alike, though: the curries share a
+ * Measured on 34 result screenshots (720 to 1206 px wide) of 18 dishes: the right picture is 0.03–0.09
+ * from the screenshot and every other dish at least 0.08 farther (0.10 or more but for two look-alike salads). Some dishes look alike, though: the curries share a
  * plate and a sauce, and their pictures are as little as 0.056 apart. Then the name decides (see cooking.ts).
  */
 import { crop, type RgbaImage, resize } from "./image";
@@ -23,8 +23,13 @@ export interface DishPictureMatch {
 	distance: number;
 }
 
-/** Sides of the square tried, in screen widths. */
-const sides = [0.54, 0.55, 0.56];
+/** Sides of the square tried, in screen widths (0.58 on a 720 px wide screen, 0.53 on a 1170 px one). */
+const sides = [0.53, 0.54, 0.55, 0.56, 0.57, 0.58];
+/**
+ * Shifts of the square's centre from the screen's middle tried, in screen widths: some reference pictures
+ * aren't quite centred (Jigglypuff's Fruity Flan and Big Malasada sit 0.01 to the left).
+ */
+const shifts = [-0.01, 0, 0.01];
 /** Heights of the square's centre above the banner's top tried, in screen widths. */
 const offsets = Array.from({ length: 18 }, (_, i) => 0.32 + i * 0.005);
 /** Reference pixels at least this opaque are compared. */
@@ -36,11 +41,13 @@ function candidateSquares(img: RgbaImage, bannerTop: number, size: number): Rgba
 	const out: RgbaImage[] = [];
 	for (const side of sides) {
 		const s = Math.round(side * W);
-		const x = Math.round(W / 2 - s / 2);
-		for (const offset of offsets) {
-			const y = Math.round(bannerTop - offset * W - s / 2);
-			if (x < 0 || y < 0 || x + s > W || y + s > img.height) continue;
-			out.push(resize(crop(img, { x, y, width: s, height: s }), size, size));
+		for (const shift of shifts) {
+			const x = Math.round(W / 2 + shift * W - s / 2);
+			for (const offset of offsets) {
+				const y = Math.round(bannerTop - offset * W - s / 2);
+				if (x < 0 || y < 0 || x + s > W || y + s > img.height) continue;
+				out.push(resize(crop(img, { x, y, width: s, height: s }), size, size));
+			}
 		}
 	}
 	return out;
@@ -79,7 +86,7 @@ export function rankDishPictures(img: RgbaImage, bannerTop: number, references: 
 	return ranked.sort((a, b) => a.distance - b.distance);
 }
 
-/** The picture is the dish's only if it is at least this close (right pictures measure 0.04–0.07)… */
+/** The picture is the dish's only if it is at least this close (right pictures measure 0.03–0.09)… */
 export const maxPictureDistance = 0.12;
 /**
  * …and every other dish is at least this much farther. Dishes within it are look-alikes (curries are

@@ -198,5 +198,157 @@
 		"extraTasty": false,
 		"takenAt": "2026-12-11T22:08:25",
 		"note": "\"74\" fading in."
+	},
+	{
+		"file": "IMG_0156.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "role_play_pumpkaboo_stew",
+		"energy": 45968,
+		"extraTasty": false
+	},
+	{
+		"file": "IMG_0558.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "bulldoze_guacamole_and_chips",
+		"energy": 344007,
+		"extraTasty": true
+	},
+	{
+		"file": "IMG_0565.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "bulldoze_guacamole_and_chips",
+		"energy": 171456,
+		"extraTasty": false
+	},
+	{
+		"file": "IMG_0583.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "bulldoze_guacamole_and_chips",
+		"energy": 348451,
+		"extraTasty": true
+	},
+	{
+		"file": "IMG_0609.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "scald_chunky_salad",
+		"energy": 175326,
+		"extraTasty": false
+	},
+	{
+		"file": "IMG_2614.png",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "overgrow_avocado_gratin",
+		"energy": 334724,
+		"extraTasty": true,
+		"takenAt": "2026-12-22T19:01:06"
+	},
+	{
+		"file": "Screenshot_2026-12-10-12-01-21-18_5d5413ef1a8d58a5f435a2af3f325d86.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "scald_chunky_salad",
+		"energy": 333096,
+		"extraTasty": true,
+		"takenAt": "2026-12-10T12:01:21"
+	},
+	{
+		"file": "Screenshot_20261208_124213_Pokmon_Sleep.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "nerolis_restorative_tea",
+		"energy": 39675,
+		"extraTasty": true,
+		"takenAt": "2026-12-08T12:42:13"
+	},
+	{
+		"file": "Screenshot_20261208_165507_Pokmon_Sleep.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "huge_power_soy_donuts",
+		"energy": 40414,
+		"extraTasty": true,
+		"takenAt": "2026-12-08T16:55:07"
+	},
+	{
+		"file": "Screenshot_20261210_150014_Pokmon_Sleep.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "big_malasada",
+		"energy": 23227,
+		"extraTasty": true,
+		"takenAt": "2026-12-10T15:00:14",
+		"note": "The reference picture sits 0.01 of the width left of centre."
+	},
+	{
+		"file": "Screenshot_20261212_163427_Pokmon_Sleep.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "jigglypuffs_fruity_flan",
+		"energy": 85169,
+		"extraTasty": true,
+		"takenAt": "2026-12-12T16:34:27",
+		"note": "The reference picture sits 0.01 of the width left of centre."
+	},
+	{
+		"file": "Screenshot_20261217-115924.png",
+		"lang": "ja",
+		"kind": "result",
+		"recipeId": "teatime_corn_scones",
+		"energy": 54701,
+		"extraTasty": true,
+		"takenAt": "2026-12-17T11:59:24"
+	},
+	{
+		"file": "Screenshot_20261220-043815.png",
+		"lang": "ja",
+		"kind": "result",
+		"recipeId": "scary_face_pancakes",
+		"energy": 85454,
+		"extraTasty": false,
+		"takenAt": "2026-12-20T04:38:15"
+	},
+	{
+		"file": "Screenshot_20261220-123839.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "grass_knot_salad_wrap",
+		"energy": 163303,
+		"extraTasty": true,
+		"takenAt": "2026-12-20T12:38:39"
+	},
+	{
+		"file": "Screenshot_20261224-142216.png",
+		"lang": "ja",
+		"kind": "result",
+		"recipeId": "clodsire_eclair",
+		"energy": 273800,
+		"extraTasty": true,
+		"takenAt": "2026-12-24T14:22:16"
+	},
+	{
+		"file": "rn_image_picker_lib_temp_74a96887-d3aa-478f-89b2-094054695c6d.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "cross_chop_salad",
+		"energy": 111676,
+		"extraTasty": true,
+		"warnings": [
+			"energy"
+		],
+		"note": "The thin \"111\" reads as 11676 or 1,676 at some heights: right, but flagged for a check."
+	},
+	{
+		"file": "rn_image_picker_lib_temp_820f78f9-10de-46bd-887c-26527eb61379.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "sweet_scent_chocolate_cake",
+		"energy": 27267,
+		"extraTasty": true
 	}
 ]
