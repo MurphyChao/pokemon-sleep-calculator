@@ -229,6 +229,18 @@ export function agreedValue(values: (number | undefined)[]): { value: number; vo
 	return { value: best[0], votes: best[1] };
 }
 
+/** Whether every reading that isn't `value` is `value` with some digits dropped (and at least one is). */
+export function onlyDroppedDigits(value: number, readings: (number | undefined)[]): boolean {
+	const full = String(value);
+	const isDropped = (short: string) => {
+		let i = 0;
+		for (const c of full) if (c === short[i]) i++;
+		return short.length < full.length && i === short.length;
+	};
+	const others = readings.filter((v): v is number => v !== undefined && v !== value).map(String);
+	return others.length > 0 && others.every(isDropped);
+}
+
 /**
  * Average of (blue − green) over the accent pixels in `rect`: positive for the Extra Tasty pink
  * (green 101, blue 119), very negative for the orange (green 137, blue 22).
@@ -258,6 +270,62 @@ function findBanner(img: RgbaImage): Band | undefined {
 
 /** Heights (px) the energy number is read at. */
 const energyTextHeights = [18, 20, 22, 26, 30];
+
+/**
+ * How many digits the energy number in `rect` has, counted as glyphs: blobs of accent pixels (8-connected)
+ * at least half as tall as the tallest, blobs over the same columns taken as one (a digit broken by a
+ * sparkle). The comma is too short to count.
+ */
+function countDigitGlyphs(img: RgbaImage, rect: Rect): number {
+	const x0 = Math.max(0, Math.round(rect.x));
+	const y0 = Math.max(0, Math.round(rect.y));
+	const w = Math.min(img.width, Math.round(rect.x + rect.width)) - x0;
+	const h = Math.min(img.height, Math.round(rect.y + rect.height)) - y0;
+	const label = new Int32Array(w * h).fill(-1);
+	for (let i = 0; i < w * h; i++) {
+		const [r, g, b] = pixel(img, x0 + (i % w), y0 + Math.floor(i / w));
+		if (isAccent(r, g, b)) label[i] = 0;
+	}
+	const blobs: { left: number; right: number; top: number; bottom: number }[] = [];
+	const stack: number[] = [];
+	for (let start = 0; start < w * h; start++) {
+		if (label[start] !== 0) continue;
+		const blob = { left: w, right: -1, top: h, bottom: -1 };
+		label[start] = blobs.length + 1;
+		stack.push(start);
+		while (stack.length) {
+			const i = stack.pop() as number;
+			const x = i % w;
+			const y = (i - x) / w;
+			blob.left = Math.min(blob.left, x);
+			blob.right = Math.max(blob.right, x);
+			blob.top = Math.min(blob.top, y);
+			blob.bottom = Math.max(blob.bottom, y);
+			for (let dy = -1; dy <= 1; dy++) {
+				for (let dx = -1; dx <= 1; dx++) {
+					const nx = x + dx;
+					const ny = y + dy;
+					if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+					const j = ny * w + nx;
+					if (label[j] !== 0) continue;
+					label[j] = blobs.length + 1;
+					stack.push(j);
+				}
+			}
+		}
+		blobs.push(blob);
+	}
+	const tallest = Math.max(0, ...blobs.map((b) => b.bottom - b.top + 1));
+	const tall = blobs.filter((b) => b.bottom - b.top + 1 >= tallest * 0.5).sort((a, b) => a.left - b.left);
+	const merged: { left: number; right: number }[] = [];
+	for (const b of tall) {
+		const last = merged[merged.length - 1];
+		const overlap = last ? Math.min(last.right, b.right) - Math.max(last.left, b.left) : -1;
+		if (last && overlap > 0.5 * Math.min(last.right - last.left, b.right - b.left)) last.right = Math.max(last.right, b.right);
+		else merged.push({ left: b.left, right: b.right });
+	}
+	return merged.length;
+}
 
 /**
  * The dish: by its picture when one dish's picture is clearly closest; when a few look alike (the curries),
@@ -327,11 +395,16 @@ async function readResult(
 		const digits = await digitReader();
 		for (const height of energyTextHeights) texts.push(await digits.read(maskText(img, rect, isAccent, height), { chars: "0123456789," }));
 		raw.energy = texts.join(" | ");
+		const glyphs = countDigitGlyphs(img, rect);
+		raw.glyphs = String(glyphs);
 		const [min, max] = recipeId ? energyRange(recipeId, tag) : [0, Number.POSITIVE_INFINITY];
-		const agreed = agreedValue(texts.map(parseEnergy).map((v) => (v !== undefined && v >= min && v <= max ? v : undefined)));
+		const readings = texts.map(parseEnergy);
+		const agreed = agreedValue(readings.map((v) => (v !== undefined && v >= min && v <= max ? v : undefined)));
 		energy = agreed?.value;
-		// Kept as a guess to check unless at least two readings agree.
-		if (agreed && agreed.votes < 2) warnings.push("energy");
+		// Kept as a guess to check unless at least two readings agree, or the one reading has as many digits as
+		// the number has glyphs and every other reading is it with digits dropped (111,676 read as 11676 and 1676).
+		if (agreed && agreed.votes < 2 && !(String(agreed.value).length === glyphs && onlyDroppedDigits(agreed.value, readings)))
+			warnings.push("energy");
 		pink = pinkness(img, rect) > 0;
 	}
 	if (energy === undefined) warnings.push("energy");

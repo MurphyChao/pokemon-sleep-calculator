@@ -144,10 +144,7 @@
 		"energy": 70211,
 		"extraTasty": false,
 		"takenAt": "2026-12-05T11:35:06",
-		"note": "Sent through a chat app: \"11\" merges into one \"1\" at small sizes.",
-		"warnings": [
-			"energy"
-		]
+		"note": "Sent through a chat app: \"11\" merges into one \"1\" at small sizes; one reading has all 5 digits, the rest drop a \"1\"."
 	},
 	{
 		"file": "album-2026-12-07T12-05-54.png",
@@ -338,10 +335,7 @@
 		"recipeId": "cross_chop_salad",
 		"energy": 111676,
 		"extraTasty": true,
-		"warnings": [
-			"energy"
-		],
-		"note": "The thin \"111\" reads as 11676 or 1,676 at some heights: right, but flagged for a check."
+		"note": "The thin \"111\" reads as 11676 or 1,676 at some heights; the one reading with all 6 digits is kept."
 	},
 	{
 		"file": "rn_image_picker_lib_temp_820f78f9-10de-46bd-887c-26527eb61379.jpg",

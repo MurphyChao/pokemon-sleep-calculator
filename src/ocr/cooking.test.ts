@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreedValue, energyRange, labelDigitCount, matchRecipe, parseEnergy } from "./cooking";
+import { agreedValue, energyRange, labelDigitCount, matchRecipe, onlyDroppedDigits, parseEnergy } from "./cooking";
 
 describe("matchRecipe", () => {
 	it("matches recipe names in any language, OCR spacing and look-alikes included", () => {
@@ -55,5 +55,18 @@ describe("agreedValue", () => {
 		expect(agreedValue([140142, 14142, 140142])).toEqual({ value: 140142, votes: 2 });
 		expect(agreedValue([14142, 140142, undefined])).toEqual({ value: 140142, votes: 1 });
 		expect(agreedValue([undefined])).toBeUndefined();
+	});
+});
+
+describe("onlyDroppedDigits", () => {
+	it("holds when every other reading is the value with digits dropped", () => {
+		expect(onlyDroppedDigits(111676, [11676, 111676, 1676, 11676, 1676])).toBe(true);
+		expect(onlyDroppedDigits(70211, [7021, 7021, 7021, 70211, 7021])).toBe(true);
+	});
+	it("fails on a reading with a different digit, an extra digit, or no other reading", () => {
+		expect(onlyDroppedDigits(70211, [70211, 79021])).toBe(false);
+		expect(onlyDroppedDigits(70211, [70211, 7091])).toBe(false);
+		expect(onlyDroppedDigits(70211, [70211, 702111])).toBe(false);
+		expect(onlyDroppedDigits(70211, [70211, undefined])).toBe(false);
 	});
 });
