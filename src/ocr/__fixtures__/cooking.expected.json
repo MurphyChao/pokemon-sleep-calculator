@@ -344,5 +344,14 @@
 		"recipeId": "sweet_scent_chocolate_cake",
 		"energy": 27267,
 		"extraTasty": true
+	},
+	{
+		"file": "IMG_5901.jpg",
+		"lang": "zh-TW",
+		"kind": "result",
+		"recipeId": "petal_blizzard_layered_salad",
+		"energy": 81257,
+		"extraTasty": false,
+		"note": "The long name fills the banner: its text rows break the banner's yellow for 0.036 of the width."
 	}
 ]

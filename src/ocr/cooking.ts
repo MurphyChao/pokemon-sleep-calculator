@@ -261,11 +261,12 @@ function pinkness(img: RgbaImage, rect: Rect): number {
 
 /**
  * The dish name banner: the first band of rows that is mostly its yellow across the middle of the screen
- * (rows through the dish name's text are less yellow, hence the gap).
+ * (rows through the dish name's text are less yellow, hence the gap: as tall as the text, about 0.036 of the
+ * width, when a long name such as 落英繽紛含羞草蛋沙拉 fills the middle).
  */
 function findBanner(img: RgbaImage): Band | undefined {
 	const W = img.width;
-	return rowBands(img, W * 0.25, W * 0.75, isBanner, 0.6, Math.round(W * 0.03)).find((b) => b.bottom - b.top > W * 0.04);
+	return rowBands(img, W * 0.25, W * 0.75, isBanner, 0.6, Math.round(W * 0.05)).find((b) => b.bottom - b.top > W * 0.04);
 }
 
 /** Heights (px) the energy number is read at. */
