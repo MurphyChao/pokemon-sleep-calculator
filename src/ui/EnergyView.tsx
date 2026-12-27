@@ -26,6 +26,7 @@ import { type IngredientName, type PokemonType, PokemonTypes } from "../vendor/p
 import { islandLabel, type Key, Rich, t, tRich, typeLabel } from "./i18n";
 import { buildEntryLabelParts, buildEntryLabels, type EntryLabelParts, entryTooltip, formatAmount, formatPercent } from "./names";
 import { cacheEnergy, cacheEnergySwap, cachedEnergy, requestEnergy } from "./energyCache";
+import { useStoredState } from "./storage";
 import { computePool } from "./computePool";
 import { PokemonIconCell } from "./PokemonIcon";
 import { EntryLabel, InlineEntry } from "./EntryLabel";
@@ -503,6 +504,18 @@ function WeekRank(props: { strength: StrengthOptions; perDay: number }) {
 export function EnergySettingsCard(props: { settings: EnergySettings; setSettings: (s: EnergySettings) => void }) {
 	const { settings, setSettings } = props;
 	const key = favoritesKey(settings);
+	/**
+	 * The island bonus last entered for each island (by the dropdown's choice), filled back in on switching to it.
+	 * Kept apart from the settings, which the ratings' cache key holds whole.
+	 */
+	const [bonuses, setBonuses] = useStoredState<Record<string, number>>("pscalc.islandBonuses", {});
+	/** Switches island: keeps the bonus for the island left, and brings back the new island's (if any was kept). */
+	const switchIsland = (next: EnergySettings) => {
+		const nextKey = favoritesKey(next);
+		if (nextKey === key) return setSettings(next);
+		setBonuses({ ...bonuses, [key]: settings.fieldBonus });
+		setSettings({ ...next, fieldBonus: bonuses[nextKey] ?? settings.fieldBonus });
+	};
 	const setRecipeLevel = (n: number) =>
 		setSettings({ ...settings, recipeLevel: Math.min(maxRecipeLevel, Math.max(1, Math.round(n) || 1)) });
 	const custom: PokemonType[] = Array.isArray(settings.favorites) ? settings.favorites : ["normal", "fire", "water"];
@@ -522,10 +535,10 @@ export function EnergySettingsCard(props: { settings: EnergySettings; setSetting
 							const { expert, ...rest } = settings;
 							const effect = expert?.effect ?? "berry";
 							if (v === "expert7") {
-								setSettings({ ...rest, favorites: custom, expert: { field: 7, effect } });
+								switchIsland({ ...rest, favorites: custom, expert: { field: 7, effect } });
 							} else if (v === "expert8") {
 								const main = cyanBerries.includes(custom[0]) ? custom[0] : cyanBerries[0];
-								setSettings({ ...rest, favorites: withMain(main), expert: { field: 8, effect } });
+								switchIsland({ ...rest, favorites: withMain(main), expert: { field: 8, effect } });
 							} else {
 								const favorites: StrengthOptions["favorites"] =
 									v === "none" || v === "all"
@@ -533,7 +546,7 @@ export function EnergySettingsCard(props: { settings: EnergySettings; setSetting
 										: v === "custom"
 											? custom
 											: islands[Number(v.replace("island", ""))].types;
-								setSettings({ ...rest, favorites });
+								switchIsland({ ...rest, favorites });
 							}
 						}}
 					>
@@ -560,7 +573,11 @@ export function EnergySettingsCard(props: { settings: EnergySettings; setSetting
 						type="number"
 						min={0}
 						value={settings.fieldBonus}
-						onChange={(ev) => setSettings({ ...settings, fieldBonus: Math.max(0, Number(ev.target.value) || 0) })}
+						onChange={(ev) => {
+							const fieldBonus = Math.max(0, Number(ev.target.value) || 0);
+							setSettings({ ...settings, fieldBonus });
+							setBonuses({ ...bonuses, [key]: fieldBonus });
+						}}
 					/>
 				</label>
 				<div className="field">

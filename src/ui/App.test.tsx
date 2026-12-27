@@ -474,6 +474,35 @@ test("Energy solver: Expert Mode islands in the island setting, with the main be
 	expect(screen.queryByLabelText("Expert effect")).toBeNull();
 });
 
+test("Energy solver: each island keeps its own island bonus", () => {
+	localStorage.setItem("pscalc.box.v1", JSON.stringify([entry("spirit", "Spiritomb", "AAA")]));
+	localStorage.setItem("pscalc.energySettings", JSON.stringify({ favorites: "none", fieldBonus: 0, recipeLevel: 30 }));
+	const { unmount } = render(<App />);
+	fireEvent.click(screen.getByText("Energy solver"));
+	const island = () => screen.getByLabelText(/Favorite berries/) as HTMLSelectElement;
+	const bonus = () => screen.getByLabelText(/Island bonus/) as HTMLInputElement;
+
+	fireEvent.change(island(), { target: { value: "island1" } });
+	fireEvent.change(bonus(), { target: { value: "45" } });
+	// An island not visited yet starts from the bonus shown.
+	fireEvent.change(island(), { target: { value: "expert8" } });
+	expect(bonus().value).toBe("45");
+	fireEvent.change(bonus(), { target: { value: "80" } });
+	fireEvent.change(island(), { target: { value: "island1" } });
+	expect(bonus().value).toBe("45");
+	fireEvent.change(island(), { target: { value: "expert8" } });
+	expect(bonus().value).toBe("80");
+
+	// Kept across visits.
+	unmount();
+	render(<App />);
+	fireEvent.click(screen.getByText("Energy solver"));
+	expect(bonus().value).toBe("80");
+	fireEvent.change(island(), { target: { value: "island1" } });
+	expect(bonus().value).toBe("45");
+	expect(JSON.parse(localStorage.getItem("pscalc.energySettings") ?? "{}").fieldBonus).toBe(45);
+});
+
 test("Energy solver: recipe level buttons and arrows", () => {
 	localStorage.setItem("pscalc.box.v1", JSON.stringify([entry("spirit", "Spiritomb", "AAA")]));
 	render(<App />);
