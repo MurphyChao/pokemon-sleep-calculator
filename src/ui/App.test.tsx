@@ -377,6 +377,8 @@ test("pot size check shows Mon–Sat and doubled Sunday pot", () => {
 	expect(text).toContain("Mon–Sat 69");
 	expect(text).toContain("Sunday 138");
 	expect(text).toContain("fits on Sunday");
+	const pot = screen.getByLabelText("Your pot size") as HTMLInputElement;
+	expect([pot.min, pot.step]).toEqual(["15", "3"]); // the arrows step between real pot sizes
 });
 
 test("Energy solver: uses at most 5 slots for the shared dish and re-optimises on Exclude", () => {

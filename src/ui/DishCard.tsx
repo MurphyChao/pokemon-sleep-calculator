@@ -114,7 +114,9 @@ export default function DishCard(props: { dish: DishState; campTicket: boolean; 
 					<input
 						aria-label={t("yourPotSize")}
 						type="number"
-						min={0}
+						// The pot starts at 15 and each expansion adds 3, so the arrows step between real sizes (72 → 75).
+						min={15}
+						step={3}
 						value={potSize || ""}
 						placeholder={t("optional")}
 						onChange={(e) => setPotSize(Math.max(0, Number(e.target.value) || 0))}
