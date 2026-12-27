@@ -348,8 +348,9 @@ tr.total td {
  */
 .week-rank {
 	position: relative;
+	top: -0.2rem; /* the ball level with the strength's digits (middle alone sits it lower) */
 	display: inline-block;
-	margin-right: 0.6em;
+	margin-right: 0.9em;
 	vertical-align: middle;
 	line-height: 0;
 }
