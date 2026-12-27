@@ -12,11 +12,14 @@ export interface SnorlaxRank {
 }
 
 /**
- * The research field the island setting names: an island with fixed favorites (1–6) by its berries, Greengrass Isle (0)
- * when the three are chosen. Undefined with no favorites or all berries, which name no field.
+ * The research field the island setting names: an Expert Mode island (7, 8) as set, an island with fixed favorites
+ * (1–6) by its berries, Greengrass Isle (0) when the three are chosen. Undefined with no favorites or all berries,
+ * which name no field.
  */
-export function fieldOfFavorites(favorites: StrengthOptions["favorites"]): number | undefined {
+export function fieldOf(strength: Pick<StrengthOptions, "favorites" | "expert">): number | undefined {
+	const favorites = strength.favorites;
 	if (!Array.isArray(favorites)) return undefined;
+	if (strength.expert) return strength.expert.field;
 	for (let index = 1; index <= 6; index++) {
 		const types = getFavoriteBerries(index);
 		if (types.length === favorites.length && types.every((t) => favorites.includes(t))) return index;

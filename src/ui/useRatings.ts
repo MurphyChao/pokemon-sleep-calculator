@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { type BoxEntry, picksIngredients } from "../core/box";
 import { judgedStrength, type Rating, ratingHelpersOf, ratingLevelOf, rateEntry } from "../core/rating";
 import { eventKey } from "../core/event";
-import type { StrengthOptions, YieldOptions } from "../core/yield";
+import { favoritesKeyOf, type StrengthOptions, type YieldOptions } from "../core/yield";
 import { computePool, type Job } from "./computePool";
 import { entryResultKey, storedResults } from "./storedResults";
 
@@ -25,7 +25,7 @@ export function useRatings(box: BoxEntry[], options: YieldOptions, strength: Str
 		options.energy,
 		options.sleepScore,
 		// Rarity counts every berry as a favorite unless turned off (judgedStrength): then the favorites set.
-		judgedStrength(strength, options).favorites,
+		favoritesKeyOf(judgedStrength(strength, options)),
 		strength.fieldBonus,
 		eventKey(options),
 		ratingLevelOf(options),

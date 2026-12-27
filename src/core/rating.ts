@@ -227,7 +227,9 @@ export interface Rating {
  */
 export function judgedStrength(strength: StrengthOptions, options: Pick<YieldOptions, "judgeFavorite">): StrengthOptions {
 	if (!judgesAsFavorite(options) || strength.favorites === "all") return strength;
-	return { ...strength, favorites: "all" };
+	// Every berry a favorite names no island, so no Expert Mode either.
+	const { expert: _, ...rest } = strength;
+	return { ...rest, favorites: "all" };
 }
 
 /** Whether Rarity and Rank count every berry as a favorite with these options (on unless turned off). */

@@ -57,6 +57,7 @@ import {
 import {
 	defaultStrengthOptions,
 	defaultYieldOptions,
+	favoritesKeyOf,
 	type StrengthOptions,
 	type YieldDetail,
 	type YieldOptions,
@@ -80,7 +81,7 @@ export function rankSettingsKey(options: YieldOptions, strength: StrengthOptions
 		options.campTicket,
 		options.energy,
 		options.sleepScore,
-		judgedStrength(strength, options).favorites,
+		favoritesKeyOf(judgedStrength(strength, options)),
 		strength.fieldBonus,
 		eventKey(options),
 		ratingLevelOf(options),

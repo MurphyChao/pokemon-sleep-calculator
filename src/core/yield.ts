@@ -7,6 +7,7 @@ import { AlwaysTap } from "../vendor/pokesleep-tool/util/Energy";
 import {
 	allFavoriteFieldIndex,
 	createStrengthParameter,
+	type ExpertEffects,
 	noFavoriteFieldIndex,
 } from "../vendor/pokesleep-tool/util/StrengthParameter";
 import type { PokemonType } from "../vendor/pokesleep-tool/data/pokemons";
@@ -100,10 +101,31 @@ export function healFor(team: HealSource[], own?: HealSource): Heal | undefined 
 
 /** Settings that change strength (energy) but not ingredient yields. */
 export interface StrengthOptions {
-	/** Favorite berries (worth ×2): none, all, or three berry types. */
+	/**
+	 * Favorite berries (worth ×2): none, all, or three berry types (in Expert Mode the main berry first, then the
+	 * two sub berries).
+	 */
 	favorites: "none" | "all" | PokemonType[];
 	/** Island bonus in percent; multiplies berries, dishes and strength skills. */
 	fieldBonus: number;
+	/**
+	 * An Expert Mode island (with three favorites): Greengrass Isle (Expert, field 7) or Cyan Beach (Expert, field 8),
+	 * and the week's expert effect for the favorite berries' Pokémon: berries ×2.4 instead of ×2 ("berry"), an extra
+	 * ingredient per help ("ing") or skill triggers ×1.25 ("skill"). The main berry's Pokémon help faster and have
+	 * a skill level more; the other berries' help slower (pokesleep-tool's model).
+	 */
+	expert?: { field: ExpertField; effect: ExpertEffects };
+}
+
+/** pokesleep-tool's field indices of the Expert Mode islands. */
+export type ExpertField = 7 | 8;
+
+/**
+ * The strength settings that pick the favorites, for cache keys: the favorites, with the Expert Mode island when one
+ * is set (so keys made before Expert Mode existed, the shipped rank tables' among them, stay the same).
+ */
+export function favoritesKeyOf(strength: StrengthOptions): unknown {
+	return strength.expert && Array.isArray(strength.favorites) ? [strength.favorites, strength.expert] : strength.favorites;
 }
 
 export const defaultStrengthOptions: StrengthOptions = { favorites: "none", fieldBonus: 0 };
@@ -281,9 +303,11 @@ export function dailyIngredientYieldDetail(
 		addHelpingBonusEffect: false,
 		helpBonusCount: Math.min(maxHelpers, Math.max(0, Math.round(helpers))) as 0 | 1 | 2 | 3 | 4,
 		fieldBonus: strength.fieldBonus,
-		// Field 0 (Greengrass Isle) lets the favorite berries be chosen freely.
-		fieldIndex: favorites === "none" ? noFavoriteFieldIndex : favorites === "all" ? allFavoriteFieldIndex : 0,
+		// Field 0 (Greengrass Isle) lets the favorite berries be chosen freely; an Expert Mode island has its own rules.
+		fieldIndex:
+			favorites === "none" ? noFavoriteFieldIndex : favorites === "all" ? allFavoriteFieldIndex : (strength.expert?.field ?? 0),
 		...(Array.isArray(favorites) && { favoriteType: favorites }),
+		...(Array.isArray(favorites) && strength.expert && { expertEffect: strength.expert.effect }),
 		...(!options.inventoryLimit && { tapFrequencyAwake: AlwaysTap, tapFrequencyAsleep: AlwaysTap }),
 		// The event bonus that applies (none, this week's, or the user's own), applied by the model.
 		...eventParameter(options),

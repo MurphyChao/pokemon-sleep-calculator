@@ -12,17 +12,18 @@ import {
 	swapResult,
 	teamSlots,
 } from "../core/energyTab";
-import { daysPerWeek, fieldOfFavorites, snorlaxRank } from "../core/snorlaxRank";
+import { daysPerWeek, fieldOf, snorlaxRank } from "../core/snorlaxRank";
 import basicBallUrl from "../data/rank-balls/basic.png";
 import greatBallUrl from "../data/rank-balls/great.png";
 import masterBallUrl from "../data/rank-balls/master.png";
 import ultraBallUrl from "../data/rank-balls/ultra.png";
 import { sundayBaseChance, weekdayBaseChance } from "../core/tasty";
 import { dailyDemand, mealsPerDay, type Recipe } from "../core/recipes";
-import type { Heal, StrengthOptions, YieldDetail } from "../core/yield";
+import type { ExpertField, Heal, StrengthOptions, YieldDetail } from "../core/yield";
+import type { ExpertEffects } from "../vendor/pokesleep-tool/util/StrengthParameter";
 import { getFavoriteBerries } from "../vendor/pokesleep-tool/data/fields";
 import { type IngredientName, type PokemonType, PokemonTypes } from "../vendor/pokesleep-tool/data/pokemons";
-import { islandLabel, Rich, t, tRich, typeLabel } from "./i18n";
+import { islandLabel, type Key, Rich, t, tRich, typeLabel } from "./i18n";
 import { buildEntryLabelParts, buildEntryLabels, type EntryLabelParts, entryTooltip, formatAmount, formatPercent } from "./names";
 import { cacheEnergy, cacheEnergySwap, cachedEnergy, requestEnergy } from "./energyCache";
 import { computePool } from "./computePool";
@@ -47,8 +48,19 @@ const keyRecipeLevels = [30, 40, 50, 60, 70];
 const islands = [1, 2, 3, 4, 5, 6].map((index) => ({ index, types: getFavoriteBerries(index) }));
 export const formatStrength = (n: number) => Math.round(n).toLocaleString("en-US");
 
-function favoritesKey(f: StrengthOptions["favorites"]): string {
+/** Expert Mode islands (pokesleep-tool field indices 7 and 8). */
+const expertFields: ExpertField[] = [7, 8];
+const expertEffects: { effect: ExpertEffects; label: Key }[] = [
+	{ effect: "berry", label: "expertBerry" },
+	{ effect: "ing", label: "expertIng" },
+	{ effect: "skill", label: "expertSkill" },
+];
+
+/** The island dropdown's choice for the settings. */
+function favoritesKey(s: Pick<StrengthOptions, "favorites" | "expert">): string {
+	const f = s.favorites;
 	if (!Array.isArray(f)) return f;
+	if (s.expert) return `expert${s.expert.field}`;
 	const island = islands.findIndex((x) => x.types.length === 3 && x.types.every((t) => f.includes(t)));
 	return island >= 0 ? `island${island}` : "custom";
 }
@@ -202,7 +214,7 @@ export default function EnergyView(props: {
 						)}
 						<p>
 							<strong className="big">{t("strengthPerDay", { n: formatStrength(e.total) })}</strong>
-							<WeekRank favorites={settings.favorites} perDay={e.total} />
+							<WeekRank strength={settings} perDay={e.total} />
 							<span className="muted">
 								{" "}
 								· {t("slotsOf", { used: best.slots.toFixed(2), total: teamSlots })} ·{" "}
@@ -466,8 +478,8 @@ const rankBalls = { basic: basicBallUrl, great: greatBallUrl, ultra: ultraBallUr
  * favorites or all berries): the rank tier's ball and its number, as in the game, the rank spelled out for screen
  * readers (the ball's alt text) and in the tooltip.
  */
-function WeekRank(props: { favorites: StrengthOptions["favorites"]; perDay: number }) {
-	const field = fieldOfFavorites(props.favorites);
+function WeekRank(props: { strength: StrengthOptions; perDay: number }) {
+	const field = fieldOf(props.strength);
 	if (field === undefined || !(props.perDay > 0)) return null;
 	const week = props.perDay * daysPerWeek;
 	const rank = snorlaxRank(field, week);
@@ -495,10 +507,13 @@ function WeekRank(props: { favorites: StrengthOptions["favorites"]; perDay: numb
 
 export function EnergySettingsCard(props: { settings: EnergySettings; setSettings: (s: EnergySettings) => void }) {
 	const { settings, setSettings } = props;
-	const key = favoritesKey(settings.favorites);
+	const key = favoritesKey(settings);
 	const setRecipeLevel = (n: number) =>
 		setSettings({ ...settings, recipeLevel: Math.min(maxRecipeLevel, Math.max(1, Math.round(n) || 1)) });
 	const custom: PokemonType[] = Array.isArray(settings.favorites) ? settings.favorites : ["normal", "fire", "water"];
+	/** Cyan Beach (Expert)'s berries, the chosen main berry first. */
+	const cyanBerries = getFavoriteBerries(8);
+	const withMain = (main: PokemonType) => [main, ...cyanBerries.filter((x) => x !== main)];
 	return (
 		<section className="card island-card">
 			<h2>{t("island")}</h2>
@@ -509,13 +524,22 @@ export function EnergySettingsCard(props: { settings: EnergySettings; setSetting
 						value={key}
 						onChange={(ev) => {
 							const v = ev.target.value;
-							const favorites: StrengthOptions["favorites"] =
-								v === "none" || v === "all"
-									? v
-									: v === "custom"
-										? custom
-										: islands[Number(v.replace("island", ""))].types;
-							setSettings({ ...settings, favorites });
+							const { expert, ...rest } = settings;
+							const effect = expert?.effect ?? "berry";
+							if (v === "expert7") {
+								setSettings({ ...rest, favorites: custom, expert: { field: 7, effect } });
+							} else if (v === "expert8") {
+								const main = cyanBerries.includes(custom[0]) ? custom[0] : cyanBerries[0];
+								setSettings({ ...rest, favorites: withMain(main), expert: { field: 8, effect } });
+							} else {
+								const favorites: StrengthOptions["favorites"] =
+									v === "none" || v === "all"
+										? v
+										: v === "custom"
+											? custom
+											: islands[Number(v.replace("island", ""))].types;
+								setSettings({ ...rest, favorites });
+							}
 						}}
 					>
 						<option value="none">{t("none")}</option>
@@ -523,6 +547,12 @@ export function EnergySettingsCard(props: { settings: EnergySettings; setSetting
 						{islands.map((x, i) => (
 							<option key={x.index} value={`island${i}`}>
 								{islandLabel(x.index)} ({x.types.map(typeLabel).join(", ")})
+							</option>
+						))}
+						{expertFields.map((field) => (
+							<option key={field} value={`expert${field}`}>
+								{islandLabel(field)}
+								{field === 8 && ` (${cyanBerries.map(typeLabel).join(", ")})`}
 							</option>
 						))}
 						<option value="all">{t("allBerries")}</option>
@@ -583,11 +613,16 @@ export function EnergySettingsCard(props: { settings: EnergySettings; setSetting
 					</div>
 				</div>
 			</div>
-			{key === "custom" && (
+			{(key === "custom" || key === "expert7") && (
 				<div className="form-grid">
 					{[0, 1, 2].map((slot) => (
 						<label key={slot}>
-							{t("berryN", { n: slot + 1 })}
+							{/* In Expert Mode the first is the week's main berry, the others its sub berries. */}
+							{key === "expert7"
+								? slot === 0
+									? t("mainBerry")
+									: t("subBerryN", { n: slot })
+								: t("berryN", { n: slot + 1 })}
 							<select
 								value={custom[slot]}
 								onChange={(ev) => {
@@ -604,6 +639,41 @@ export function EnergySettingsCard(props: { settings: EnergySettings; setSetting
 							</select>
 						</label>
 					))}
+				</div>
+			)}
+			{settings.expert && (
+				<div className="form-grid">
+					{key === "expert8" && (
+						<label>
+							{t("mainBerry")}
+							<select
+								value={custom[0]}
+								onChange={(ev) => setSettings({ ...settings, favorites: withMain(ev.target.value as PokemonType) })}
+							>
+								{cyanBerries.map((type) => (
+									<option key={type} value={type}>
+										{typeLabel(type)}
+									</option>
+								))}
+							</select>
+						</label>
+					)}
+					<label>
+						{t("expertEffect")}
+						<select
+							value={settings.expert.effect}
+							onChange={(ev) =>
+								settings.expert &&
+								setSettings({ ...settings, expert: { ...settings.expert, effect: ev.target.value as ExpertEffects } })
+							}
+						>
+							{expertEffects.map((x) => (
+								<option key={x.effect} value={x.effect}>
+									{t(x.label)}
+								</option>
+							))}
+						</select>
+					</label>
 				</div>
 			)}
 		</section>

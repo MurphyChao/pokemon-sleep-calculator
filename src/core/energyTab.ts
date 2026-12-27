@@ -22,6 +22,7 @@ import type { Recipe } from "./recipes";
 import {
 	dailyIngredientYieldDetail,
 	emptyYieldDetail,
+	favoritesKeyOf,
 	type Heal,
 	soloYieldDetail,
 	type StrengthOptions,
@@ -321,7 +322,7 @@ export function energyTabKey(input: EnergyTabInput): string {
 		options.energy,
 		options.sleepScore,
 		eventKey(options),
-		strength.favorites,
+		favoritesKeyOf(strength),
 		strength.fieldBonus,
 		recipe.id,
 		input.recipeLevel,

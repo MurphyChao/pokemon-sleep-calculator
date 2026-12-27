@@ -6,6 +6,7 @@ import { useEnergyWarmup } from "./useEnergyWarmup";
 import { EventBonusSetting } from "./EventBonus";
 import {
 	defaultYieldOptions,
+	favoritesKeyOf,
 	type IngredientYield,
 	type YieldOptions,
 } from "../core/yield";
@@ -119,7 +120,7 @@ export default function App() {
 			options.energy,
 			options.sleepScore,
 			eventKey(options),
-			JSON.stringify(energy.favorites),
+			JSON.stringify(favoritesKeyOf(energy)),
 			energy.fieldBonus,
 		],
 	);
@@ -130,7 +131,7 @@ export default function App() {
 	 * worked out while the Box is shown, and only when it differs.
 	 */
 	const boxStrength = judgedStrength(energy, options);
-	const boxDetailsDiffer = tab === "box" && JSON.stringify(boxStrength.favorites) !== JSON.stringify(energy.favorites);
+	const boxDetailsDiffer = tab === "box" && JSON.stringify(favoritesKeyOf(boxStrength)) !== JSON.stringify(favoritesKeyOf(energy));
 	const boxDetails = useMemo(
 		() => (boxDetailsDiffer ? soloDetails(mathBox, options, boxStrength) : details),
 		[boxDetailsDiffer, details, mathBox, options.inventoryLimit, options.campTicket, options.energy, options.sleepScore, eventKey(options), energy.fieldBonus],
@@ -157,7 +158,7 @@ export default function App() {
 		mathBox,
 		rankSettingsKey(options, energy),
 		// Not in the rank's key (Rank counts every berry as a favorite), but the solver uses the user's.
-		JSON.stringify(energy.favorites),
+		JSON.stringify(favoritesKeyOf(energy)),
 		dish.recipe.id,
 		energy.recipeLevel,
 		dishMultiplier,

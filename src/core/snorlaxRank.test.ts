@@ -1,12 +1,15 @@
 import { expect, test } from "vitest";
-import { fieldOfFavorites, snorlaxRank } from "./snorlaxRank";
+import { fieldOf, snorlaxRank } from "./snorlaxRank";
 
 test("the island setting names a field: fixed favorites by their berries, chosen ones Greengrass, none or all no field", () => {
-	expect(fieldOfFavorites(["poison", "bug", "dragon"])).toBe(6);
-	expect(fieldOfFavorites(["fairy", "water", "flying"])).toBe(1);
-	expect(fieldOfFavorites(["fire", "water", "grass"])).toBe(0);
-	expect(fieldOfFavorites("none")).toBeUndefined();
-	expect(fieldOfFavorites("all")).toBeUndefined();
+	expect(fieldOf({ favorites: ["poison", "bug", "dragon"] })).toBe(6);
+	expect(fieldOf({ favorites: ["fairy", "water", "flying"] })).toBe(1);
+	expect(fieldOf({ favorites: ["fire", "water", "grass"] })).toBe(0);
+	expect(fieldOf({ favorites: "none" })).toBeUndefined();
+	expect(fieldOf({ favorites: "all" })).toBeUndefined();
+	// Expert Mode islands as set, whatever the berries.
+	expect(fieldOf({ favorites: ["water", "fairy", "flying"], expert: { field: 8, effect: "berry" } })).toBe(8);
+	expect(fieldOf({ favorites: ["fire", "water", "grass"], expert: { field: 7, effect: "skill" } })).toBe(7);
 });
 
 test("Snorlax's rank: Basic 1–5, Great, Ultra, then Master 1–20, by the field's rank table", () => {

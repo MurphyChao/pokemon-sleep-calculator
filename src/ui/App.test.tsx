@@ -443,6 +443,36 @@ test("Energy solver: Snorlax's rank by Sunday on the island setting's field", ()
 	expect(rank.getAttribute("title")).toMatch(/^Snorlax's rank on Amber Canyon with this team all week: [\d,]+ strength/);
 });
 
+test("Energy solver: Expert Mode islands in the island setting, with the main berry and the expert effect", () => {
+	localStorage.setItem("pscalc.box.v1", JSON.stringify([entry("drag", "Dragonite", "ABB"), entry("spirit", "Spiritomb", "AAA")]));
+	render(<App />);
+	fireEvent.click(screen.getByText("Energy solver"));
+	const island = screen.getByLabelText(/Favorite berries/) as HTMLSelectElement;
+	const saved = () => JSON.parse(localStorage.getItem("pscalc.energySettings") ?? "{}");
+
+	fireEvent.change(island, { target: { value: "expert8" } });
+	expect(island.selectedOptions[0].textContent).toBe("Cyan Beach (Expert) (Water, Fairy, Flying)");
+	expect(saved()).toMatchObject({ favorites: ["water", "fairy", "flying"], expert: { field: 8, effect: "berry" } });
+	// The main berry is one of Cyan Beach's three, and goes first.
+	const main = screen.getByLabelText("Main berry") as HTMLSelectElement;
+	expect([...main.options].map((o) => o.value)).toEqual(["water", "fairy", "flying"]);
+	fireEvent.change(main, { target: { value: "flying" } });
+	expect(saved().favorites).toEqual(["flying", "water", "fairy"]);
+	fireEvent.change(screen.getByLabelText("Expert effect"), { target: { value: "skill" } });
+	expect(saved().expert).toEqual({ field: 8, effect: "skill" });
+	expect(section("Best team").querySelector(".week-rank")?.getAttribute("title")).toMatch(/^Snorlax's rank on Cyan Beach \(Expert\)/);
+
+	// Greengrass Isle (Expert): three berries of any type, the first the main berry; the effect is kept.
+	fireEvent.change(island, { target: { value: "expert7" } });
+	expect(saved().expert).toEqual({ field: 7, effect: "skill" });
+	expect(screen.getByLabelText("Sub berry 2")).toBeTruthy();
+
+	// Another island leaves Expert Mode.
+	fireEvent.change(island, { target: { value: "island0" } });
+	expect(saved().expert).toBeUndefined();
+	expect(screen.queryByLabelText("Expert effect")).toBeNull();
+});
+
 test("Energy solver: recipe level buttons and arrows", () => {
 	localStorage.setItem("pscalc.box.v1", JSON.stringify([entry("spirit", "Spiritomb", "AAA")]));
 	render(<App />);

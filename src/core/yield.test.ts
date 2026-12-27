@@ -1,5 +1,16 @@
 import type { BoxEntry } from "./box";
-import { dailyIngredientYield, dailyIngredientYieldDetail, healFor, soloYieldDetail, withHelpers } from "./yield";
+import type { PokemonType } from "../vendor/pokesleep-tool/data/pokemons";
+import type { ExpertEffects } from "../vendor/pokesleep-tool/util/StrengthParameter";
+import {
+	dailyIngredientYield,
+	dailyIngredientYieldDetail,
+	defaultYieldOptions,
+	favoritesKeyOf,
+	healFor,
+	soloYieldDetail,
+	type StrengthOptions,
+	withHelpers,
+} from "./yield";
 
 const entry = (pokemonName: string, level: number, ingredient: BoxEntry["ingredient"]): BoxEntry => ({
 	id: pokemonName,
@@ -219,6 +230,39 @@ describe("Pokémon added in December 2026", () => {
 		expect(frosmoth.heal?.team).toBeGreaterThan(0);
 		expect(frosmoth.total.coffee).toBeGreaterThan(0);
 		expect(frosmoth.total.nuts).toBeGreaterThan(0);
+	});
+});
+
+describe("Expert Mode islands", () => {
+	const cyan: StrengthOptions = { favorites: ["water", "fairy", "flying"], fieldBonus: 0 };
+	const expert = (main: PokemonType, effect: ExpertEffects): StrengthOptions => ({
+		favorites: [main, ...(["water", "fairy", "flying"] as PokemonType[]).filter((x) => x !== main)],
+		fieldBonus: 0,
+		expert: { field: 8, effect },
+	});
+	const vaporeon = entry("Vaporeon", 60, "AAA"); // water
+	const berries = (s: StrengthOptions, e = vaporeon) => dailyIngredientYieldDetail(e, defaultYieldOptions, s).berryStrength;
+	const ingredients = (s: StrengthOptions) =>
+		Object.values(dailyIngredientYieldDetail(vaporeon, defaultYieldOptions, s).help).reduce((a, n) => a + (n ?? 0), 0);
+
+	test("a sub berry's strength is ×2.4 instead of ×2 with the berry effect; the main berry also helps faster", () => {
+		expect(berries(expert("fairy", "berry")) / berries(cyan)).toBeCloseTo(1.2, 2);
+		expect(berries(expert("water", "berry"))).toBeGreaterThan(berries(expert("fairy", "berry")) * 1.1);
+	});
+
+	test("the ingredient effect brings a favorite berry's Pokémon more ingredients, the berry effect doesn't", () => {
+		expect(ingredients(expert("fairy", "berry"))).toBeCloseTo(ingredients(cyan), 6);
+		expect(ingredients(expert("fairy", "ing"))).toBeGreaterThan(ingredients(cyan) * 1.2);
+	});
+
+	test("Pokémon of the other berries help slower", () => {
+		const sandslash = entry("Sandslash", 60, "AAA"); // ground
+		expect(berries(expert("water", "berry"), sandslash)).toBeLessThan(berries(cyan, sandslash) * 0.8);
+	});
+
+	test("the expert island is part of the favorites' key, which is unchanged without one", () => {
+		expect(favoritesKeyOf(cyan)).toEqual(["water", "fairy", "flying"]);
+		expect(favoritesKeyOf(expert("water", "skill"))).toEqual([["water", "fairy", "flying"], { field: 8, effect: "skill" }]);
 	});
 });
 
