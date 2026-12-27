@@ -12,6 +12,7 @@ import {
 	swapResult,
 	teamSlots,
 } from "../core/energyTab";
+import { daysPerWeek, fieldOfFavorites, snorlaxRank } from "../core/snorlaxRank";
 import { sundayBaseChance, weekdayBaseChance } from "../core/tasty";
 import { dailyDemand, mealsPerDay, type Recipe } from "../core/recipes";
 import type { Heal, StrengthOptions, YieldDetail } from "../core/yield";
@@ -197,6 +198,7 @@ export default function EnergyView(props: {
 						)}
 						<p>
 							<strong className="big">{t("strengthPerDay", { n: formatStrength(e.total) })}</strong>
+							<WeekRank favorites={settings.favorites} perDay={e.total} />
 							<span className="muted">
 								{" "}
 								· {t("slotsOf", { used: best.slots.toFixed(2), total: teamSlots })} ·{" "}
@@ -451,6 +453,42 @@ function Diff(props: { value: number }) {
 }
 
 /** The Island card: favorite berries, island bonus and recipe level (shown above the Dish card, see App). */
+const rankKeys = { basic: "rankBasic", great: "rankGreat", ultra: "rankUltra", master: "rankMaster" } as const;
+
+/**
+ * Snorlax's rank by Sunday if the team keeps this up all week, on the field the island setting names (none with no
+ * favorites or all berries): a ball in the rank's colour and its number, as in the game, the rank spelled out for
+ * screen readers and in the tooltip.
+ */
+function WeekRank(props: { favorites: StrengthOptions["favorites"]; perDay: number }) {
+	const field = fieldOfFavorites(props.favorites);
+	if (field === undefined || !(props.perDay > 0)) return null;
+	const week = props.perDay * daysPerWeek;
+	const rank = snorlaxRank(field, week);
+	const name = t(rankKeys[rank.type], { n: rank.number });
+	const title = [
+		t("snorlaxRankTitle", { island: islandLabel(field), week: formatStrength(week) }),
+		rank.next !== undefined ? t("snorlaxRankNext", { next: formatStrength(rank.next) }) : undefined,
+	]
+		.filter(Boolean)
+		.join("; ");
+	return (
+		<span className="muted week-rank" title={title}>
+			{" · "}
+			{tRich("snorlaxRank", {
+				rank: (
+					<span className="rank">
+						<span className={`rank-ball rank-ball-${rank.type}`} role="img" aria-label={name}>
+							◓
+						</span>
+						<span aria-hidden="true">{rank.number}</span>
+					</span>
+				),
+			})}
+		</span>
+	);
+}
+
 export function EnergySettingsCard(props: { settings: EnergySettings; setSettings: (s: EnergySettings) => void }) {
 	const { settings, setSettings } = props;
 	const key = favoritesKey(settings.favorites);

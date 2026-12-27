@@ -422,6 +422,22 @@ test("Energy solver: uses at most 5 slots for the shared dish and re-optimises o
 	fireEvent.click(within(rows()[0] as HTMLElement).getByLabelText("Exclude"));
 	expect(total()).toBeLessThanOrEqual(before);
 	expect(rowOf(section("Bench"), first).textContent).toContain("excluded");
+	// No favorites name no island, so no Snorlax rank.
+	expect(section("Best team").querySelector(".week-rank")).toBeNull();
+});
+
+test("Energy solver: Snorlax's rank by Sunday on the island setting's field", () => {
+	localStorage.setItem("pscalc.box.v1", JSON.stringify([entry("drag", "Dragonite", "ABB"), entry("spirit", "Spiritomb", "AAA")]));
+	localStorage.setItem(
+		"pscalc.energySettings",
+		JSON.stringify({ favorites: ["poison", "bug", "dragon"], fieldBonus: 0, recipeLevel: 30 }),
+	);
+	render(<App />);
+	fireEvent.click(screen.getByText("Energy solver"));
+	const rank = section("Best team").querySelector(".week-rank") as HTMLElement;
+	expect(rank.textContent).toMatch(/≈ ◓\d+ by Sunday/);
+	expect(within(rank).getByRole("img").getAttribute("aria-label")).toMatch(/^(Basic|Great|Ultra|Master) \d+$/);
+	expect(rank.getAttribute("title")).toMatch(/^Snorlax's rank on Amber Canyon with this team all week: [\d,]+ strength/);
 });
 
 test("Energy solver: recipe level buttons and arrows", () => {
