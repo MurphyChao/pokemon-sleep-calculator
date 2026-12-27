@@ -435,12 +435,13 @@ test("Energy solver: Snorlax's rank by Sunday on the island setting's field", ()
 	render(<App />);
 	fireEvent.click(screen.getByText("Energy solver"));
 	const rank = section("Best team").querySelector(".week-rank") as HTMLElement;
-	expect(rank.textContent).toMatch(/≈ \d+ by Sunday/);
-	// The rank tier's ball, the rank spelled out as its alt text.
+	// A badge in front of the strength: the rank tier's ball (the rank spelled out as its alt text) and the number.
+	expect(rank.nextElementSibling?.textContent).toMatch(/^[\d,]+ strength \/ day$/);
 	const ball = within(rank).getByRole("img") as HTMLImageElement;
-	expect(ball.alt).toMatch(/^(Basic|Great|Ultra|Master) \d+$/);
+	const [, number] = ball.alt.match(/^(?:Basic|Great|Ultra|Master) (\d+)$/) ?? [];
+	expect(rank.querySelector(".rank-number")?.textContent).toBe(number);
 	expect(ball.getAttribute("src")).toMatch(/(basic|great|ultra|master)\.png$/);
-	expect(rank.getAttribute("title")).toMatch(/^Snorlax's rank on Amber Canyon with this team all week: [\d,]+ strength/);
+	expect(rank.getAttribute("title")).toMatch(/^Snorlax's rank by Sunday on Amber Canyon, with this team all week: [\d,]+ strength/);
 });
 
 test("Energy solver: Expert Mode islands in the island setting, with the main berry and the expert effect", () => {
@@ -460,7 +461,7 @@ test("Energy solver: Expert Mode islands in the island setting, with the main be
 	expect(saved().favorites).toEqual(["flying", "water", "fairy"]);
 	fireEvent.change(screen.getByLabelText("Expert effect"), { target: { value: "skill" } });
 	expect(saved().expert).toEqual({ field: 8, effect: "skill" });
-	expect(section("Best team").querySelector(".week-rank")?.getAttribute("title")).toMatch(/^Snorlax's rank on Cyan Beach \(Expert\)/);
+	expect(section("Best team").querySelector(".week-rank")?.getAttribute("title")).toMatch(/^Snorlax's rank by Sunday on Cyan Beach \(Expert\)/);
 
 	// Greengrass Isle (Expert): three berries of any type, the first the main berry; the effect is kept.
 	fireEvent.change(island, { target: { value: "expert7" } });

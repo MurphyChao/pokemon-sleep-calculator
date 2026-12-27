@@ -213,8 +213,8 @@ export default function EnergyView(props: {
 							</p>
 						)}
 						<p>
-							<strong className="big">{t("strengthPerDay", { n: formatStrength(e.total) })}</strong>
 							<WeekRank strength={settings} perDay={e.total} />
+							<strong className="big">{t("strengthPerDay", { n: formatStrength(e.total) })}</strong>
 							<span className="muted">
 								{" "}
 								· {t("slotsOf", { used: best.slots.toFixed(2), total: teamSlots })} ·{" "}
@@ -468,15 +468,14 @@ function Diff(props: { value: number }) {
 	return <span className={v > 0 ? "ok" : "warn"}>{`${v > 0 ? "+" : "−"}${formatStrength(Math.abs(v))}`}</span>;
 }
 
-/** The Island card: favorite berries, island bonus and recipe level (shown above the Dish card, see App). */
 const rankKeys = { basic: "rankBasic", great: "rankGreat", ultra: "rankUltra", master: "rankMaster" } as const;
 /** The game's balls for the rank tiers (cut from the ball biscuits by scripts/cut-rank-balls.mjs). */
 const rankBalls = { basic: basicBallUrl, great: greatBallUrl, ultra: ultraBallUrl, master: masterBallUrl };
 
 /**
  * Snorlax's rank by Sunday if the team keeps this up all week, on the field the island setting names (none with no
- * favorites or all berries): the rank tier's ball and its number, as in the game, the rank spelled out for screen
- * readers (the ball's alt text) and in the tooltip.
+ * favorites or all berries): a badge of the rank tier's ball with the rank number on its bottom right, as in the
+ * game, in front of the strength; the rank spelled out for screen readers (the ball's alt text) and in the tooltip.
  */
 function WeekRank(props: { strength: StrengthOptions; perDay: number }) {
 	const field = fieldOf(props.strength);
@@ -491,20 +490,16 @@ function WeekRank(props: { strength: StrengthOptions; perDay: number }) {
 		.filter(Boolean)
 		.join("; ");
 	return (
-		<span className="muted week-rank" title={title}>
-			{" · "}
-			{tRich("snorlaxRank", {
-				rank: (
-					<span className="rank">
-						<img className="rank-ball" src={rankBalls[rank.type]} alt={name} />
-						<span aria-hidden="true">{rank.number}</span>
-					</span>
-				),
-			})}
+		<span className="week-rank" title={title}>
+			<img className="rank-ball" src={rankBalls[rank.type]} alt={name} />
+			<span className="rank-number" aria-hidden="true">
+				{rank.number}
+			</span>
 		</span>
 	);
 }
 
+/** The Island card: favorite berries, island bonus and recipe level (shown above the Dish card, see App). */
 export function EnergySettingsCard(props: { settings: EnergySettings; setSettings: (s: EnergySettings) => void }) {
 	const { settings, setSettings } = props;
 	const key = favoritesKey(settings);
