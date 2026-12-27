@@ -342,25 +342,16 @@ tr.total td {
 	font-size: 1.5rem;
 }
 
-/* Snorlax's rank by Sunday, its ball in the rank's colour as in the game (and pokesleep-tool's RankBallLabel). */
+/* Snorlax's rank by Sunday: the rank tier's ball and its number, as in the game. */
 .week-rank .rank {
 	white-space: nowrap;
 	color: var(--text);
 }
-.rank-ball {
+img.rank-ball {
+	width: 1.1em;
+	height: 1.1em;
 	margin-right: 0.15em;
-}
-.rank-ball-basic {
-	color: #e03131;
-}
-.rank-ball-great {
-	color: #1c7ed6;
-}
-.rank-ball-ultra {
-	color: var(--text);
-}
-.rank-ball-master {
-	color: #cc00cc;
+	vertical-align: -0.2em;
 }
 
 .team-pair {

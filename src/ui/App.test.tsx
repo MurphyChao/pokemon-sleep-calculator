@@ -435,8 +435,11 @@ test("Energy solver: Snorlax's rank by Sunday on the island setting's field", ()
 	render(<App />);
 	fireEvent.click(screen.getByText("Energy solver"));
 	const rank = section("Best team").querySelector(".week-rank") as HTMLElement;
-	expect(rank.textContent).toMatch(/≈ ◓\d+ by Sunday/);
-	expect(within(rank).getByRole("img").getAttribute("aria-label")).toMatch(/^(Basic|Great|Ultra|Master) \d+$/);
+	expect(rank.textContent).toMatch(/≈ \d+ by Sunday/);
+	// The rank tier's ball, the rank spelled out as its alt text.
+	const ball = within(rank).getByRole("img") as HTMLImageElement;
+	expect(ball.alt).toMatch(/^(Basic|Great|Ultra|Master) \d+$/);
+	expect(ball.getAttribute("src")).toMatch(/(basic|great|ultra|master)\.png$/);
 	expect(rank.getAttribute("title")).toMatch(/^Snorlax's rank on Amber Canyon with this team all week: [\d,]+ strength/);
 });
 

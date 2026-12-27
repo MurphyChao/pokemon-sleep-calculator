@@ -13,6 +13,10 @@ import {
 	teamSlots,
 } from "../core/energyTab";
 import { daysPerWeek, fieldOfFavorites, snorlaxRank } from "../core/snorlaxRank";
+import basicBallUrl from "../data/rank-balls/basic.png";
+import greatBallUrl from "../data/rank-balls/great.png";
+import masterBallUrl from "../data/rank-balls/master.png";
+import ultraBallUrl from "../data/rank-balls/ultra.png";
 import { sundayBaseChance, weekdayBaseChance } from "../core/tasty";
 import { dailyDemand, mealsPerDay, type Recipe } from "../core/recipes";
 import type { Heal, StrengthOptions, YieldDetail } from "../core/yield";
@@ -454,11 +458,13 @@ function Diff(props: { value: number }) {
 
 /** The Island card: favorite berries, island bonus and recipe level (shown above the Dish card, see App). */
 const rankKeys = { basic: "rankBasic", great: "rankGreat", ultra: "rankUltra", master: "rankMaster" } as const;
+/** The game's balls for the rank tiers (cut from the ball biscuits by scripts/cut-rank-balls.mjs). */
+const rankBalls = { basic: basicBallUrl, great: greatBallUrl, ultra: ultraBallUrl, master: masterBallUrl };
 
 /**
  * Snorlax's rank by Sunday if the team keeps this up all week, on the field the island setting names (none with no
- * favorites or all berries): a ball in the rank's colour and its number, as in the game, the rank spelled out for
- * screen readers and in the tooltip.
+ * favorites or all berries): the rank tier's ball and its number, as in the game, the rank spelled out for screen
+ * readers (the ball's alt text) and in the tooltip.
  */
 function WeekRank(props: { favorites: StrengthOptions["favorites"]; perDay: number }) {
 	const field = fieldOfFavorites(props.favorites);
@@ -478,9 +484,7 @@ function WeekRank(props: { favorites: StrengthOptions["favorites"]; perDay: numb
 			{tRich("snorlaxRank", {
 				rank: (
 					<span className="rank">
-						<span className={`rank-ball rank-ball-${rank.type}`} role="img" aria-label={name}>
-							◓
-						</span>
+						<img className="rank-ball" src={rankBalls[rank.type]} alt={name} />
 						<span aria-hidden="true">{rank.number}</span>
 					</span>
 				),
