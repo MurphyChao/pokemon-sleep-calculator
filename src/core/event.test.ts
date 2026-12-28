@@ -9,9 +9,11 @@ import {
 	eventParameter,
 	eventPotMultiplier,
 	eventTitle,
+	gameEvents,
 	nextEvent,
 	upcomingEvents,
 } from "./event";
+import { BonusEventData } from "../vendor/pokesleep-tool/data/events";
 import { dailyIngredientYieldDetail, defaultYieldOptions } from "./yield";
 
 const duringDreamShardWeek = new Date("2026-11-24T12:00:00");
@@ -66,4 +68,39 @@ test("upcoming events: the one running, then those announced; a game event copie
 	const custom = activeEvent({ eventBonus: "custom", customEvent: copy });
 	expect(custom?.target).toEqual({ specialty: "Skills" });
 	expect(custom?.effects).toEqual(activeEvent({ eventBonus: "default" }, new Date("2026-12-08T12:00:00"))?.effects);
+});
+
+test("our own events (announced, not in pokesleep-tool's list yet): New Year 2027, until pokesleep-tool has it", () => {
+	const week1 = new Date("2026-12-30T12:00:00");
+	const week2 = new Date("2027-01-06T12:00:00");
+	if (gameEvents().filter((e) => e.name.startsWith("new year 2027")).length < 2) return; // pokesleep-tool has it now
+	expect(currentEvent(week1)?.name).toBe("new year 2027 1st week");
+	expect(currentEvent(week2)?.name).toBe("new year 2027 2nd week");
+	expect(currentEvent(new Date("2027-01-12T12:00:00"))?.name ?? "").not.toMatch(/^new year 2027/);
+	// pokesleep-tool's yield model doesn't know them by name: their effects go to it as a custom event's.
+	const p = eventParameter({ eventBonus: "default" }, week1);
+	expect(p.event).toBe("custom");
+	expect(p.customEventBonus?.effects).toMatchObject({ skillTrigger: 1.25, skillLevel: 1, dish: 1 });
+	expect(eventKey({ eventBonus: "default" }, week1)).toBe("new year 2027 1st week");
+	expect(eventDishMultiplier({ eventBonus: "default" }, week1)).toBe(1);
+	expect(eventDishMultiplier({ eventBonus: "default" }, week2)).toBe(1.25);
+	expect(eventParameter({ eventBonus: "default" }, week2).customEventBonus?.effects.skillTrigger).toBe(1);
+	expect(nextEvent(week1)?.name).toBe("new year 2027 2nd week");
+
+	// The yield model applies week 1: more skill triggers.
+	vi.setSystemTime(week1);
+	const swalot: BoxEntry = { id: "s", pokemonName: "Swalot", level: 50, skillLevel: 4, ingredient: "AAA", nature: "Serious", subSkills: {} };
+	const base = dailyIngredientYieldDetail(swalot, { ...defaultYieldOptions, eventBonus: "base" });
+	const week = dailyIngredientYieldDetail(swalot, { ...defaultYieldOptions, eventBonus: "default" });
+	expect(week.skillsPerDay / base.skillsPerDay).toBeGreaterThan(1.15);
+});
+
+test("our own events give way to pokesleep-tool's for the same days", () => {
+	const ev = (name: string, start: string, end: string) => new BonusEventData({ name, start, end, target: {}, effects: {} });
+	const own = [ev("ours 1", "2026-12-28T04:00:00", "2027-01-04T04:00:00"), ev("ours 2", "2027-01-04T04:00:00", "2027-01-11T04:00:00")];
+	const upstream = [ev("holiday", "2026-12-21T04:00:00", "2026-12-28T04:00:00")];
+	expect(gameEvents(upstream, own).map((e) => e.name)).toEqual(["holiday", "ours 1", "ours 2"]);
+	// Once pokesleep-tool has the first week (by any name), only our second week is left.
+	upstream.push(ev("new year 1st week", "2026-12-28T04:00:00", "2027-01-04T04:00:00"));
+	expect(gameEvents(upstream, own).map((e) => e.name)).toEqual(["holiday", "new year 1st week", "ours 2"]);
 });

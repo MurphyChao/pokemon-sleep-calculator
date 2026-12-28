@@ -6,7 +6,7 @@
  */
 import events, {
 	type BonusEffects,
-	type BonusEventData,
+	BonusEventData,
 	emptyBonusEffects,
 	fillBonusEffects,
 	type TargetPokemon,
@@ -34,14 +34,37 @@ export interface EventOptions {
 	customEvent?: CustomEvent;
 }
 
+/**
+ * Events announced in the game that pokesleep-tool's list doesn't have yet (its list is fetched daily, see
+ * .github/workflows/update-events.yml). Each is dropped once pokesleep-tool has an event overlapping it, so the two
+ * never both apply and none of these needs taking out by hand. Times as in pokesleep-tool's list (events start at
+ * 04:00).
+ */
+const ownEvents: BonusEventData[] = (
+	[
+		{ name: "new year 2027 1st week", start: "2026-12-28T04:00:00", end: "2027-01-04T04:00:00", target: {}, effects: { skillTrigger: 1.25, skillLevel: 1 } },
+		{ name: "new year 2027 2nd week", start: "2027-01-04T04:00:00", end: "2027-01-11T04:00:00", target: {}, effects: { dish: 1.25 } },
+	] satisfies ConstructorParameters<typeof BonusEventData>[0][]
+).map((e) => new BonusEventData(e));
+
+/** Whether a game event is one of ours, not in pokesleep-tool's list (so its yield model doesn't know it by name). */
+const isOwnEvent = (name: string) => !events.getBonusByName(name);
+
+/** The game events: pokesleep-tool's, and ours for periods it has no event in yet. */
+export function gameEvents(upstream: BonusEventData[] = events.bonus, own: BonusEventData[] = ownEvents): BonusEventData[] {
+	const overlaps = (a: BonusEventData, b: BonusEventData) => a.start < b.end && b.start < a.end;
+	return [...upstream, ...own.filter((o) => !upstream.some((u) => overlaps(u, o)))];
+}
+const allEvents = gameEvents();
+
 /** The event running at `now`, from the game data. */
 export function currentEvent(now: Date = new Date()): BonusEventData | undefined {
-	return events.bonus.find((e) => e.start <= now && now < e.end);
+	return allEvents.find((e) => e.start <= now && now < e.end);
 }
 
 /** The game events not over yet at `now`: the one running, then those announced, earliest first. */
 export function upcomingEvents(now: Date = new Date()): BonusEventData[] {
-	return events.bonus.filter((e) => now < e.end && e.start < e.end).sort((a, b) => a.start.getTime() - b.start.getTime());
+	return allEvents.filter((e) => now < e.end && e.start < e.end).sort((a, b) => a.start.getTime() - b.start.getTime());
 }
 
 /** The first announced game event that hasn't started yet at `now`. */
@@ -51,7 +74,7 @@ export function nextEvent(now: Date = new Date()): BonusEventData | undefined {
 
 /** The game event with this name. */
 export function gameEvent(name: string): BonusEventData | undefined {
-	return events.bonus.find((e) => e.name === name);
+	return allEvents.find((e) => e.name === name);
 }
 
 /** A game event's name for display: "super skill week part 4" → "Super Skill Week Part 4". */
@@ -94,7 +117,8 @@ export function activeEvent(
 export function eventParameter(options: EventOptions, now: Date = new Date()): Partial<StrengthParameter> {
 	const event = activeEvent(options, now);
 	if (!event) return { event: "none" };
-	if (event.name !== "custom") return { event: event.name };
+	// pokesleep-tool's events go by name; ours (and the user's custom one) by their target and effects.
+	if (event.name !== "custom" && !isOwnEvent(event.name)) return { event: event.name };
 	return {
 		event: "custom",
 		customEventBonus: { target: event.target, effects: { ...event.effects, fixedAreas: [], fixedBerries: [] } },
