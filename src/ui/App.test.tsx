@@ -1210,8 +1210,16 @@ test("next week's event: noted under Default, and copied into Custom with Start 
 		const dialog = screen.getByRole("dialog", { name: "Custom event bonus" });
 		const startFrom = within(dialog).getByLabelText("Start from") as HTMLSelectElement;
 		const listed = [...startFrom.options].map((o) => o.textContent);
-		expect(listed[1]).toMatch(/^Dream Shard Week 3 \(Nov 23\s–\s30\) · now$/);
-		expect(listed[2]).toMatch(/^Super Skill Week Part 4 \(Dec 7\s–\s14\)$/);
+		expect(listed[1]).toBe("No effects");
+		expect(listed[2]).toMatch(/^Dream Shard Week 3 \(Nov 23\s–\s30\) · now$/);
+		expect(listed[3]).toMatch(/^Super Skill Week Part 4 \(Dec 7\s–\s14\)$/);
+		// Past events too, the latest first, with the year: e.g. last year's New Year.
+		const past = [...startFrom.querySelectorAll('optgroup[label="Past events"] option')].map((o) => o.textContent ?? "");
+		expect(past[0]).toMatch(/^Bountiful Banquet Week Vol1 \(Nov 16\s–\s23, 2026\)$/);
+		expect(past).toContainEqual(expect.stringMatching(/^New Year 2026 1st Week \(Dec 29, 2025\s–\sJan 4, 2026\)$/));
+		fireEvent.change(startFrom, { target: { value: "new year 2026 1st week" } });
+		expect((within(dialog).getByLabelText("skill rate") as HTMLSelectElement).value).toBe("1.25");
+		expect((within(dialog).getByLabelText("skill level") as HTMLSelectElement).value).toBe("1");
 		fireEvent.change(startFrom, { target: { value: "super skill week part 4" } });
 		expect((within(dialog).getByLabelText("skill rate") as HTMLSelectElement).value).toBe("1.5");
 		expect((within(dialog).getByLabelText("skill level") as HTMLSelectElement).value).toBe("3");
@@ -1238,7 +1246,11 @@ test("Start from says when no further event is announced yet", () => {
 		expect(group.textContent).not.toContain("next:");
 		fireEvent.click(within(group).getByRole("button", { name: "Custom" }));
 		const startFrom = within(screen.getByRole("dialog")).getByLabelText("Start from") as HTMLSelectElement;
-		expect([...startFrom.options].map((o) => o.textContent)).toEqual(["No upcoming event announced yet", "No effects"]);
+		const upcoming = [...startFrom.querySelectorAll('optgroup[label="Now and upcoming"] option')] as HTMLOptionElement[];
+		expect(upcoming.map((o) => [o.textContent, o.disabled])).toEqual([["No upcoming event announced yet", true]]);
+		expect(startFrom.options[1].textContent).toBe("No effects");
+		// Every event is in the past by now.
+		expect(startFrom.querySelectorAll('optgroup[label="Past events"] option').length).toBe(upcomingEvents(new Date(0)).length);
 	} finally {
 		vi.setSystemTime(new Date("2026-11-05T12:00:00"));
 	}

@@ -10,6 +10,7 @@ import {
 	eventTitle,
 	gameEvent,
 	nextEvent,
+	pastEvents,
 	upcomingEvents,
 } from "../core/event";
 import type { YieldOptions } from "../core/yield";
@@ -51,6 +52,10 @@ const dayFormat = () => new Intl.DateTimeFormat(getLang(), { month: "short", day
 
 /** A game event's dates, e.g. "Dec 7 – 14" (it ends at 4am on the last day). */
 const eventDates = (event: { start: Date; end: Date }) => dayFormat().formatRange(event.start, event.end);
+
+/** A past game event's dates with the year, e.g. "Dec 29, 2025 – Jan 4, 2026". */
+const pastEventDates = (event: { start: Date; end: Date }) =>
+	new Intl.DateTimeFormat(getLang(), { year: "numeric", month: "short", day: "numeric" }).formatRange(event.start, event.end);
 
 /** A game event's name and dates, e.g. "Super Skill Week Part 4 (Dec 7 – 14)". */
 const eventLabel = (name: string) => {
@@ -149,7 +154,8 @@ function CustomEventDialog(props: { event: CustomEvent; onChange: (event: Custom
 	const types = event.target.type ?? [];
 	const now = new Date();
 	const upcoming = upcomingEvents(now);
-	/** "Start from": an announced event's effects copied in, or none; then edited as usual. */
+	const past = pastEvents(now);
+	/** "Start from": a game event's effects copied in (running, announced or past), or none; then edited as usual. */
 	const startFrom = (value: string) => {
 		const game = gameEvent(value);
 		if (game) onChange(eventFromGame(game));
@@ -176,14 +182,31 @@ function CustomEventDialog(props: { event: CustomEvent; onChange: (event: Custom
 						{/* An action: it copies, so it always shows the prompt (what's copied shows below). */}
 						<select value="" onChange={(e) => startFrom(e.target.value)}>
 							<option value="" disabled>
-								{upcoming.length ? t("eventStartFromPrompt") : t("eventNoneAnnounced")}
+								{t("eventStartFromPrompt")}
 							</option>
-							{upcoming.map((e) => (
-								<option key={e.name} value={e.name}>
-									{`${eventTitle(e.name)} (${eventDates(e)})${e.start <= now ? ` · ${t("eventNow")}` : ""}`}
-								</option>
-							))}
 							<option value={noEffects}>{t("eventNoEffects")}</option>
+							<optgroup label={t("eventsUpcoming")}>
+								{upcoming.length ? (
+									upcoming.map((e) => (
+										<option key={e.name} value={e.name}>
+											{`${eventTitle(e.name)} (${eventDates(e)})${e.start <= now ? ` · ${t("eventNow")}` : ""}`}
+										</option>
+									))
+								) : (
+									<option value={noneAnnounced} disabled>
+										{t("eventNoneAnnounced")}
+									</option>
+								)}
+							</optgroup>
+							{past.length > 0 && (
+								<optgroup label={t("eventsPast")}>
+									{past.map((e) => (
+										<option key={e.name} value={e.name}>
+											{`${eventTitle(e.name)} (${pastEventDates(e)})`}
+										</option>
+									))}
+								</optgroup>
+							)}
 						</select>
 					</label>
 					<div className="event-fields">
@@ -271,6 +294,8 @@ function CustomEventDialog(props: { event: CustomEvent; onChange: (event: Custom
 
 /** The "Start from" choice that clears every effect. */
 const noEffects = "(none)";
+/** The disabled placeholder in "Start from" when no event is announced. */
+const noneAnnounced = "(none announced)";
 
 /** A custom event's effects with the unset ones filled in (no effect). */
 function fillEffects(effects: Partial<BonusEffects>): BonusEffects {

@@ -67,6 +67,11 @@ export function upcomingEvents(now: Date = new Date()): BonusEventData[] {
 	return allEvents.filter((e) => now < e.end && e.start < e.end).sort((a, b) => a.start.getTime() - b.start.getTime());
 }
 
+/** The game events over at `now`, the latest first (to copy one as a custom event, e.g. last year's). */
+export function pastEvents(now: Date = new Date()): BonusEventData[] {
+	return allEvents.filter((e) => e.end <= now && e.start < e.end).sort((a, b) => b.start.getTime() - a.start.getTime());
+}
+
 /** The first announced game event that hasn't started yet at `now`. */
 export function nextEvent(now: Date = new Date()): BonusEventData | undefined {
 	return upcomingEvents(now).find((e) => now < e.start);
