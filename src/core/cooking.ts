@@ -99,6 +99,32 @@ export function tastyChance(record: Pick<CookingRecord, "day" | "tastyBonus">): 
 /** A dish counts as cooked once its recipe or energy is known (a pot screenshot alone doesn't). */
 export const isCooked = (r: CookingRecord) => r.recipeId !== undefined || r.energy !== undefined;
 
+/**
+ * What a new meal starts with, from the last meal cooked before it in the same week (dishes change with the
+ * week's recipe type): the same dish, and the same Extra Tasty bonus if that meal wasn't Extra Tasty, or none if
+ * it was (the game resets it then). Sunday's 20% in the "!" label is added or taken off for the day. Nothing for
+ * the week's first meal.
+ */
+export function nextMealDefaults(log: CookingLog, day: string, meal: Meal): Pick<CookingRecord, "recipeId" | "tastyBonus"> {
+	const monday = weekStart(day);
+	const shown = (d: string) => (isSunday(d) ? sundayShownBonus : 0);
+	for (let d = day, m = meal - 1; d >= monday; m--) {
+		if (m < 0) {
+			d = addDays(d, -1);
+			m = 3;
+			continue;
+		}
+		const last = log[slotKey(d, m as Meal)];
+		if (!last || !isCooked(last)) continue;
+		const built = last.extraTasty ? 0 : last.tastyBonus === undefined ? undefined : Math.max(0, last.tastyBonus - shown(last.day));
+		const out: Pick<CookingRecord, "recipeId" | "tastyBonus"> = {};
+		if (last.recipeId !== undefined) out.recipeId = last.recipeId;
+		if (built !== undefined) out.tastyBonus = Math.min(maxTastyLabel(day), built + shown(day));
+		return out;
+	}
+	return {};
+}
+
 export interface WeekStats {
 	/** Meals with a dish logged. */
 	cooked: number;

@@ -5,6 +5,7 @@ import {
 	dayString,
 	findShot,
 	isCooked,
+	nextMealDefaults,
 	isSunday,
 	type Meal,
 	maxTastyLabel,
@@ -529,7 +530,9 @@ export default function CookingLogView() {
 											<button
 												type="button"
 												className={`cooking-cell${cooked ? " cooked" : ""}${r?.extraTasty ? " tasty" : ""}`}
-												onClick={() => setEditing({ record: r ?? { day, meal }, exists: !!r })}
+												onClick={() =>
+													setEditing({ record: cooked ? r : { ...nextMealDefaults(log, day, meal), ...r, day, meal }, exists: !!r })
+												}
 											>
 												{cooked ? (
 													<>

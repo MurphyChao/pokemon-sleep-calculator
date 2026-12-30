@@ -14,7 +14,7 @@ export interface IconSelectOption {
  * A dropdown whose options can contain icons (a native <select> can only show text). Behaves like a
  * select: click or Enter/Space/↓ opens it, ↑/↓/Home/End move, Enter/Space picks, Esc or a click
  * outside closes, typing a letter jumps to the next option starting with it. Put it inside a <label>
- * to name it.
+ * to name it (clicks in the list don't reach the label, which would pass them on to the button).
  */
 export default function IconSelect(props: {
 	value: string;
@@ -146,7 +146,12 @@ export default function IconSelect(props: {
 					{options.map((o, i) => (
 						<Fragment key={o.value}>
 							{o.group !== undefined && o.group !== options[i - 1]?.group && (
-								<li role="presentation" className="icon-select-group" onMouseDown={(e) => e.preventDefault()}>
+								<li
+									role="presentation"
+									className="icon-select-group"
+									onMouseDown={(e) => e.preventDefault()}
+									onClick={(e) => e.preventDefault()}
+								>
 									{o.group}
 								</li>
 							)}
@@ -159,7 +164,12 @@ export default function IconSelect(props: {
 								className={`${i === active ? "active" : ""} ${o.value === value ? "selected" : ""}`}
 								onMouseEnter={() => setActive(i)}
 								onMouseDown={(e) => e.preventDefault()}
-								onClick={() => pick(i)}
+								onClick={(e) => {
+									// Inside a <label> (as it's meant to be used), the click would also go on to the label's
+									// control, this button, and open the list again.
+									e.preventDefault();
+									pick(i);
+								}}
 							>
 								{o.content}
 							</li>

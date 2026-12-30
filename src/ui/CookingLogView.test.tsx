@@ -128,3 +128,55 @@ test("cooking log: the week's luck, as comments and a chart of Extra Tasty (or i
 	fireEvent.pointerMove(svg, { clientX: 52 + 1.5 * (576 / 21), clientY: 100 });
 	expect((luck.querySelector(".luck-tooltip") as HTMLElement).textContent).toContain("So far: 10,000 (expected 8,000)");
 });
+
+test("cooking log: the dish dropdown closes once a dish is picked", () => {
+	render(<App />);
+	fireEvent.click(screen.getByText("Cooking log"));
+	fireEvent.click(cell("Thu", 1));
+	const dish = within(screen.getByRole("dialog")).getByLabelText("Recipe");
+	fireEvent.click(dish);
+	expect(screen.getByRole("listbox")).toBeTruthy();
+	// The click on the option is cancelled (fireEvent returns false): otherwise browsers pass it on from the
+	// <label> the dropdown is in to its control, the dropdown's button, which opens the list again. (jsdom doesn't
+	// pass it on here, as it counts the list's tabindex as interactive content, so this checks the cancel.)
+	expect(fireEvent.click(screen.getByRole("option", { name: '"Bulldoze" Guacamole and Chips' }))).toBe(false);
+	expect(screen.queryByRole("listbox")).toBeNull();
+	expect(dish.getAttribute("title")).toBe('"Bulldoze" Guacamole and Chips');
+});
+
+test("cooking log: a new meal starts with the last meal's dish, and its Extra Tasty bonus unless it was Extra Tasty", () => {
+	const guac = "bulldoze_guacamole_and_chips";
+	localStorage.setItem(
+		"pscalc.cookingLog.v1",
+		JSON.stringify({
+			"2026-11-03/0": { day: "2026-11-03", meal: 0, recipeId: guac, energy: 100000, tastyBonus: 30 },
+			"2026-11-04/0": { day: "2026-11-04", meal: 0, recipeId: guac, energy: 200000, extraTasty: true, tastyBonus: 40 },
+			"2026-11-07/2": { day: "2026-11-07", meal: 2, recipeId: guac, energy: 100000, tastyBonus: 45 },
+			// Only the cooking screen's bonus so far.
+			"2026-11-06/0": { day: "2026-11-06", meal: 0, tastyBonus: 5 },
+		}),
+	);
+	render(<App />);
+	fireEvent.click(screen.getByText("Cooking log"));
+	const open = (day: string, meal: number) => {
+		fireEvent.click(cell(day, meal));
+		const dialog = screen.getByRole("dialog");
+		const values = [
+			within(dialog).getByLabelText("Recipe").getAttribute("title"),
+			(within(dialog).getByLabelText("Extra Tasty bonus (%)") as HTMLInputElement).value,
+		];
+		fireEvent.click(within(dialog).getByText("Cancel"));
+		return values;
+	};
+	const dish = '"Bulldoze" Guacamole and Chips';
+	// After Tuesday breakfast (not Extra Tasty, 30%): the same dish and 30%.
+	expect(open("Tue", 1)).toEqual([dish, "30"]);
+	// After Wednesday breakfast, which was Extra Tasty: the bonus starts again from nothing.
+	expect(open("Wed", 1)).toEqual([dish, "0"]);
+	// A meal with the cooking screen's bonus keeps its own; the dish still comes from the last meal.
+	expect(open("Fri", 0)).toEqual([dish, "5"]);
+	// Sunday's label holds the day's 20% too: 45% on Saturday night is 65% on Sunday.
+	expect(open("Sun", 0)).toEqual([dish, "65"]);
+	// The week's first meal: nothing to go on.
+	expect(open("Mon", 0)).toEqual(["Choose a dish…", ""]);
+});
